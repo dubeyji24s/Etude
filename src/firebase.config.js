@@ -11,9 +11,9 @@
 
 export const FIREBASE_CONFIG = {
   apiKey: '', //            e.g. 'AIzaSyD…'
-  authDomain: '', //        e.g. 'etude-maison.firebaseapp.com'
-  projectId: '', //         e.g. 'etude-maison'
-  storageBucket: '', //     e.g. 'etude-maison.firebasestorage.app'
+  authDomain: 'etude-2a531.firebaseapp.com',
+  projectId: 'etude-2a531',
+  storageBucket: 'etude-2a531.firebasestorage.app',
   messagingSenderId: '', // e.g. '123456789012'
   appId: '', //             e.g. '1:123456789012:web:abc123…'
 }
