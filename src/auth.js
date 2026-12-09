@@ -85,6 +85,11 @@ async function firebase() {
     const [{ initializeApp }, auth] = await Promise.all([import('firebase/app'), import('firebase/auth')])
     const app = initializeApp(CFG)
     fb = { auth: auth.getAuth(app), m: auth }
+    // Signed out on another page of the site (/edit): sign the studio out too.
+    if (/[?&]signout=1\b/.test(location.search)) {
+      await auth.signOut(fb.auth).catch(() => {})
+      history.replaceState(null, '', location.pathname + location.hash)
+    }
   }
   return fb
 }
@@ -99,7 +104,11 @@ export function watchMember(cb) {
   let off = () => {}
   let live = true
   firebase().then((f) => {
-    if (live) off = f.m.onAuthStateChanged(f.auth, (u) => cb(toMember(u)))
+    if (live)
+      off = f.m.onAuthStateChanged(f.auth, (u) => {
+        cb(toMember(u))
+        if (u) siteSession(u)
+      })
   })
   return () => {
     live = false
@@ -120,6 +129,7 @@ export async function signUp({ name, email, password, dob }) {
     const cred = await f.m.createUserWithEmailAndPassword(f.auth, email, password)
     if (name) await f.m.updateProfile(cred.user, { displayName: name })
     saveDob(cred.user.uid, dob)
+    siteSession(cred.user, true)
     return { ...toMember(cred.user), name: name || toMember(cred.user).name }
   } catch (e) {
     throw new Error(friendly(e))
@@ -162,7 +172,27 @@ export async function resetPassword(email) {
   }
 }
 
+/* On the Étude website: the same Firebase sign-in also opens the site's own member session, so Shorts, The Edit and
+ * Louis (served by the site's server) know the member too. Silent when there is no server (artifact / local preview). */
+const SITE_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'Etude' }
+let sessionFor = ''
+async function siteSession(u, force) {
+  if (sessionFor === u.uid && !force) return
+  sessionFor = u.uid
+  try {
+    const me = force ? null : await fetch('/api/me', { headers: SITE_HEADERS, credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+    if (me?.authenticated) return
+    const dob = dobOf(u.uid)
+    const age = dob ? ageFrom(dob) : undefined
+    await fetch('/api/auth/firebase', { method: 'POST', headers: SITE_HEADERS, credentials: 'same-origin', body: JSON.stringify({ idToken: await u.getIdToken(), name: u.displayName || '', age: age > 0 ? age : undefined }) })
+  } catch {
+    sessionFor = ''
+  }
+}
+
 export async function signOut() {
+  sessionFor = ''
+  fetch('/api/auth/logout', { method: 'POST', headers: SITE_HEADERS, credentials: 'same-origin' }).catch(() => {})
   if (!AUTH_LIVE) return store.set(LOCAL_KEY, null)
   const f = await firebase()
   await f.m.signOut(f.auth)

@@ -10,17 +10,13 @@
  * ========================================================================== */
 
 export const FIREBASE_CONFIG = {
-  apiKey: '', //            e.g. 'AIzaSyD…'
-  authDomain: 'etude-2a531.firebaseapp.com',
-  projectId: 'etude-2a531',
-  storageBucket: 'etude-2a531.firebasestorage.app',
-  messagingSenderId: '', // e.g. '123456789012'
-  appId: '', //             e.g. '1:123456789012:web:abc123…'
+  apiKey: 'AIzaSyAJn7sRuqe0HK0I1x9B5VwVNjbWCiTN9is',
+  authDomain: 'alpha-trend-22a9b.firebaseapp.com',
+  projectId: 'alpha-trend-22a9b',
+  storageBucket: 'alpha-trend-22a9b.firebasestorage.app',
+  messagingSenderId: '672996199244',
+  appId: '1:672996199244:web:b468d966d1a7869bb41de9',
 }
 
-/*
- * After `firebase deploy --only functions` (see functions/README.md), paste the URL it prints for
- * findProduct here, e.g. 'https://us-central1-etude-maison.cloudfunctions.net/findProduct'.
- * Leave empty to hide the "Find this exact product" button.
- */
+/* The Étude website's own server finds products; this stays empty (the old Cloud Function is not used). */
 export const PRODUCT_FINDER_URL = ''

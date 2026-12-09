@@ -379,6 +379,8 @@ export const ROOMS = [
     includes: ['Bistro set, loveseat or hanging egg chair', 'Railing flower boxes (luxury blooms)', 'Oxygen plants: areca, snake plant, peace lily', 'Lanterns, string lights & outdoor rug'],
   },
 ]
+/** Running on the Étude website (not the Claude preview): Shorts, The Edit and Louis live on the same site. */
+const ON_SITE = !import.meta.env.VITE_ARTIFACT
 const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]))
 
 /**
@@ -7541,12 +7543,25 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
     <nav className="pointer-events-auto flex items-center justify-between px-6 py-5 md:px-12 md:py-7">
       <Wordmark onClick={onHome} />
       <div className="flex items-center gap-1 sm:gap-2">
-        <button onClick={onCatalog} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
-          Curated Catalog
+        {ON_SITE && (
+          <>
+            <a href="/edit#shorts" className="group relative hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+              Shorts
+              <span className="absolute right-2 top-2 h-1.5 w-1.5 animate-pulse rounded-full bg-[#c8a96a]" />
+            </a>
+            <a href="/edit" className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+              The Edit
+            </a>
+          </>
+        )}
+        <button onClick={onCatalog} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white lg:block">
+          Catalogue
         </button>
-        <button onClick={onGlove} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
-          White-Glove Setup
-        </button>
+        {!ON_SITE && (
+          <button onClick={onGlove} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+            White-Glove Setup
+          </button>
+        )}
         <button onClick={onHome3d} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
           <Icon.home className="h-4 w-4" /> <span className="hidden sm:inline">My Home 3D</span>
         </button>
@@ -7574,7 +7589,10 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
 }
 
 /** Stage 1 — the budget comes first: it decides which pieces, tiers and room options get loaded everywhere else. */
-function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor }) {
+function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor, member }) {
+  const hour = new Date().getHours()
+  const first = (member?.name || '').trim().split(/\s+/)[0]
+  const hello = first ? `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}, ${first.charAt(0).toUpperCase() + first.slice(1)}` : ''
   const pos = budgetToSlider(budget)
   const db = useDeferredValue(budget)
   const plans = useMemo(() => ROOMS.map((r) => ({ r, plan: planRoom(r.id, 'organic', db) })), [db])
@@ -7585,7 +7603,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
       <div className="grid items-end gap-8 lg:mt-auto lg:grid-cols-[1.25fr_1fr]">
         <div>
           <div className={`mb-4 flex items-center gap-3 text-[12px] text-white/55 ${fade(200)}`}>
-            <span className="h-px w-10 bg-white/40" /> Step One · Start with your budget
+            <span className="h-px w-10 bg-white/40" /> {hello ? <><span className="font-serif text-[15px] italic text-white/85">{hello}.</span> <span className="text-white/45">Step One · Start with your budget</span></> : 'Step One · Start with your budget'}
           </div>
           <h1 className={`font-serif text-[clamp(40px,min(7vw,10.5vh),112px)] font-light leading-[0.9] tracking-[-0.01em] text-white transition-all delay-300 duration-[1200ms] ${active ? 'opacity-100' : 'translate-y-6 opacity-0'}`}>
             What would you
@@ -13440,7 +13458,7 @@ export default function App() {
           />
         </div>
         <StageLayer id="hero" stage={stage}>
-          <HeroStage active={stage === 'hero' && ready} onStart={() => go('style')} budget={budget} setBudget={setBudget} wallColor={cfg.wallColor || null} setWallColor={(c) => setCfg({ ...cfgRef.current, wallColor: c || undefined })} />
+          <HeroStage member={member} active={stage === 'hero' && ready} onStart={() => go('style')} budget={budget} setBudget={setBudget} wallColor={cfg.wallColor || null} setWallColor={(c) => setCfg({ ...cfgRef.current, wallColor: c || undefined })} />
         </StageLayer>
         <StageLayer id="style" stage={stage}>
           <StyleStage
