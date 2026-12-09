@@ -24,6 +24,7 @@
  */
 
 import { FAMILY_FINDS } from './catalogFamilies.js'
+import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
@@ -1027,6 +1028,77 @@ const FIND_PRODUCTS = FIND_ROWS.map(({ kw, ...r }) =>
 export const GLOBAL_PRODUCT_CATALOG = [...SIGNATURE, ...ALTERNATE_PRODUCTS, ...FIND_PRODUCTS]
 export const PRODUCT_CATALOG = GLOBAL_PRODUCT_CATALOG
 const PRODUCT_INDEX = Object.fromEntries(GLOBAL_PRODUCT_CATALOG.map((p) => [p.id, p]))
+
+/** A room type's defining piece -> a real catalogue product of the same 3D kind (name words first), else a plain room piece. */
+const pieceFor = (x, used) => {
+  const words = x.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3)
+  const same = FIND_PRODUCTS.filter((p) => p.cat3d === x.cat3d && !used.has(p.id))
+  const best = same.find((p) => words.some((w) => p.name.toLowerCase().includes(w))) || same[0]
+  if (best) {
+    used.add(best.id)
+    return best
+  }
+  return finishProduct({ id: `room.${x.cat3d}.${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: x.name, brand: 'Étude Edit', price: 0, tier: 'find', category: 'Room piece', group: 'Decor', cat3d: x.cat3d, color: x.color, size: x.size, styleTag: 'Room piece', styles: STYLE_IDS, placement: PLACE_NOTE[placeKind(x.cat3d)] })
+}
+const roomTitle = (cfg, key = 'name') => cfg[cfg.room]?.label || ROOM_BY_ID[cfg.room][key]
+
+/** "Search any room in the world": suggestions as you type; Enter always gives a room. */
+function RoomFinder({ accent, onType, compact }) {
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState(false)
+  const hits = useMemo(() => (q.trim() ? searchRooms(q) : WORLD_ROOMS.slice(0, 8)), [q])
+  const go = (t) => {
+    setOpen(false)
+    setQ('')
+    onType(t)
+  }
+  return (
+    <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (q.trim()) go(hits[0] || guessRoom(q))
+        }}
+        className={`flex items-center gap-3 border border-white/15 bg-black/30 backdrop-blur-md transition focus-within:border-white/45 ${compact ? 'rounded-full px-3 py-1' : 'h-full rounded-[24px] px-5 py-3'}`}
+      >
+        <span className={`font-serif italic text-white/45 ${compact ? 'text-[12px]' : 'text-[14px]'}`}>Any room</span>
+        <input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          aria-label="Search any type of room"
+          placeholder={compact ? 'Search rooms…' : 'Search any room: wine cellar, pooja room, home cinema…'}
+          className={`min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/30 ${compact ? 'w-36 text-[12px]' : 'text-[15px]'}`}
+        />
+        {!compact && (
+          <button type="submit" className="rounded-full px-4 py-1.5 text-[12.5px] font-semibold text-black" style={{ background: accent }}>
+            Design it
+          </button>
+        )}
+      </form>
+      {open && (
+        <div className={`absolute z-30 mt-2 max-h-[46vh] w-full min-w-[280px] overflow-y-auto rounded-[20px] border border-white/12 bg-[#0d0d0f]/95 p-1.5 shadow-2xl backdrop-blur-xl ${compact ? 'bottom-full right-0 mb-2 w-[320px]' : ''}`}>
+          {!q.trim() && <div className="px-3 pb-1 pt-2 text-[10.5px] uppercase tracking-[0.2em] text-white/35">Rooms of the world · {WORLD_ROOMS.length}+</div>}
+          {hits.map((t) => (
+            <button key={t.id} type="button" onClick={() => go(t)} className="flex w-full items-baseline justify-between gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/[0.07]">
+              <span className="font-serif text-[15px] text-white">{t.name}</span>
+              <span className="text-[11px] text-white/40">{t.extras.length} signature pieces · {ROOM_BY_ID[t.base].short}</span>
+            </button>
+          ))}
+          {q.trim() && !hits.some((t) => t.name.toLowerCase() === q.trim().toLowerCase()) && (
+            <button type="button" onClick={() => go(guessRoom(q))} className="flex w-full items-baseline justify-between gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/[0.07]">
+              <span className="font-serif text-[15px] italic text-white/80">Design “{q.trim()}”</span>
+              <span className="text-[11px] text-white/40">from our {ROOM_BY_ID[guessRoom(q).base].short}</span>
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 const TIERS = ['signature', 'trending', 'value']
 const TIER_LABEL = { signature: 'Atelier', trending: 'Trending', value: 'Smart Buy' }
@@ -7857,7 +7929,7 @@ const RoomDrawing = {
   ),
 }
 
-function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d }) {
+function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d, onType }) {
   const accent = style.scene.accent
   return (
     <div className="flex h-full flex-col px-6 pb-8 pt-24 md:px-12 md:pt-28">
@@ -7872,13 +7944,16 @@ function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d }) {
           </span>
         }
       />
-      <button onClick={onHome3d} className="group mt-6 flex w-full flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.04] px-5 py-4 text-left backdrop-blur-md transition hover:border-white/40">
+      <div className="mt-6 grid gap-3 lg:grid-cols-2">
+      <button onClick={onHome3d} className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.04] px-5 py-3 text-left backdrop-blur-md transition hover:border-white/40">
         <span>
-          <span className="block font-serif text-[20px] leading-tight text-white">Start with your real home: upload your floor plan</span>
-          <span className="block text-[12.5px] text-white/55">Apartment, flat, house or duplex (one plan per floor). Walk room to room and floor to floor in 3D, in your own wall colour.</span>
+          <span className="block font-serif text-[20px] leading-tight text-white">Start with your real home</span>
+          <span className="block text-[12.5px] text-white/55">Apartment, flat, house or duplex. Walk it in 3D, in your own wall colour.</span>
         </span>
         <span className="rounded-full px-4 py-2 text-[12.5px] font-semibold text-black" style={{ background: accent }}>Upload floor plan →</span>
       </button>
+        <RoomFinder accent={accent} onType={onType} />
+      </div>
       <div className="no-scrollbar mt-5 flex min-h-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto lg:grid lg:grid-cols-4 lg:overflow-y-auto lg:pb-2">
         {ROOMS.map((r, i) => {
           const D = RoomDrawing[r.id]
@@ -8075,7 +8150,7 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
   )
 }
 
-function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog }) {
+function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType }) {
   const tabs = DOCKS[cfg.room]
   const [tab, setTab] = useState(0)
   useEffect(() => setTab(0), [cfg.room])
@@ -8092,6 +8167,11 @@ function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog }) {
             </button>
           ))}
         </div>
+        {onType && (
+          <div className="hidden shrink-0 lg:block">
+            <RoomFinder accent={accent} onType={onType} compact />
+          </div>
+        )}
         <div className="flex shrink-0 rounded-full border border-white/10 p-0.5">
           {ROOMS.map((r) => (
             <button key={r.id} onClick={() => setRoom(r.id)} className={`rounded-full px-3 py-1 text-[11.5px] font-medium transition ${cfg.room === r.id ? 'bg-white text-black' : 'text-white/55 hover:text-white'}`}>
@@ -8437,7 +8517,7 @@ function ShopDrawer({ open, tab, setTab, onClose, items, total, highlight, cfg, 
           <div>
             <div className="flex items-center gap-2 text-[11.5px] text-white/50">
               <span className="h-2 w-2 rounded-full" style={{ background: style.ui.accent }} />
-              {style.name} · {ROOM_BY_ID[cfg.room].short}
+              {style.name} · {roomTitle(cfg, 'short')}
             </div>
             <h2 className="mt-1 font-serif text-[30px] font-light leading-none text-white">Shop & Build This Room</h2>
           </div>
@@ -8807,7 +8887,7 @@ function ConciergeModal({ open, onClose, cfg, items, placements, snapshot, accen
                 <div className="flex items-center justify-between bg-black/40 px-3 py-1.5 text-[11px] text-white/50">
                   <span>3D layout render</span>
                   <span>
-                    {style.name} · {ROOM_BY_ID[cfg.room].short}
+                    {style.name} · {roomTitle(cfg, 'short')}
                   </span>
                 </div>
               </div>
@@ -12971,12 +13051,12 @@ export default function App() {
     []
   )
 
-  const planRoomFor = (c, room, b) => ({ ...planRoom(room, c.style, b).rc, extras: c[room].extras || [], planned: true })
+  const planRoomFor = (c, room, b) => ({ ...planRoom(room, c.style, b).rc, extras: c[room].extras || [], label: c[room].label, planned: true })
 
   const enterStudio = (roomId) =>
     go('studio', () => {
       const c = typeof roomId === 'string' ? { ...cfgRef.current, room: roomId } : cfgRef.current
-      setCfg({ ...c, [c.room]: planRoomFor(c, c.room, budgetRef.current) })
+      setCfg({ ...c, [c.room]: { ...planRoomFor(c, c.room, budgetRef.current), label: undefined } })
       setPreset('full')
       setDrawer((d) => ({ ...d, open: false }))
     })
@@ -13086,6 +13166,30 @@ export default function App() {
       }
     },
     [mutate, dropExtra, notify]
+  )
+  /** Any room of the world: its 3D base, then its signature pieces placed in the room. */
+  const enterRoomType = useCallback(
+    (t) => {
+      const build = () => {
+        const c0 = { ...cfgRef.current, room: t.base }
+        setCfg({ ...c0, [t.base]: { ...planRoom(t.base, c0.style, budgetRef.current).rc, extras: [], label: t.name, planned: true } })
+        setPreset('full')
+        setDrawer((d) => ({ ...d, open: false }))
+        const used = new Set()
+        const lim = budgetRef.current
+        budgetRef.current = Infinity // the room's own signature pieces never trigger the budget pop-up; the guardian bar still shows the total
+        t.extras.forEach((x) => {
+          const p = pieceFor(x, used)
+          dropExtra({ ...p, baseId: p.id }, `${t.name} · ${p.name}`)
+        })
+        budgetRef.current = lim
+        notify(t.custom ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.` : `Your ${t.name} · ${t.extras.length} signature pieces placed.`)
+      }
+      if (stageRef.current === 'studio') build()
+      else go('studio', build)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dropExtra, notify, go]
   )
   const aiDrop = useCallback(
     (id) => {
@@ -13353,7 +13457,7 @@ export default function App() {
           />
         </StageLayer>
         <StageLayer id="room" stage={stage}>
-          <RoomStage active={stage === 'room'} style={style} onBack={() => go('style')} onPreview={setPreviewRoom} onPick={enterStudio} onHome3d={() => setHomeOpen(true)} />
+          <RoomStage active={stage === 'room'} style={style} onBack={() => go('style')} onPreview={setPreviewRoom} onPick={enterStudio} onType={enterRoomType} onHome3d={() => setHomeOpen(true)} />
         </StageLayer>
       </div>
 
@@ -13408,7 +13512,7 @@ export default function App() {
         </div>
 
         <div className={`absolute bottom-4 left-1/2 w-[calc(100%-2rem)] max-w-[940px] -translate-x-1/2 transition-all duration-700 ${hud ? 'translate-y-0' : 'translate-y-8'} ${drawerOpen ? 'xl:-translate-x-[calc(50%+225px)]' : ''}`}>
-          {inStudio && <Dock cfg={cfg} setRoomCfg={setRoomCfg} setRoom={setRoom} accent={accent} onUpload={() => setModal('upload')} onCatalog={() => setDrawer({ open: true, tab: 'catalog' })} />}
+          {inStudio && <Dock cfg={cfg} setRoomCfg={setRoomCfg} setRoom={setRoom} accent={accent} onUpload={() => setModal('upload')} onCatalog={() => setDrawer({ open: true, tab: 'catalog' })} onType={enterRoomType} />}
         </div>
       </div>
 
@@ -13421,7 +13525,7 @@ export default function App() {
       {showcase && (
         <div className="pointer-events-none fixed bottom-8 left-8 z-20 hidden animate-[fade_2s_ease] md:block">
           <div className="font-serif text-[clamp(28px,3vw,44px)] font-light leading-none text-white/90">{style.name}</div>
-          <div className="mt-1 text-[12px] tracking-[0.2em] text-white/50">{ROOM_BY_ID[cfg.room].name.toUpperCase()}</div>
+          <div className="mt-1 text-[12px] tracking-[0.2em] text-white/50">{roomTitle(cfg).toUpperCase()}</div>
         </div>
       )}
 
