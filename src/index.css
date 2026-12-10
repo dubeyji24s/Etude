@@ -131,3 +131,9 @@ input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.85) sepia(
 @media (prefers-reduced-motion: reduce) {
   .lux-letter, .lux-line, .lux-fade, .lux-panel { animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
+
+/* Louis atelier: the hairline that runs while he reads the brief */
+@keyframes louis-line {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}

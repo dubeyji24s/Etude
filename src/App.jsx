@@ -25,6 +25,7 @@
 
 import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
+import LouisAtelier from './LouisAtelier.jsx'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
@@ -7538,7 +7539,17 @@ function MagneticButton({ children, onClick, className = '', style, disabled }) 
   )
 }
 
-function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, budget, total, count, member, onSignOut }) {
+/** Louis: a thin monogram, no glow; the same in the top bar and the studio. */
+function LouisButton({ onClick, glassy }) {
+  return (
+    <button onClick={onClick} aria-label="Louis, design my room" className={`group flex h-11 items-center gap-2.5 rounded-full border pl-1.5 pr-4 text-[12.5px] text-white/90 transition hover:text-white ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
+      <span className="grid h-8 w-8 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[16px] italic text-[#efe8dc] transition-colors duration-500 group-hover:border-[#c8a96a]">L</span>
+      <span className="tracking-[0.18em] uppercase text-[10.5px]">Louis</span>
+    </button>
+  )
+}
+
+function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, onLouis, budget, total, count, member, onSignOut }) {
   return (
     <nav className="pointer-events-auto flex items-center justify-between px-6 py-5 md:px-12 md:py-7">
       <Wordmark onClick={onHome} />
@@ -7562,6 +7573,7 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
             White-Glove Setup
           </button>
         )}
+        {onLouis && <LouisButton onClick={onLouis} />}
         <button onClick={onHome3d} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
           <Icon.home className="h-4 w-4" /> <span className="hidden sm:inline">My Home 3D</span>
         </button>
@@ -12995,6 +13007,9 @@ export default function App() {
   const items = useMemo(() => activeProducts(cfg), [cfg])
   const ai = useClaudeAI()
   const [aiOpen, setAiOpen] = useState(false)
+  const [louisOpen, setLouisOpen] = useState(false)
+  const [louisRun, setLouisRun] = useState(null)
+  const [louisDone, setLouisDone] = useState(null)
   const [homeOpen, setHomeOpen] = useState(false)
   const [member, setMember] = useState(undefined) // undefined = still checking
   const [entered, setEntered] = useState(null) // null = not decided yet
@@ -13144,7 +13159,10 @@ export default function App() {
           return false
         }
         const onTop = (sp) => ({ pos: [sp.x, sp.z], rot: sp.rot, y: sp.y })
-        if (kind === 'wall') pick('w', WALL_SPOTS[c.room] || [], (_, i) => wallPlacement(c.room, i, size[2]))
+        if (data.forcePlace) {
+          place = data.forcePlace
+          spot = `L${uid()}`
+        } else if (kind === 'wall') pick('w', WALL_SPOTS[c.room] || [], (_, i) => wallPlacement(c.room, i, size[2]))
         else if (kind === 'hang') pick('h', HANG_SPOTS[c.room] || [], (_, i) => hangPlacement(c.room, i, size))
         else if (kind === 'seat') pick('k', seatSpots(c.room, rc), onTop) || pick('s', surfaceSpots(c.room, rc), onTop)
         else if (kind === 'surface') pick('s', surfaceSpots(c.room, rc), onTop)
@@ -13331,6 +13349,102 @@ export default function App() {
     }
   }
 
+  /* ---------- Louis: consultation -> pieces placed one by one on screen -> "your room is ready" ---------- */
+  const louisRan = useRef(0)
+  const openLouis = () => {
+    if (stageRef.current === 'studio') return setLouisOpen(true)
+    enterStudio(cfgRef.current.room)
+    setTimeout(() => setLouisOpen(true), 1400)
+  }
+  const louisPlace = (place, room, size, altar) => {
+    const ws = WALL_SPOTS[room] || []
+    const backX = ws.find((w) => w.wall === 'back')?.x ?? -2.3
+    const leftZ = ws.find((w) => w.wall === 'left')?.z ?? 0.35
+    if (place.kind === 'altar') {
+      const d = size[2]
+      if (place.side === 'left') return { pos: [LEFT_X + d / 2 + 0.05, leftZ], rot: Math.PI / 2, y: 0 }
+      if (place.side === 'right') return { pos: [3.35, -1.0], rot: -Math.PI / 2, y: 0 }
+      if (place.side === 'front') return { pos: [0.6, 1.25], rot: Math.PI, y: 0 }
+      return { pos: [backX, WALL_Z + d / 2 + 0.05], rot: 0, y: 0 }
+    }
+    if ((place.kind === 'altar-side' || place.kind === 'altar-front') && altar) {
+      const th = altar.rot || 0
+      const t = [Math.cos(th), -Math.sin(th)] // along the altar
+      const n = [Math.sin(th), Math.cos(th)] // out from its front
+      if (place.kind === 'altar-front') return { pos: [altar.pos[0] + n[0] * 0.95, altar.pos[1] + n[1] * 0.95], rot: th, y: 0 }
+      const k = (altar.sides = (altar.sides || 0) + 1)
+      const off = (k % 2 ? -1 : 1) * Math.min(altar.w / 2 - 0.12, 0.22 + 0.1 * Math.floor((k - 1) / 2))
+      return { pos: [altar.pos[0] + t[0] * off, altar.pos[1] + t[1] * off], rot: th, y: altar.h }
+    }
+    if (place.kind === 'qibla') {
+      const [x, z] = (EXTRA_SPOTS[room] || [[0.4, 0.6]])[3] || [0.4, 0.6]
+      return { pos: [x, z], rot: -place.rel, y: 0 }
+    }
+    if (place.kind === 'corner') {
+      const k = (louisPlace.corner = (louisPlace.corner || 0) + 1)
+      return { pos: [LEFT_X + 0.45 + (k - 1) * 0.55, WALL_Z + 0.45], rot: 0, y: 0 }
+    }
+    return null
+  }
+  const composeLouis = ({ plan, brief }) => {
+    setLouisOpen(false)
+    setLouisDone(null)
+    const run = ++louisRan.current
+    const before = cfgRef.current
+    const room = before.room
+    louisPlace.corner = 0
+    if (brief.wallColor) setCfg({ ...cfgRef.current, wallColor: brief.wallColor })
+    setPreset('full')
+    let altar = null
+    const placed = []
+    const total = plan.pieces.length
+    plan.pieces.forEach((pc, i) => {
+      setTimeout(() => {
+        if (louisRan.current !== run) return
+        const p = pc.product
+        const size = p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8]
+        const force = louisPlace(pc.place, room, size, altar)
+        const lim = budgetRef.current
+        budgetRef.current = Infinity // Louis already kept the plan inside the budget: no pop-up mid-arrangement
+        const id = dropExtra({ ...p, baseId: p.id, louis: pc.why, ...(force ? { forcePlace: force } : {}) }, `Louis · ${p.name}`)
+        budgetRef.current = lim
+        if (pc.place.kind === 'altar' && force) altar = { pos: force.pos, rot: force.rot, w: size[0], h: size[1] }
+        setHighlight(id)
+        placed.push(p.name)
+        setLouisRun({ i: i + 1, n: total, label: `${p.name}`, why: pc.why })
+        if (i + 1 === total) {
+          setTimeout(() => {
+            if (louisRan.current !== run) return
+            setLouisRun(null)
+            setHighlight(null)
+            setLouisDone({ summary: plan.summary, notes: plan.notes, count: total, before })
+            const body = `${total} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits your budget.`
+            try {
+              if ('Notification' in window && Notification.permission === 'granted') new Notification('Louis · Your room is ready', { body, icon: '/favicon.svg', tag: 'louis-room' })
+            } catch {
+              /* the in-studio card below says the same */
+            }
+            if (document.hidden) {
+              const t = document.title
+              document.title = '● Your room is ready · Étude'
+              const back = () => {
+                document.title = t
+                document.removeEventListener('visibilitychange', back)
+              }
+              document.addEventListener('visibilitychange', back)
+            }
+          }, 900)
+        }
+      }, 700 + i * 850)
+    })
+  }
+  const siteBrief = ON_SITE
+    ? (b) =>
+        fetch('/api/louis/brief', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Etude' }, body: JSON.stringify(b) })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((r) => r?.ai || null)
+    : null
+
   const openBoard = () => {
     try {
       setSnapshot(glRef.current?.domElement.toDataURL('image/jpeg', 0.88) || null)
@@ -13444,6 +13558,7 @@ export default function App() {
             onGlove={() => setModal('glove')}
             onUpload={() => setModal('upload')}
             onAi={ai ? () => setAiOpen(true) : null}
+            onLouis={openLouis}
             onHome3d={() => setHomeOpen(true)}
             member={member}
             onSignOut={async () => {
@@ -13494,6 +13609,7 @@ export default function App() {
           <div className={`flex flex-col items-end gap-2 ${hud ? 'pointer-events-auto' : ''}`}>
             <div className="flex items-center gap-2">
               <StylePill styleId={cfg.style} setStyle={setStyle} onCustomize={() => setModal('palette')} />
+              <LouisButton glassy onClick={() => setLouisOpen(true)} />
               {ai && (
                 <button onClick={() => setAiOpen((o) => !o)} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Ask Étude AI">
                   <Icon.spark className="h-4 w-4" style={{ color: accent }} /> <span className="hidden sm:inline">Ask Étude AI</span>
@@ -13673,6 +13789,57 @@ export default function App() {
         }}
       />
       <Toast message={toast} />
+      <LouisAtelier
+        open={louisOpen}
+        onClose={() => setLouisOpen(false)}
+        onCompose={composeLouis}
+        products={FIND_PRODUCTS}
+        room={cfg.room}
+        roomName={roomTitle(cfg)}
+        style={cfg.style}
+        styleName={style.name}
+        budget={budget}
+        total={total}
+        owned={(cfg[cfg.room].extras || []).flatMap((e) => [e.cat3d, e.shape])}
+        siteBrief={siteBrief}
+      />
+      {louisRun && (
+        <div className="pointer-events-none fixed left-1/2 top-20 z-[60] w-[min(92vw,460px)] -translate-x-1/2" style={{ animation: 'fade .5s ease' }}>
+          <div className="border px-5 py-4 backdrop-blur-xl" style={{ background: 'rgba(11,11,12,.82)', borderColor: 'rgba(239,232,220,.1)', color: '#efe8dc' }}>
+            <div className="flex items-baseline justify-between">
+              <span className="text-[10.5px] uppercase tracking-[0.3em] text-[#c8a96a]">Louis is arranging</span>
+              <span className="font-serif text-[13px] italic text-white/45">{louisRun.i} / {louisRun.n}</span>
+            </div>
+            <div className="mt-2 font-serif text-[19px] leading-tight">{louisRun.label}</div>
+            <div className="mt-0.5 text-[12px] text-white/45">{louisRun.why}</div>
+            <div className="mt-3 h-px w-full bg-white/10">
+              <div className="h-px bg-[#c8a96a] transition-all duration-700" style={{ width: `${(louisRun.i / louisRun.n) * 100}%` }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {louisDone && (
+        <div className="fixed bottom-[168px] left-4 z-[60] w-[min(92vw,420px)] md:left-6" style={{ animation: 'fade .7s ease' }}>
+          <div className="border px-6 py-5 backdrop-blur-xl" style={{ background: 'rgba(11,11,12,.9)', borderColor: 'rgba(239,232,220,.12)', color: '#efe8dc' }}>
+            <div className="flex items-center gap-3">
+              <span className="grid h-8 w-8 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[16px] italic">L</span>
+              <span className="text-[10.5px] uppercase tracking-[0.3em] text-[#c8a96a]">Your room is ready</span>
+            </div>
+            <p className="mt-3 font-serif text-[19px] leading-snug">{louisDone.summary}</p>
+            <p className="mt-2 text-[12.5px] text-white/50">{louisDone.count} pieces placed. Every one fits your budget.</p>
+            {louisDone.notes.length > 0 && (
+              <ul className="mt-3 max-h-36 space-y-1.5 overflow-y-auto border-l border-[#c8a96a] pl-3 text-[12px] leading-relaxed text-white/55">
+                {louisDone.notes.map((n) => <li key={n}>{n}</li>)}
+              </ul>
+            )}
+            <div className="mt-5 flex flex-wrap items-center gap-4">
+              <button onClick={() => { setDrawer({ open: true, tab: 'room' }); setLouisDone(null) }} className="bg-[#efe8dc] px-5 py-2.5 text-[10.5px] font-medium uppercase tracking-[0.28em] text-black">View the pieces</button>
+              <button onClick={() => { setCfg(louisDone.before); setLouisDone(null); notify('Louis put your room back as it was.') }} className="text-[10.5px] uppercase tracking-[0.28em] text-white/55 hover:text-white">Undo</button>
+              <button onClick={() => setLouisDone(null)} className="ml-auto text-[10.5px] uppercase tracking-[0.28em] text-white/40 hover:text-white">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
       <CurtainWipe wipe={wipe} />
       {gate && (
         <AtelierEntrance
