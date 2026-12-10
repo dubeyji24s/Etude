@@ -26,6 +26,7 @@
 import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import LouisAtelier from './LouisAtelier.jsx'
+import { readWish, nearestStyle } from './homeWish.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
@@ -7273,6 +7274,69 @@ function CameraRig({ room, preset, nonce, orbit, wide }) {
 
 /* ---------- scene composition ---------- */
 
+/** LED STRIPS (owner, Dec 10, 2026: "make it more colourful with LED lights"). Glowing strips that bloom, plus coloured light
+ *  that washes the walls. 'rainbow' slowly cycles every segment through the spectrum, like a real addressable RGB strip. */
+function LedStrips({ led }) {
+  const segs = useMemo(() => {
+    const out = []
+    const run = (from, to, y, z, axis, off, place) => {
+      const n = Math.max(1, Math.round(Math.abs(to - from) / 0.45))
+      const step = (to - from) / n
+      for (let i = 0; i < n; i++) {
+        const c = from + step * (i + 0.5)
+        out.push({ place, k: out.length, pos: axis === 'x' ? [c, y, z + off] : [z + off, y, c], size: axis === 'x' ? [Math.abs(step) * 0.98, 0.022, 0.02] : [0.02, 0.022, Math.abs(step) * 0.98] })
+      }
+    }
+    if (led.places.includes('ceiling')) { run(LEFT_X, 6.5, WALL_H - 0.07, WALL_Z, 'x', 0.03, 'ceiling'); run(WALL_Z, 4.5, WALL_H - 0.07, LEFT_X, 'z', 0.03, 'ceiling') }
+    if (led.places.includes('floor')) { run(LEFT_X, 6.5, 0.135, WALL_Z, 'x', 0.03, 'floor'); run(WALL_Z, 4.5, 0.135, LEFT_X, 'z', 0.03, 'floor') }
+    if (led.places.includes('feature')) {
+      // a glowing halo frame on the back wall, behind the room's main piece
+      const x0 = -0.7, x1 = 1.35, y0 = 0.95, y1 = 2.35
+      run(x0, x1, y1, WALL_Z, 'x', 0.02, 'feature')
+      for (const x of [x0, x1]) {
+        const n = 4
+        for (let i = 0; i < n; i++) out.push({ place: 'feature', k: out.length, pos: [x, y0 + ((y1 - y0) / n) * (i + 0.5), WALL_Z + 0.02], size: [0.022, ((y1 - y0) / n) * 0.98, 0.02] })
+      }
+    }
+    return out
+  }, [led.places])
+  const rainbow = led.color === 'rainbow'
+  const mats = useMemo(() => segs.map(() => new THREE.MeshBasicMaterial({ toneMapped: false })), [segs])
+  const lights = useRef([])
+  const base = useMemo(() => new THREE.Color(rainbow ? '#ffffff' : led.color), [led.color, rainbow])
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    mats.forEach((m, i) => {
+      if (rainbow) m.color.setHSL((t * 0.06 + i * 0.035) % 1, 1, 0.55).multiplyScalar(3.2 * led.power)
+      else m.color.copy(base).multiplyScalar(3.2 * led.power)
+    })
+    lights.current.forEach((l, i) => {
+      if (!l) return
+      if (rainbow) l.color.setHSL((t * 0.06 + i * 0.33) % 1, 1, 0.55)
+      else l.color.copy(base)
+    })
+  })
+  const wash = [
+    led.places.includes('ceiling') && [0.8, WALL_H - 0.35, WALL_Z + 0.5],
+    led.places.includes('floor') && [0.8, 0.35, WALL_Z + 0.6],
+    led.places.includes('feature') && [0.8, 1.65, WALL_Z + 0.45],
+    (led.places.includes('ceiling') || led.places.includes('floor')) && [LEFT_X + 0.5, 1.5, 0.6],
+  ].filter(Boolean)
+  return (
+    <group>
+      {segs.map((s, i) => (
+        <mesh key={s.k} position={s.pos} material={mats[i]}>
+          <boxGeometry args={s.size} />
+        </mesh>
+      ))}
+      {wash.map((p, i) => (
+        <pointLight key={i} ref={(el) => (lights.current[i] = el)} position={p} intensity={2.4 * led.power} distance={5.5} decay={1.6} />
+      ))}
+    </group>
+  )
+}
+
 function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra }) {
   const style = STYLE_BY_ID[cfg.style]
   const mats = useStyleMaterials(style)
@@ -7353,6 +7417,7 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
       {cfg.room === 'patio' && <Patio p={rc} />}
       {cfg.room === 'balcony' && <Balcony b={rc} />}
       <Extras items={rc.extras || []} room={cfg.room} />
+      {cfg.led && cfg.room !== 'patio' && cfg.room !== 'balcony' && <LedStrips led={cfg.led} />}
 
       <ContactShadows position={[0.6, 0.016, -1.2]} scale={[8, 6]} resolution={1024} blur={2.6} far={1.6} opacity={0.5} color="#000000" />
       {isOffice && <ContactShadows position={[DESK.x, DESK.top + 0.0045, DESK.z]} scale={[DESK.w, DESK.d]} resolution={512} blur={1.6} far={0.35} opacity={0.55} color="#000000" />}
@@ -7780,7 +7845,7 @@ function RainbowButton({ onClick, children, className = '', label }) {
   )
 }
 
-function StyleStage({ active, onPick, onPreview, onBack, onCustomize, customStops }) {
+function StyleStage({ active, onPick, onPreview, onBack, onCustomize, customStops, onHome }) {
   return (
     <div className="flex h-full flex-col px-6 pb-8 pt-24 md:px-12 md:pt-28">
       <StepHeader
@@ -7789,10 +7854,13 @@ function StyleStage({ active, onPick, onPreview, onBack, onCustomize, customStop
         onBack={onBack}
         backLabel="Back to Budget"
         aside={
+          <div className="flex flex-wrap items-center gap-2">
+          {onHome && <HomeMatchButton onClick={onHome} />}
           <RainbowButton onClick={onCustomize} label="Customize Rainbow" className="ml-2">
             Customize Rainbow
             {customStops && <span className="hidden h-2 w-14 rounded-full sm:block" style={{ background: paletteCss(customStops) }} />}
           </RainbowButton>
+          </div>
         }
       />
       <div className="no-scrollbar mt-8 flex min-h-0 flex-1 snap-x snap-mandatory gap-4 overflow-x-auto lg:grid lg:grid-cols-4 lg:overflow-visible">
@@ -12305,6 +12373,102 @@ function RoomColourModal({ open, onClose, onApply, accent }) {
 }
 
 
+const WISH_CHIPS = ['Make it more colourful with LED lights', 'A soft, warm glow', 'Gold hotel-style cove light', 'Violet neon behind the TV', 'Calm blue evening light']
+
+/** YOUR OWN HOME (owner, Dec 10, 2026): snap the wall with the camera or upload a screenshot, Étude matches the exact shade,
+ *  then the member says what they'd change ("more colourful with LED lights") and the studio builds it. */
+function HomeMatch({ open, onClose, onDesign, start = 'capture', startHex = null }) {
+  const [phase, setPhase] = useState(start)
+  const [hex, setHex] = useState(startHex)
+  const [photo, setPhoto] = useState(null)
+  const [text, setText] = useState('')
+  const applied = useRef(false)
+  useEffect(() => {
+    if (!open) return
+    applied.current = false
+    setPhase(start)
+    setHex(startHex)
+    setPhoto(null)
+    setText('')
+  }, [open, start, startHex])
+  const wish = useMemo(() => readWish(text), [text])
+  const near = useMemo(() => (hex ? nearestStyle(hex, STYLES.filter((s) => s.id !== 'custom')) : null), [hex])
+  const ledSwatch = wish.led ? (wish.led.color === 'rainbow' ? RAINBOW : wish.led.color) : null
+  const design = () => onDesign({ wallColor: hex, style: near?.id, led: wish.led, keepStyle: start === 'wish' })
+  return (
+    <>
+      <RoomColourModal
+        open={open && phase === 'capture'}
+        onClose={() => { if (!applied.current) onClose() }}
+        onApply={(c, p) => { applied.current = true; setHex(c); setPhoto(p || null); setPhase('wish') }}
+        accent="#c8a96a"
+      />
+      <Modal open={open && phase === 'wish'} onClose={onClose} wide>
+        <div className="grid md:grid-cols-[1fr_1.15fr]">
+          <div className="relative min-h-[220px] overflow-hidden md:min-h-[520px]" style={{ background: hex || '#1a1714' }}>
+            {photo && <img src={photo} alt="Your room" className="absolute inset-0 h-full w-full object-cover opacity-80" />}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, transparent 40%, rgba(8,7,6,.85))' }} />
+            {ledSwatch && <div className="absolute inset-x-6 top-6 h-[3px] rounded-full blur-[1px]" style={{ background: ledSwatch, boxShadow: `0 0 24px 6px ${wish.led.color === 'rainbow' ? '#b66bff' : wish.led.color}` }} />}
+            <div className="absolute bottom-6 left-6 right-6 flex items-end gap-4">
+              <span className="h-16 w-16 shrink-0 rounded-full ring-1 ring-white/40" style={{ background: hex, boxShadow: '0 20px 50px -18px rgba(0,0,0,.9)' }} />
+              <div>
+                <div className="text-[10px] uppercase tracking-[.38em] text-[#c8a96a]">Your shade</div>
+                <div className="font-display text-[26px] leading-tight text-white">{String(hex || '').toUpperCase()}</div>
+              </div>
+            </div>
+          </div>
+          <div className="p-7 md:p-10">
+            <div className="text-[10px] uppercase tracking-[.42em] text-[#c8a96a]">Bespoke · Your own home</div>
+            <h3 className="mt-4 font-display text-[34px] leading-[1.05] text-white">Matched to the <em className="italic">exact</em> shade.</h3>
+            <p className="mt-3 text-[13px] leading-relaxed text-white/55">
+              Your walls will be painted this colour. {near && <>It sits closest to our <span className="text-white/85">{near.name}</span> signature, so the pieces follow that mood.</>}
+            </p>
+            <div className="mt-6 h-px w-full bg-gradient-to-r from-[#c8a96a]/60 via-white/10 to-transparent" />
+            <label className="mt-6 block text-[10px] uppercase tracking-[.36em] text-white/45" htmlFor="home-wish">Anything you'd change?</label>
+            <textarea
+              id="home-wish"
+              aria-label="What would you change about your room"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={3}
+              placeholder="I want to make it more colourful with LED lights…"
+              className="mt-3 w-full resize-none rounded-[3px] border border-white/12 bg-white/[.03] px-4 py-3 font-display text-[17px] text-white placeholder:text-white/25 focus:border-[#c8a96a]/60 focus:outline-none"
+            />
+            <div className="mt-3 flex flex-wrap gap-2">
+              {WISH_CHIPS.map((c) => (
+                <button key={c} onClick={() => setText(c)} className={`rounded-full border px-3 py-1.5 text-[11.5px] transition ${text === c ? 'border-[#c8a96a] text-white' : 'border-white/12 text-white/55 hover:border-white/35 hover:text-white'}`}>
+                  {c}
+                </button>
+              ))}
+            </div>
+            <ul className="mt-6 space-y-2 text-[12.5px] text-white/70">
+              <li className="flex gap-3"><span className="text-[#c8a96a]">—</span>Walls in your shade, {String(hex || '').toUpperCase()}</li>
+              {wish.said.map((s) => <li key={s} className="flex gap-3"><span className="text-[#c8a96a]">—</span>{s}</li>)}
+              {wish.rest && <li className="flex gap-3 text-white/45"><span className="text-[#c8a96a]">—</span>For “{wish.rest.slice(0, 60)}”, tap Louis in the studio. He'll choose and place the pieces for you.</li>}
+            </ul>
+            <button onClick={design} className="btn-lux mt-8 w-full" style={{ boxShadow: '0 18px 50px -22px #c8a96a' }}>
+              {start === 'wish' ? 'Apply to my room' : 'Design my room'}
+            </button>
+            <div className="mt-4 flex justify-between text-[12px]">
+              <button onClick={() => { applied.current = false; setPhase('capture') }} className="text-white/45 hover:text-white">Use another photo</button>
+              {wish.led === null && start === 'wish' && <span className="text-white/30">No lighting wish: LED strips switch off</span>}
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
+function HomeMatchButton({ onClick }) {
+  return (
+    <button onClick={onClick} aria-label="Match my home: camera or screenshot" className="group relative inline-flex items-center gap-2.5 rounded-full border border-[#c8a96a]/55 bg-[#120f0d]/80 px-4 py-2.5 text-[13px] font-semibold text-white backdrop-blur-xl transition hover:border-[#c8a96a] hover:bg-[#1a1511]">
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] text-[#c8a96a]" fill="none" stroke="currentColor" strokeWidth="1.4"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.6" /></svg>
+      Match my home
+    </button>
+  )
+}
+
 function HomeColourChip({ value, onChange }) {
   const [open, setOpen] = useState(false)
   return (
@@ -13011,6 +13175,7 @@ export default function App() {
   const [louisRun, setLouisRun] = useState(null)
   const [louisDone, setLouisDone] = useState(null)
   const [homeOpen, setHomeOpen] = useState(false)
+  const [homeMatch, setHomeMatch] = useState(null) // null | 'capture' | 'wish'
   const [member, setMember] = useState(undefined) // undefined = still checking
   const [entered, setEntered] = useState(null) // null = not decided yet
   const [slide, setSlide] = useState(0)
@@ -13582,6 +13747,7 @@ export default function App() {
             onPreview={setPreviewStyle}
             onCustomize={() => setModal('palette')}
             customStops={cfg.palette}
+            onHome={() => setHomeMatch('capture')}
             onPick={(id) =>
               go('room', () => {
                 setCfg({ ...cfgRef.current, style: id })
@@ -13610,6 +13776,10 @@ export default function App() {
             <div className="flex items-center gap-2">
               <StylePill styleId={cfg.style} setStyle={setStyle} onCustomize={() => setModal('palette')} />
               <LouisButton glassy onClick={() => setLouisOpen(true)} />
+              <button onClick={() => setHomeMatch('wish')} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Lighting and wall colour">
+                <span className="h-3.5 w-3.5 rounded-full" style={{ background: cfg.led ? (cfg.led.color === 'rainbow' ? RAINBOW : cfg.led.color) : cfg.wallColor || style.scene.wall, boxShadow: cfg.led ? `0 0 12px 2px ${cfg.led.color === 'rainbow' ? '#b66bff' : cfg.led.color}` : undefined }} />
+                <span className="hidden sm:inline">Glow</span>
+              </button>
               {ai && (
                 <button onClick={() => setAiOpen((o) => !o)} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Ask Étude AI">
                   <Icon.spark className="h-4 w-4" style={{ color: accent }} /> <span className="hidden sm:inline">Ask Étude AI</span>
@@ -13789,6 +13959,18 @@ export default function App() {
         }}
       />
       <Toast message={toast} />
+      <HomeMatch
+        open={!!homeMatch}
+        start={homeMatch || 'capture'}
+        startHex={homeMatch === 'wish' ? cfg.wallColor || style.scene.wall : null}
+        onClose={() => setHomeMatch(null)}
+        onDesign={(r) => {
+          setHomeMatch(null)
+          const next = { ...cfgRef.current, wallColor: r.wallColor, led: r.led || undefined }
+          if (r.keepStyle) { setCfg(next); notify(r.led ? 'Your lighting is on' : 'Lighting updated'); return }
+          go('room', () => setCfg({ ...next, style: r.style || next.style }))
+        }}
+      />
       <LouisAtelier
         open={louisOpen}
         onClose={() => setLouisOpen(false)}
