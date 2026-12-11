@@ -72,7 +72,7 @@ function RoomCompass({ back, setBack }) {
   )
 }
 
-export default function LouisAtelier({ open, onClose, onCompose, products, room: current, roomName: currentName, roomNameOf, style, styleName, budget, totalFor, ownedFor, siteBrief }) {
+export default function LouisAtelier({ open, onClose, onCompose, products, room: current, roomName: currentName, roomNameOf, style, styleName, budget, totalFor, ownedFor, siteBrief, onFind }) {
   const [step, setStep] = useState(0)
   const [text, setText] = useState('')
   const [trads, setTrads] = useState([])
@@ -216,6 +216,11 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
                   <Chip key={x} on={false} onClick={() => setText((t) => (t.trim() ? `${t.trim()}. ${x}` : x))}>{x}</Chip>
                 ))}
               </div>
+              {onFind && (
+                <button type="button" onClick={onFind} className="mt-8 self-start border-b pb-1 text-left text-[12.5px] text-white/60 transition-colors duration-300 hover:text-white" style={{ borderColor: `${GOLD}66` }}>
+                  Looking for one piece — a monitor, a chair, a TV? <span style={{ color: GOLD }}>Ask Louis to find it</span>
+                </button>
+              )}
             </>
           )}
 

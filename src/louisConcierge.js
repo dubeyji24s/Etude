@@ -1,0 +1,636 @@
+/*
+ * LOUIS · CONCIERGE (owner, Dec 11, 2026)
+ * "Using Louis they can describe what they are looking for in the products — not only which colour but anything — and Louis has
+ * to respond accurately… understanding the way I write. He should ask interactive questions too: if they're looking for a PC or a
+ * monitor he might ask what it is for — professional usually means office work, gaming is gaming — then their budget for that
+ * item, and then respond like Claude and do whatever he can to help and give accurate answers."
+ *
+ * Pure rules (no network): understand a message (typos fixed against Louis's own vocabulary), keep what was understood, ask the
+ * next question that matters for that kind of piece, then recommend from the Étude catalogue with expert advice. Never a price:
+ * the member's own budget filters the picks and Louis only says a piece is "within your budget". On the website the server's
+ * Louis AI may write the final reply over the same candidates (hard monthly cap); everything here works without it.
+ */
+
+// ------------------------------------------------------------------ words
+
+const PURPOSES = {
+  gaming: { label: 'Gaming', words: ['gaming', 'gamer', 'game', 'games', 'esports', 'fps', 'ps5', 'playstation', 'xbox', 'steam', 'fortnite', 'valorant', 'minecraft', 'streaming', 'streamer', 'twitch'] },
+  office: { label: 'Work & office', words: ['work', 'working', 'office', 'professional', 'pro', 'business', 'job', 'spreadsheets', 'excel', 'zoom', 'meetings', 'calls', 'coding', 'programming', 'developer', 'wfh', 'remote', 'emails', 'productivity', 'trading', 'finance'] },
+  creative: { label: 'Photo, video & design', words: ['editing', 'edit', 'photo', 'photos', 'photography', 'video', 'videos', 'design', 'designer', 'creative', 'drawing', 'illustration', 'art', 'render', 'rendering', '3d', 'animation', 'music', 'production', 'creator', 'youtube'] },
+  study: { label: 'School & everyday', words: ['school', 'student', 'college', 'university', 'homework', 'study', 'studying', 'browsing', 'everyday', 'basic', 'simple', 'family', 'kids', 'kid', 'son', 'daughter', 'general', 'casual'] },
+  movies: { label: 'Movies & shows', words: ['movie', 'movies', 'film', 'films', 'cinema', 'netflix', 'shows', 'tv shows', 'series', 'sports', 'football', 'theater', 'theatre'] },
+  music: { label: 'Music', words: ['music', 'songs', 'vinyl', 'spotify', 'listening', 'audiophile', 'records'] },
+  lounging: { label: 'Lounging & movie nights', words: ['lounging', 'lounge', 'relax', 'relaxing', 'nap', 'naps', 'cozy', 'cosy', 'comfy', 'comfortable', 'chill'] },
+  hosting: { label: 'Hosting guests', words: ['guests', 'hosting', 'entertaining', 'friends', 'party', 'parties', 'dinner', 'dinners'] },
+  reading: { label: 'Reading', words: ['reading', 'read', 'books', 'book', 'novel'] },
+  dining: { label: 'Dining', words: ['dining', 'eat', 'eating', 'meals', 'breakfast'] },
+  sleep: { label: 'Better sleep', words: ['sleep', 'sleeping', 'rest', 'restful'] },
+  smart: { label: 'Smart home', words: ['smart', 'alexa', 'google home', 'siri', 'voice', 'automation'] },
+}
+
+const FOR = { gaming: 'gaming', office: 'work', creative: 'photo, video and design', study: 'school and everyday use', movies: 'movies and shows', music: 'music', lounging: 'lounging and movie nights', hosting: 'hosting guests', reading: 'reading', dining: 'dining', sleep: 'better sleep', smart: 'a smart home' }
+const forOf = (id, k) => (k?.id === 'console' && id === 'study' ? 'the whole family' : FOR[id] || id)
+
+const COLOURS = ['black', 'white', 'ivory', 'cream', 'beige', 'grey', 'gray', 'charcoal', 'silver', 'gold', 'brass', 'bronze', 'brown', 'walnut', 'oak', 'natural', 'tan', 'camel', 'cognac', 'green', 'sage', 'olive', 'emerald', 'blue', 'navy', 'teal', 'red', 'burgundy', 'pink', 'blush', 'rose', 'purple', 'lavender', 'yellow', 'mustard', 'orange', 'terracotta', 'rust', 'midnight', 'starlight']
+const MATERIALS = ['leather', 'velvet', 'boucle', 'linen', 'wool', 'cotton', 'jute', 'rattan', 'cane', 'wood', 'wooden', 'teak', 'marble', 'travertine', 'stone', 'glass', 'metal', 'steel', 'chrome', 'ceramic', 'mesh', 'fabric', 'oled', 'qled', 'ips', 'mini led']
+
+/** Each kind of piece Louis knows: how to recognise it, which catalogue products are it, and what to ask. */
+const KINDS = [
+  { id: 'monitor', label: 'monitor', words: ['monitor', 'monitors', 'display', 'screen'], is: (p) => /monitor/.test(p.n) && !/arm|mount|stand|light bar/.test(p.n),
+    ask: ['purpose', 'size', 'budget'], purposes: ['office', 'gaming', 'creative', 'study'],
+    sizes: [['24', '24-inch'], ['27', '27-inch'], ['32', '32-inch'], ['34', 'Ultrawide 34-inch']] },
+  { id: 'computer', label: 'computer', words: ['computer', 'computers', 'pc', 'pcs', 'desktop', 'laptop', 'laptops', 'notebook', 'macbook', 'imac', 'mac', 'workstation', 'tower', 'ultrabook', 'chromebook'], is: (p) => /laptop|macbook|desktop|imac|mac mini|mac studio|workstation|gaming pc|thinkpad|\bxps\b/.test(p.n) && !/stand|dock|hub|bag|sleeve|sink|faucet/.test(p.n),
+    ask: ['purpose', 'form', 'budget'], purposes: ['office', 'gaming', 'creative', 'study'],
+    forms: [['laptop', 'A laptop'], ['desktop', 'A desktop']] },
+  { id: 'tv', label: 'TV', words: ['tv', 'tvs', 'television', 'telly', 'oled', 'qled'], is: (p) => /\btv\b|television/.test(p.n) && !/stand|light|easel|mount|console|kitchen/.test(p.n),
+    ask: ['purpose', 'size', 'budget'], purposes: ['movies', 'gaming', 'study'],
+    sizes: [['55', '55-inch'], ['65', '65-inch'], ['75', '75-inch'], ['85', '85-inch or larger']] },
+  { id: 'console', label: 'games console', words: ['console', 'consoles', 'playstation', 'ps5', 'xbox', 'switch', 'nintendo', 'steam deck'], is: (p) => /playstation|xbox|nintendo|steam deck|console/.test(p.n) && !/table|media|tv/.test(p.n),
+    ask: ['purpose', 'budget'], purposes: ['gaming', 'study'] },
+  { id: 'sound', label: 'sound system', words: ['speaker', 'speakers', 'soundbar', 'sound bar', 'sound system', 'audio', 'stereo', 'headphones', 'headset', 'turntable', 'record player'], is: (p) => /speaker|soundbar|headphone|turntable|homepod|sonos|audio player/.test(p.n),
+    ask: ['purpose', 'budget'], purposes: ['movies', 'music', 'smart', 'gaming'] },
+  { id: 'chair', label: 'chair', words: ['chair', 'chairs', 'armchair', 'seat', 'recliner', 'stool'], is: (p) => (p.cat3d === 'chair' || p.cat3d === 'recliner' || /chair|recliner/.test(p.n)) && !/high chair|kids|bean bag|beanbag|stool|chair mat|chair pad|cushion/.test(p.n),
+    ask: ['purpose', 'budget'], purposes: ['office', 'gaming', 'reading', 'dining', 'lounging'] },
+  { id: 'desk', label: 'desk', words: ['desk', 'desks', 'workstation desk', 'writing table', 'standing desk'], is: (p) => /desk/.test(p.n) && !/lamp|mat|organizer|organiser|chair|shelf/.test(p.n),
+    ask: ['purpose', 'form', 'budget'], purposes: ['office', 'gaming', 'study'],
+    forms: [['standing', 'Standing (sit-stand)'], ['classic', 'Classic'], ['compact', 'Compact']] },
+  { id: 'sofa', label: 'sofa', words: ['sofa', 'sofas', 'couch', 'couches', 'sectional', 'loveseat', 'settee', 'chesterfield'], is: (p) => /sofa|sectional|loveseat|couch|settee|chesterfield/.test(p.n) && !/table|cover|pillow|throw/.test(p.n),
+    ask: ['purpose', 'size', 'budget'], purposes: ['lounging', 'hosting', 'reading'],
+    sizes: [['2', 'Two seats'], ['3', 'Three seats'], ['sectional', 'A sectional']] },
+  { id: 'bed', label: 'bed', words: ['bed', 'beds', 'bedframe', 'bed frame', 'headboard', 'platform bed', 'canopy'], is: (p) => p.cat3d === 'bed' || (/\bbed\b|bed frame|headboard/.test(p.n) && !/bedding|bedside|sheet|duvet|throw|bench|tray|lamp|kids|bunk|toddler/.test(p.n)),
+    ask: ['size', 'budget'], purposes: ['sleep'],
+    sizes: [['twin', 'Twin'], ['full', 'Full'], ['queen', 'Queen'], ['king', 'King']] },
+  { id: 'lighting', label: 'light', words: ['lamp', 'lamps', 'light', 'lights', 'lighting', 'chandelier', 'pendant', 'sconce', 'floor lamp', 'table lamp'], is: (p) => /lamp|light|chandelier|pendant|sconce|lantern/.test(p.n) && !/string light|tv light/.test(p.n),
+    ask: ['purpose', 'budget'], purposes: ['reading', 'office', 'lounging', 'sleep'] },
+  { id: 'rug', label: 'rug', words: ['rug', 'rugs', 'carpet', 'runner'], is: (p) => /\brug\b|runner|carpet/.test(p.n),
+    ask: ['size', 'budget'], purposes: [],
+    sizes: [['5x8', '5 × 8 ft'], ['8x10', '8 × 10 ft'], ['9x12', '9 × 12 ft']] },
+  { id: 'table', label: 'table', words: ['table', 'tables', 'coffee table', 'dining table', 'side table', 'end table', 'nightstand', 'console table'], is: (p) => /table|nightstand/.test(p.n) && !/lamp|runner|tv/.test(p.n),
+    ask: ['form', 'budget'], purposes: [],
+    forms: [['coffee', 'Coffee table'], ['dining', 'Dining table'], ['side', 'Side / bedside table']] },
+  { id: 'storage', label: 'storage', words: ['storage', 'shelf', 'shelves', 'shelving', 'bookcase', 'bookshelf', 'cabinet', 'dresser', 'sideboard', 'credenza', 'wardrobe', 'console'], is: (p) => /shelf|bookcase|cabinet|dresser|sideboard|credenza|storage|wardrobe|console(?! table)/.test(p.n) && !/game|playstation|xbox/.test(p.n),
+    ask: ['purpose', 'budget'], purposes: ['reading', 'office', 'movies'] },
+  { id: 'kitchen', label: 'kitchen piece', words: ['espresso', 'coffee machine', 'mixer', 'blender', 'fridge', 'refrigerator', 'range', 'oven', 'toaster', 'kettle', 'air fryer', 'appliance'], is: (p) => p.cat3d === 'appliance' || /espresso|mixer|fridge|refrigerator|range|oven|toaster|kettle|fryer|coffee maker|blender/.test(p.n),
+    ask: ['budget'], purposes: [] },
+]
+// pieces Louis finds by name only (decor, plants, gadgets…): no special questions, just budget and taste
+const GENERIC = { id: 'piece', label: 'piece', ask: ['budget'], purposes: [] }
+
+const COMMON = new Set('a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
+
+const BRANDS = new Set(['apple', 'dell', 'lg', 'samsung', 'sony', 'asus', 'lenovo', 'hp', 'acer', 'msi', 'corsair', 'microsoft', 'nintendo', 'bose', 'sonos', 'dyson', 'herman miller', 'steelcase', 'secretlab', 'tcl', 'hisense', 'philips', 'logitech', 'razer', 'alienware', 'benq'])
+const VOCAB = new Set([...COMMON, ...COLOURS, ...MATERIALS])
+for (const k of KINDS) for (const w of k.words) w.split(' ').forEach((x) => VOCAB.add(x))
+for (const p of Object.values(PURPOSES)) for (const w of p.words) w.split(' ').forEach((x) => VOCAB.add(x))
+for (const w of ['inch', 'inches', 'seater', 'seats', 'people', 'twin', 'full', 'queen', 'king', 'standing', 'compact', 'classic', 'ultrawide', 'curved', '4k', '1440p', '120hz', '144hz', 'wireless', 'quiet', 'ergonomic', 'adjustable', 'modern', 'vintage', 'minimal', 'minimalist', 'colourful', 'colorful', 'bright', 'dark', 'soft', 'cozy', 'warm', 'cool', 'sleek', 'elegant', 'durable', 'portable', 'light', 'heavy', 'outdoor', 'indoor', 'colour', 'color', 'storage', 'dining', 'coffee', 'side', 'laptop', 'desktop']) VOCAB.add(w)
+
+/** Teach the vocabulary the catalogue's brands and name words, so "samsng" and "travertne" are understood too. */
+export function learnCatalogue(products) {
+  for (const p of products) {
+    if (p.brand) {
+      const b = p.brand.toLowerCase()
+      BRANDS.add(b)
+      b.split(/[^a-z0-9]+/).forEach((w) => w.length > 2 && VOCAB.add(w))
+    }
+    String(p.name || '').toLowerCase().split(/[^a-z0-9]+/).forEach((w) => w.length > 3 && !/\d/.test(w) && VOCAB.add(w))
+  }
+}
+
+// Damerau-Levenshtein (adjacent swaps count once): "moniter", "colro", "profesinal", "computr"
+function dist(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++) {
+    let best = Infinity
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c)
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1)
+      best = Math.min(best, d[i][j])
+    }
+    if (best > max) return max + 1
+  }
+  return d[a.length][b.length]
+}
+
+const BRITISH = { colour: 'color', colours: 'colors', colourful: 'colorful', grey: 'gray', favourite: 'favorite', centre: 'center', organise: 'organize', telly: 'tv' }
+
+/** The member's words with typos fixed against Louis's vocabulary; `fixed` lists [typed, understood]. */
+export function understandWords(text) {
+  const raw = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'").replace(/(\d)\s*(k)\b/g, (_, d) => `${d}000`)
+  const tokens = raw.split(/[^a-z0-9$.'"]+/).filter(Boolean)
+  const fixed = []
+  const out = tokens.map((w) => {
+    const bare = w.replace(/^['"]+|['".]+$/g, '')
+    if (!bare || /\d/.test(bare) || bare.length < 4 || VOCAB.has(bare) || BRANDS.has(bare)) return bare
+    if (/s$/.test(bare) && (VOCAB.has(bare.slice(0, -1)) || VOCAB.has(bare.replace(/es$/, '')))) return bare
+    const max = bare.length >= 7 ? 2 : 1
+    let best = null
+    let bd = max + 1
+    for (const v of VOCAB) {
+      if (v.length < 3 || Math.abs(v.length - bare.length) > max) continue
+      const d = dist(bare, v, max)
+      if (d < bd || (d === bd && best && v[0] === bare[0] && best[0] !== bare[0])) (bd = d), (best = v)
+    }
+    if (best && bd <= max) {
+      fixed.push([bare, best])
+      return best
+    }
+    return bare
+  })
+  const words = out.map((w) => BRITISH[w] || w)
+  return { words, text: ` ${words.join(' ')} `, fixed }
+}
+
+// ------------------------------------------------------------------ reading a message
+
+const hasWord = (t, w) => t.includes(` ${w} `)
+
+function kindOf(t) {
+  // the longest matching word wins ("coffee table" is a table, not coffee; "gaming chair" is a chair)
+  let best = null
+  for (const k of KINDS)
+    for (const w of k.words)
+      if (hasWord(t, w) && (!best || w.length > best.w.length)) best = { k, w }
+  // a "desk lamp" is a light, a "gaming chair" a chair: the noun that comes last wins over an earlier one
+  const hits = []
+  for (const k of KINDS)
+    for (const w of k.words) {
+      const at = t.indexOf(` ${w} `)
+      if (at >= 0) hits.push({ k, w, at })
+    }
+  if (hits.length > 1) {
+    hits.sort((a, b) => b.at + b.w.length - (a.at + a.w.length))
+    return { k: hits[0].k, w: hits[0].w }
+  }
+  return best ? { k: best.k, w: best.w } : null
+}
+
+function purposeOf(t, allowed, kindWord) {
+  if (kindWord) t = t.replace(` ${kindWord} `, ' ')
+  // who it is for: a child or the family means family-friendly, whatever the piece is
+  if (allowed?.includes('study') && / (son|daughter|kids|kid|children|child|family|grandkids) /.test(t) && !/ (serious|hardcore|competitive) /.test(t)) return 'study'
+  let best = null
+  for (const [id, p] of Object.entries(PURPOSES)) {
+    if (allowed && allowed.length && !allowed.includes(id)) continue
+    for (const w of p.words) if (hasWord(t, w)) {
+      if (!best || w.length > best.w.length) best = { id, w }
+    }
+  }
+  return best?.id || null
+}
+
+/** "$500", "under 800", "around 1.2k", "no budget". Returns a number of dollars, Infinity, or null. */
+export function budgetOf(raw) {
+  const t = ` ${String(raw || '').toLowerCase().replace(/,/g, '')} `
+  if (/\b(no (budget|limit)|money is no object|unlimited|any price|whatever it costs|price doesn'?t matter|sky'?s the limit)\b/.test(t)) return Infinity
+  const m = t.match(/(?:\$\s*(\d+(?:\.\d+)?)\s*(k|grand)?)|(?:(\d+(?:\.\d+)?)\s*(k|grand)?\s*(?:\$|dollars?|bucks|usd))|(?:(?:under|below|less than|max(?:imum)?|up ?to|within|around|about|budget(?: is| of)?|spend|afford|at most|no more than)\s+\$?\s*(\d+(?:\.\d+)?)\s*(k|grand)?)/)
+  if (!m) return null
+  const n = Number(m[1] || m[3] || m[5])
+  const k = m[2] || m[4] || m[6]
+  const v = k ? n * 1000 : n
+  return v >= 10 ? v : null
+}
+
+function sizeOf(t, kind) {
+  if (!kind?.sizes) return null
+  if (kind.id === 'monitor' || kind.id === 'tv') {
+    const m = t.match(/ (\d{2,3})\s*(?:"|”|in|inch|inches|-inch)? /) || t.match(/(\d{2,3})\s*(?:"|”|inch|inches)/)
+    if (m) {
+      const n = Number(m[1])
+      if (kind.id === 'monitor' && n >= 20 && n <= 49) return String(n)
+      if (kind.id === 'tv' && n >= 40 && n <= 120) return String(n)
+    }
+    if (kind.id === 'monitor' && hasWord(t, 'ultrawide')) return '34'
+    return null
+  }
+  if (kind.id === 'bed') return ['king', 'queen', 'full', 'twin'].find((s) => hasWord(t, s)) || (hasWord(t, 'double') ? 'full' : hasWord(t, 'single') ? 'twin' : null)
+  if (kind.id === 'sofa') {
+    if (/ (sectional|l shaped|l-shaped|corner) /.test(t)) return 'sectional'
+    const m = t.match(/ (\d|two|three|four) ?(?:seat|seats|seater|people|person)/)
+    if (m) {
+      const n = { two: 2, three: 3, four: 4 }[m[1]] || Number(m[1])
+      return n <= 2 ? '2' : n === 3 ? '3' : 'sectional'
+    }
+    if (hasWord(t, 'loveseat')) return '2'
+    return null
+  }
+  if (kind.id === 'rug') {
+    const m = t.match(/(\d{1,2})\s*(?:x|×|by)\s*(\d{1,2})/)
+    if (m) {
+      const a = Math.min(+m[1], +m[2])
+      return a <= 6 ? '5x8' : a <= 8 ? '8x10' : '9x12'
+    }
+    if (/ (small|little) /.test(t)) return '5x8'
+    if (/ (large|big|huge) /.test(t)) return '9x12'
+  }
+  return null
+}
+
+function formOf(t, kind) {
+  if (!kind?.forms) return null
+  if (kind.id === 'computer') return /( laptop| notebook| macbook| ultrabook| chromebook|portable)/.test(t) ? 'laptop' : /( desktop| tower| imac| mac mini| workstation| all in one)/.test(t) ? 'desktop' : null
+  if (kind.id === 'desk') return /( standing| sit stand| adjustable)/.test(t) ? 'standing' : /( small| compact| tiny| narrow)/.test(t) ? 'compact' : null
+  if (kind.id === 'table') return /( coffee)/.test(t) ? 'coffee' : /( dining| dinner| kitchen table)/.test(t) ? 'dining' : /( side| end table| bedside| nightstand)/.test(t) ? 'side' : null
+  return null
+}
+
+const NOT_COLOUR_WHEN = { natural: / natural light /, gold: / gold standard /, light: / /, rose: / rose gold / }
+
+/** Everything Louis can read from one message (any subset). */
+export function readMessage(text, kindNow) {
+  const u = understandWords(text)
+  const t = u.text
+  const hit = kindOf(t)
+  const kind = hit?.k || null
+  const k = kind || kindNow
+  const out = { fixed: u.fixed, kind: kind?.id || null, kindWord: hit && hit.w !== kind.words[0] && !['pc', 'pcs', 'computer', 'computers', 'screen', 'display', 'laptop', 'laptops', 'desktop', 'notebook', 'seat', 'light', 'lights', 'lighting'].includes(hit.w) ? hit.w : null }
+  const purpose = purposeOf(t, k?.purposes, hit?.w)
+  if (purpose) out.purpose = purpose
+  const size = sizeOf(t, k)
+  if (size) out.size = size
+  const form = formOf(t, k)
+  if (form) out.form = form
+  const budget = budgetOf(text)
+  if (budget != null) out.budget = budget
+  if (/ (cheap|cheaper|affordable|inexpensive|budget friendly|value) /.test(t)) out.cheap = true
+  if (/ (best|premium|high end|top of the line|flagship|luxury|the best) /.test(t)) out.premium = true
+  const colours = COLOURS.filter((c) => hasWord(t, c) && !(NOT_COLOUR_WHEN[c] && NOT_COLOUR_WHEN[c].test(t)))
+  if (colours.length) out.colours = colours
+  const materials = MATERIALS.filter((m) => hasWord(t, m))
+  if (materials.length) out.materials = materials
+  const brands = [...BRANDS].filter((b) => hasWord(t, b))
+  if (brands.length) out.brands = brands
+  // describing words the catalogue can match ("quiet", "curved", "4k", "ergonomic", "colourful")
+  const extra = u.words.filter((w) => w.length > 2 && !COMMON.has(w) && !COLOURS.includes(w) && !MATERIALS.includes(w) && !(k && k.words.includes(w)) && !Object.values(PURPOSES).some((p) => p.words.includes(w)) && !/\d|\$/.test(w) && !['inch', 'inches', 'seats', 'seater'].includes(w))
+  if (extra.length) out.words = extra
+  return out
+}
+
+// ------------------------------------------------------------------ the conversation
+
+export const newChat = () => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [] })
+
+const OPTIONS = {
+  budget: [['300', 'Up to $300'], ['600', 'Up to $600'], ['1000', 'Up to $1,000'], ['2000', 'Up to $2,000'], ['inf', 'No set budget']],
+}
+
+const QUESTION_TEXT = {
+  purpose: (k) => ({
+    monitor: 'What will the monitor mostly be for?',
+    computer: 'What will you mostly do on it?',
+    tv: 'What will you watch most?',
+    console: 'Who will be playing?',
+    sound: 'What is the sound mostly for?',
+    chair: 'Where will the chair live — what is it for?',
+    desk: 'What is the desk for?',
+    sofa: 'How will you use the sofa most?',
+    lighting: 'Where will the light be, and for what?',
+    storage: 'What will it hold?',
+  }[k.id] || `What is the ${k.label} for?`),
+  size: (k) => ({ monitor: 'Which size suits your desk?', tv: 'How large a screen?', bed: 'Which bed size?', sofa: 'How many people should it seat?', rug: 'Roughly how large a rug?' }[k.id] || 'Which size?'),
+  form: (k) => ({ computer: 'A laptop you can carry, or a desktop that stays put?', desk: 'Which kind of desk?', table: 'Which table do you have in mind?' }[k.id] || 'Which kind?'),
+  budget: (k, a) => `And what would you like to spend on the ${k.id === 'computer' && a?.form ? a.form : k.label}? Only you see the number; I will keep every pick within it.`,
+}
+const WHY = {
+  purpose: { monitor: 'Gaming wants speed; office work wants sharp text and an easy stand; editing wants true colour. It changes the pick completely.', computer: '“Professional” usually means office work; gaming needs a strong graphics card; editing needs a colour-true screen and memory.', chair: 'A chair for eight hours at a desk and a chair for reading are opposite designs.' },
+}
+
+function optionsFor(key, k) {
+  if (key === 'purpose') {
+    const ids = k.purposes.length ? k.purposes : []
+    return ids.map((id) => [id, k.id === 'console' && id === 'study' ? 'The whole family' : k.id === 'console' && id === 'gaming' ? 'A serious gamer' : PURPOSES[id].label])
+  }
+  if (key === 'size') return k.sizes || []
+  if (key === 'form') return k.forms || []
+  if (key === 'budget') return OPTIONS.budget
+  return []
+}
+
+/** Applies what the member said (a typed message or a chip) and returns Louis's next turn. */
+export function step(chat, input, catalogue) {
+  const c = { ...chat, a: { ...chat.a }, asked: [...chat.asked], log: [...chat.log] }
+  const said = typeof input === 'string' ? input : input.label
+  c.log.push({ role: 'member', text: said })
+
+  // a chip answers the pending question exactly
+  if (typeof input === 'object' && input.key) {
+    c.a[input.key] = input.key === 'budget' ? (input.id === 'inf' ? Infinity : Number(input.id)) : input.id
+    c.pending = null
+    c.fixed = []
+  } else {
+    const kindNow = KINDS.find((k) => k.id === c.kind) || null
+    const r = readMessage(said, kindNow)
+    if (r.budget == null && (c.pending === 'budget' || c.done || c.a.purpose || c.a.size)) {
+      const m = said.replace(/,/g, '').match(/^\s*(?:about|around|~|maybe|max|up to)?\s*\$?\s*(\d+(?:\.\d+)?)\s*(k|grand)?\s*(?:\$|dollars?|bucks|usd)?\s*(?:max|tops|or less|or so)?\s*[.!]?\s*$/i)
+      if (m) {
+        const v = Number(m[1]) * (m[2] ? 1000 : 1)
+        if (v >= 10 && !(kindNow && (kindNow.id === 'monitor' || kindNow.id === 'tv') && c.pending === 'size' && v < 100)) r.budget = v
+      }
+    }
+    const t = understandWords(said).text
+    // after a recommendation, short follow-ups refine it
+    if (c.done) {
+      if (/ (cheaper|less expensive|lower|too expensive|too much|smaller budget) /.test(t) && c.shown.length) {
+        const top = c.shown[0]
+        c.a.budget = Math.max(20, Math.floor((top.price || 100) * 0.8))
+        c.a.premium = false
+      }
+      if (/ (another|different|other|else) (brand|one|option|options|pick|picks)? /.test(t)) c.exclude = [...(c.exclude || []), ...c.shown.map((p) => p.id)]
+      if (/ (bigger|larger) /.test(t) && kindNow?.sizes) c.a.size = bump(kindNow, c.a.size, 1)
+      if (/ (smaller|compact) /.test(t) && kindNow?.sizes) c.a.size = bump(kindNow, c.a.size, -1)
+    }
+    if (r.kind && r.kind !== c.kind) {
+      // a new piece: start its own questions, keep only what this message said
+      c.kind = r.kind
+      c.a = {}
+      c.asked = []
+      c.done = false
+      c.exclude = []
+    }
+    for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord']) if (r[key] != null) c.a[key] = r[key]
+    // a free-text answer to the pending question that names nothing Louis knows: keep it as describing words, move on
+    if (c.pending && c.a[c.pending] == null && !r.kind) {
+      if (c.pending === 'budget' && /\b(no|none|not sure|don'?t know|whatever|any)\b/.test(said.toLowerCase())) c.a.budget = Infinity
+      else if (c.pending === 'purpose' && said.trim()) c.a.purposeText = said.trim()
+      c.skipped = [...(c.skipped || []), c.pending]
+    }
+    c.pending = null
+    c.fixed = r.fixed
+    if (!c.kind) {
+      // no kind word: try the catalogue by name ("a travertine vase", "a hammock")
+      const hits = matchByName(catalogue, r.words || [])
+      if (hits.length) {
+        c.kind = 'piece'
+        c.nameWords = r.words
+      } else {
+        return reply(c, {
+          text: r.fixed?.length || said.trim().length > 2
+            ? 'Tell me the piece you are looking for — a monitor, a sofa, a gaming PC, a rug, a reading light — and anything you already know: what it is for, the size, a colour, your budget for it.'
+            : 'What are you looking for today?',
+          options: [['monitor', 'A monitor'], ['computer', 'A computer'], ['sofa', 'A sofa'], ['chair', 'A desk chair'], ['tv', 'A TV'], ['lighting', 'Lighting']].map(([id, label]) => ({ key: '_kind', id, label })),
+        })
+      }
+    }
+  }
+  if (typeof input === 'object' && input.key === '_kind') {
+    c.kind = input.id
+    c.a = {}
+    c.asked = []
+  }
+
+  const k = KINDS.find((x) => x.id === c.kind) || GENERIC
+  // the next question that matters and is still open
+  const next = k.ask.find((key) => c.a[key] == null && !(c.skipped || []).includes(key) && !(key === 'purpose' && c.a.purposeText) && optionsFor(key, k).length)
+  if (next && !c.done) {
+    c.pending = next
+    c.asked.push(next)
+    const heard = heardLine(c, k)
+    return reply(c, {
+      text: `${heard ? `${heard} ` : ''}${QUESTION_TEXT[next](k, c.a)}`,
+      why: WHY[next]?.[k.id] || null,
+      options: optionsFor(next, k).map(([id, label]) => ({ key: next, id, label })),
+    })
+  }
+  // everything known: recommend
+  c.done = true
+  const rec = recommend(c, k, catalogue)
+  c.shown = rec.picks
+  return reply(c, { text: rec.text, lead: rec.text.replace(rec.advice || '\u0000', '').trim(), picks: rec.picks, candidates: rec.candidates, advice: rec.advice, note: rec.note, options: rec.follow })
+}
+
+function bump(k, cur, dir) {
+  const ids = (k.sizes || []).map((s) => s[0])
+  const i = Math.max(0, ids.indexOf(cur))
+  return ids[Math.max(0, Math.min(ids.length - 1, i + dir))]
+}
+
+function reply(c, turn) {
+  c.log.push({ role: 'louis', text: turn.text })
+  return { chat: c, turn: { ...turn, fixed: c.fixed || [] } }
+}
+
+const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
+
+function sizeLabel(k, s) {
+  return (k.sizes || []).find((x) => x[0] === s)?.[1] || s
+}
+
+/** "A monitor for gaming, about 27 inches, in black" — what Louis understood so far, in plain words. */
+function heardLine(c, k) {
+  const a = c.a
+  if (k.id === 'piece') return ''
+  let noun = a.kindWord && !['console', 'consoles'].includes(a.kindWord) ? a.kindWord : k.label
+  if (a.form && k.forms) {
+    const f = k.forms.find((x) => x[0] === a.form)
+    noun = k.id === 'computer' ? a.form : k.id === 'table' ? f[1].toLowerCase().replace(' / bedside', '') : `${a.form === 'classic' ? 'classic' : a.form} desk`
+  }
+  noun = { playstation: 'PlayStation', xbox: 'Xbox', ps5: 'PS5', switch: 'Switch', nintendo: 'Nintendo', tv: 'TV', tvs: 'TV', oled: 'OLED TV', qled: 'QLED TV', imac: 'iMac', macbook: 'MacBook', mac: 'Mac' }[noun] || noun
+  let line = `${/^[aeiou]/i.test(noun) ? 'An' : 'A'} ${noun}`
+  if (a.purpose) line += ` for ${forOf(a.purpose, k)}`
+  const bits = [line]
+  if (a.size) bits.push(k.id === 'monitor' || k.id === 'tv' ? (a.size === '34' && k.id === 'monitor' ? '34-inch ultrawide' : `about ${a.size} inches`) : sizeLabel(k, a.size).toLowerCase())
+  if (a.colours?.length) bits.push(`in ${and(a.colours)}`)
+  if (a.materials?.length) bits.push(and(a.materials.map(pretty)))
+  if (a.brands?.length) bits.push(`from ${and(a.brands.map(brandName))}`)
+  if (bits.length === 1 && !a.purpose && !a.kindWord && !a.form) return ''
+  return `${bits.join(', ')} — noted.`
+}
+const BRAND_CASE = { lg: 'LG', hp: 'HP', msi: 'MSI', tcl: 'TCL', asus: 'ASUS', benq: 'BenQ' }
+const brandName = (b) => BRAND_CASE[b] || b.replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperCase())
+const pretty = (m) => ({ boucle: 'bouclé', oled: 'OLED', qled: 'QLED', ips: 'IPS', 'mini led': 'Mini-LED' }[m] || m)
+const cap = (s) => s.replace(/^./, (x) => x.toUpperCase())
+
+// ------------------------------------------------------------------ choosing
+
+const PURPOSE_SCORE = {
+  gaming: /gaming|odyssey|oled|\brog\b|rtx|120hz|144hz|playstation|xbox|switch|console|qd|mini.?led|headset|ergonomic|racing|curved|ultrawide/,
+  office: /usb-c|ips|4k|qhd|thinkpad|xps|office|productivity|ergonomic|mesh|task|executive|standing|adjustable|ultralight|macbook air|mac mini|imac/,
+  creative: /4k|oled|\bpro\b|studio|imac|macbook pro|creator|workstation|colour|color/,
+  study: /\bair\b|everyday|value|chromebook|ipad|tablet|compact|kids|family|switch|fhd|mac mini/,
+  movies: /oled|mini.?led|qled|bravia|atmos|soundbar|projector|home theater|cinema/,
+  music: /turntable|bookshelf|speakers|homepod|sonos|vinyl|hi-?fi/,
+  smart: /smart|echo|nest|homepod|alexa|google/,
+  lounging: /cloud|deep|plush|modular|sectional|recliner|lounge|boucle|bouclé|velvet/,
+  hosting: /sectional|modular|dining|extendable|bench/,
+  reading: /lounge|club|wingback|reading|floor lamp|arc|bookcase|armchair/,
+  dining: /dining|counter|bistro|stool/,
+  sleep: /upholstered|platform|canopy|headboard/,
+}
+
+const ADVICE = {
+  monitor: {
+    gaming: 'For gaming, smoothness matters more than anything: look for a high refresh rate (144 Hz or more) and a fast response time. At 27 inches, 1440p is the sweet spot between sharpness and frame rate; an OLED panel gives you near-instant response and true blacks.',
+    office: 'For office work, sharp text and comfort win: a 27-inch 4K or 1440p IPS panel keeps spreadsheets crisp, a stand that adjusts in height saves your neck, and USB-C lets one cable charge your laptop and carry the picture.',
+    creative: 'For photo and video work, colour you can trust comes first: an IPS or OLED panel with wide colour coverage, 4K resolution for detail, and a matte finish so reflections never mislead you.',
+    study: 'For everyday use and school, a 24- to 27-inch IPS screen with good viewing angles is all you need — comfortable for hours, easy on the eyes and the budget.',
+  },
+  computer: {
+    gaming: 'For gaming, the graphics card does the heavy lifting: an RTX-class GPU, at least 16 GB of memory and a fast SSD. A desktop tower runs cooler and is easy to upgrade; a gaming laptop trades some power for portability.',
+    office: 'For professional work — email, documents, calls, spreadsheets — you want a light, reliable machine with a great keyboard, all-day battery and a sharp screen. 16 GB of memory keeps many tabs and apps smooth.',
+    creative: 'For photo, video and design, put the money into the processor, 16–32 GB of memory and a colour-accurate screen. Apple’s Pro and Studio machines and creator workstations are made for exactly this.',
+    study: 'For school and everyday browsing, a light laptop with a long battery is ideal — nothing heavier is needed, and it will last years.',
+  },
+  tv: {
+    movies: 'For films, contrast is everything: OLED gives perfect blacks for dark rooms, while Mini-LED is brighter for sunny rooms. Pair it with a soundbar — TV speakers never do a film justice.',
+    gaming: 'For gaming, look for 120 Hz, HDMI 2.1 and low input lag; OLED and good Mini-LED sets are the favourites of console players.',
+    study: 'For everyday viewing in a bright room, a bright QLED or Mini-LED set with a good smart platform is the easy, reliable choice.',
+  },
+  console: {
+    gaming: 'For a serious gamer, the most powerful current console gives the best graphics and the largest library; pair it with a 120 Hz TV to feel the difference.',
+    study: 'For the whole family, a console with local multiplayer and kid-friendly games is the joy of the living room — handheld play is a bonus on trips.',
+  },
+  sound: {
+    movies: 'For films, a Dolby Atmos soundbar (with a subwoofer if the room is large) adds height and rumble that TV speakers cannot.',
+    music: 'For music, a pair of powered bookshelf speakers or a turntable setup gives warmth and a real stereo image no single speaker matches.',
+    smart: 'For a smart home, a speaker with a good voice assistant and multi-room play lets every room share the same music.',
+    gaming: 'For gaming, a comfortable headset with clear chat, or an Atmos soundbar for the living room, both pull you into the game.',
+  },
+  chair: {
+    office: 'For long days at a desk, posture comes first: adjustable lumbar support, seat depth and armrests, and a breathable mesh back. Your feet should rest flat and your elbows at the desk’s height.',
+    gaming: 'For gaming, comfort over long sessions matters most — good lumbar support, adjustable arms and a recline for breaks. Many players are happier in an ergonomic office chair than a racing-style seat.',
+    reading: 'For reading, choose depth and a high back: a lounge or wingback chair with a footrest invites hours with a book.',
+    dining: 'For dining, upright comfort and a seat height that fits your table (about 30 cm below the tabletop) matter most.',
+    lounging: 'For lounging, a deep seat, soft upholstery and a gentle recline turn a corner into your favourite place.',
+  },
+  desk: {
+    office: 'For working from home, a sit-stand desk is worth it — changing position through the day keeps your back and focus fresh. Leave at least 70 cm of depth for a monitor at arm’s length.',
+    gaming: 'For a gaming setup, width and depth come first (room for a large monitor, keyboard and mouse), plus cable management to keep it clean.',
+    study: 'For studying, a calm, compact writing desk with good light and a drawer keeps the space clear and focused.',
+  },
+  sofa: {
+    lounging: 'For lounging and movie nights, a deep seat and soft, durable cushions matter most; a modular or chaise sofa lets you stretch out.',
+    hosting: 'For hosting, seating count and firmness matter: a sectional or a sofa with an extra chair keeps conversation together.',
+    reading: 'For reading, a sofa with a supportive back and wide arms you can lean on works best, with a lamp close by.',
+  },
+  lighting: {
+    reading: 'For reading, a floor or arc lamp with a warm, directed light over your shoulder is ideal — about 2700 K and dimmable.',
+    office: 'For a desk, an adjustable task lamp with even, glare-free light protects your eyes on long evenings.',
+    lounging: 'For a living room glow, layer light: a floor lamp and a table lamp at different heights, warm white, on dimmers.',
+    sleep: 'For a bedroom, warm, low bedside light (2700 K or warmer) helps you wind down; matching pairs look most serene.',
+  },
+}
+
+/** The maker: a brand named at the start of the product name wins over the brand field (some rows share one). */
+function brandOf(p) {
+  for (const b of BRANDS) if (p.n.startsWith(` ${b} `)) return b
+  return (p.brand || '').toLowerCase()
+}
+
+function matchByName(catalogue, words) {
+  const ws = (words || []).filter((w) => w.length > 3)
+  if (!ws.length) return []
+  return catalogue.filter((p) => ws.some((w) => p.n.includes(w)))
+}
+
+/** Picks within the member's budget, scored for what they said; honest note when nothing fits. */
+export function recommend(c, k, catalogue) {
+  const a = c.a
+  const budget = a.budget == null ? Infinity : a.budget
+  let pool = k.id === 'piece' ? matchByName(catalogue, c.nameWords || a.words) : catalogue.filter((p) => k.is(p))
+  pool = pool.filter((p) => !(c.exclude || []).includes(p.id))
+  // they named the exact thing ("soundbar", "recliner", "playstation"): stay with it when the catalogue has enough
+  if (a.kindWord) {
+    const named = pool.filter((p) => p.n.includes(a.kindWord.replace(/s$/, '')))
+    if (named.filter((p) => (p.price || 0) <= (a.budget ?? Infinity)).length >= 2) pool = named
+  }
+  // same name sold in several style editions: keep one of each
+  const seen = new Set()
+  pool = pool.filter((p) => !seen.has(p.n) && seen.add(p.n))
+  if (a.form && k.id === 'computer') pool = pool.filter((p) => (a.form === 'laptop' ? /laptop|macbook|notebook|thinkpad|xps/.test(p.n) : !/laptop|macbook|notebook/.test(p.n)))
+  if (a.form && k.id === 'table') pool = pool.filter((p) => (a.form === 'coffee' ? /coffee/.test(p.n) : a.form === 'dining' ? /dining|bistro/.test(p.n) : /side|nightstand|bedside|end table|accent table/.test(p.n))) .concat([]) || pool
+  const score = (p) => {
+    let s = (p.rating || 4.5) - 4.5
+    if (a.purpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) s += 3
+    if (a.purposeText) for (const w of understandWords(a.purposeText).words) if (w.length > 3 && p.n.includes(w)) s += 1
+    if (a.size) {
+      if (k.id === 'monitor' || k.id === 'tv') {
+        const inch = p.n.match(/(\d{2,3})"/)
+        if (inch) s += inch[1] === a.size ? 4 : -Math.min(3, Math.abs(Number(inch[1]) - Number(a.size)) / 4)
+      }
+      if (k.id === 'bed' && p.n.includes(a.size)) s += 3
+      if (k.id === 'sofa' && (a.size === 'sectional' ? /sectional|modular|l-shape|chaise/.test(p.n) : a.size === '2' ? /loveseat|2-seat|two seat/.test(p.n) : !/loveseat|sectional/.test(p.n))) s += 2
+      if (k.id === 'rug' && p.n.includes(a.size.replace('x', '×'))) s += 2
+    }
+    if (a.form === 'standing' && /standing|sit.?stand|adjustable/.test(p.n)) s += 3
+    if (a.form === 'compact' && /compact|writing|small|mini/.test(p.n)) s += 2
+    if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) s += 4
+    for (const col of a.colours || []) if (p.n.includes(col) || String(p.color || '') === col) s += 2.5
+    if (a.colours?.length && !a.colours.some((col) => p.n.includes(col)) && COLOURS.some((col) => hasWord(p.n, col))) s -= 1.5
+    for (const m of a.materials || []) if (p.n.includes(m)) s += 2
+    for (const b of a.brands || []) if (brandOf(p) === b) s += 4
+    if (a.brands?.length && !a.brands.includes(brandOf(p))) s -= 2
+    for (const w of a.words || []) if (w.length > 2 && p.n.includes(w)) s += 1.5
+    if (p.badge) s += 0.3
+    // within budget, a gaming or professional buyer is usually better served by the more capable piece
+    if (budget !== Infinity && (a.premium || ['gaming', 'creative', 'office', 'movies'].includes(a.purpose))) s += Math.min(1.5, ((p.price || 0) / budget) * 1.5)
+    if (a.cheap) s -= Math.min(1.5, (p.price || 0) / 1000)
+    return s
+  }
+  const fits = pool.filter((p) => (p.price || 0) <= budget)
+  const ranked = fits.sort((x, y) => score(y) - score(x))
+  const candidates = ranked.slice(0, 6).map((p) => ({ ...p }))
+  const picks = candidates.slice(0, 3)
+  const adviceSrc = ADVICE[k.id]
+  const advice = (adviceSrc && (adviceSrc[a.purpose] || Object.values(adviceSrc)[0])) || null
+  const heard = heardLine(c, k)
+  let note = null
+  if (!picks.length) {
+    const closest = pool.sort((x, y) => (x.price || 0) - (y.price || 0))[0]
+    if (closest) {
+      note = `Nothing in the Étude catalogue matches all of that within your budget yet. The nearest is the ${closest.name}, a little above it.`
+      picks.push({ ...closest, over: true })
+    } else note = `I don't carry that kind of piece yet. Tell me more and I will find the closest thing, or try The Edit for the full Amazon shop.`
+  }
+  for (const p of [...candidates, ...picks]) p.why = reasonFor(p, a, k)
+  const lead = picks.length && !picks[0].over ? `${heard ? `${heard} ` : ''}Here is what I would choose${budget !== Infinity ? ', every one within your budget' : ''}.` : heard
+  return {
+    picks,
+    candidates,
+    advice,
+    note,
+    text: [lead, advice].filter(Boolean).join(' '),
+    follow: [
+      { key: '_more', id: 'cheaper', label: 'Something less expensive' },
+      { key: '_more', id: 'other', label: 'Show me others' },
+      ...(k.sizes ? [{ key: '_more', id: 'bigger', label: 'Bigger' }] : []),
+      { key: '_more', id: 'new', label: 'Find something else' },
+    ],
+  }
+}
+
+function reasonFor(p, a, k) {
+  if (p.over) return 'The closest we have — a little above your budget.'
+  const r = []
+  if (a.purpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) r.push(`made for ${forOf(a.purpose, k)}`)
+  else if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) r.push('exactly what you asked for')
+  if (a.size && (k.id === 'monitor' || k.id === 'tv') && p.n.includes(`${a.size}"`)) r.push(`${a.size} inches`)
+  const cols = (a.colours || []).filter((col) => p.n.includes(col))
+  if (cols.length) r.push(`in ${and(cols)}`)
+  for (const m of a.materials || []) if (p.n.includes(m)) r.push(pretty(m))
+  for (const b of a.brands || []) if (brandOf(p) === b) r.push(`from ${brandName(b)}`)
+  if (p.badge === "Editor's Pick") r.push('an editor’s pick')
+  else if (p.badge === 'Best Seller') r.push('a best seller')
+  if (!r.length) return `Rated ${p.rating} by owners.`
+  return `${cap(r.join(' · '))}.`
+}
+
+/** The follow-up chips after a recommendation. */
+export function more(chat, id, catalogue) {
+  if (id === 'new') return { chat: newChat(), turn: { text: 'Of course. What else are you looking for?', options: [] } }
+  const words = { cheaper: 'cheaper', other: 'show me other options', bigger: 'bigger' }[id]
+  return step(chat, words, catalogue)
+}
+
+/** Prepares the catalogue once: lower-case names for matching. */
+export const prepCatalogue = (products) =>
+  products
+    .filter((p) => p && p.name && p.tier !== 'upload')
+    .map((p) => {
+      const q = { ...p, n: ` ${p.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')} `.replace(/[“”]/g, '"') }
+      // the maker named in the product's own name is the true brand (a few catalogue rows share one brand field)
+      const b = brandOf(q)
+      if (b && b !== String(p.brand || '').toLowerCase()) q.brand = brandName(b)
+      return q
+    })

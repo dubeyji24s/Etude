@@ -26,7 +26,9 @@
 import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import LouisAtelier from './LouisAtelier.jsx'
+import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
+import { components, detectWalls, morph } from './planTrace.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
@@ -10418,154 +10420,6 @@ function unrle(str, len, Type = Uint8Array) {
   return a
 }
 
-/** Square min/max filter (erode / dilate) on a 0/1 mask, separable, via prefix sums. Out of bounds never blocks erosion. */
-function morph(src, W, H, r, dilate) {
-  if (r <= 0) return src.slice()
-  const pass = (inp, len, count, idx) => {
-    const out = new Uint8Array(W * H)
-    const pre = new Int32Array(len + 1)
-    for (let line = 0; line < count; line++) {
-      for (let i = 0; i < len; i++) pre[i + 1] = pre[i] + inp[idx(line, i)]
-      for (let i = 0; i < len; i++) {
-        const a = Math.max(0, i - r)
-        const b = Math.min(len - 1, i + r)
-        const n = pre[b + 1] - pre[a]
-        out[idx(line, i)] = dilate ? (n > 0 ? 1 : 0) : n === b - a + 1 ? 1 : 0
-      }
-    }
-    return out
-  }
-  const h = pass(src, W, H, (y, x) => y * W + x)
-  return pass(h, H, W, (x, y) => y * W + x)
-}
-
-/** 4-connected components over mask; returns { lab, comps:[{id, n, sx, sy, minX..}] }. */
-function components(mask, W, H) {
-  const lab = new Int32Array(W * H)
-  const comps = []
-  const st = []
-  for (let s0 = 0; s0 < W * H; s0++) {
-    if (!mask[s0] || lab[s0]) continue
-    const id = comps.length + 1
-    const c = { id, n: 0, sx: 0, sy: 0, minX: W, minY: H, maxX: 0, maxY: 0 }
-    lab[s0] = id
-    st.push(s0)
-    while (st.length) {
-      const q = st.pop()
-      const x = q % W
-      const y = (q / W) | 0
-      c.n++
-      c.sx += x
-      c.sy += y
-      if (x < c.minX) c.minX = x
-      if (x > c.maxX) c.maxX = x
-      if (y < c.minY) c.minY = y
-      if (y > c.maxY) c.maxY = y
-      if (x > 0 && mask[q - 1] && !lab[q - 1]) (lab[q - 1] = id), st.push(q - 1)
-      if (x < W - 1 && mask[q + 1] && !lab[q + 1]) (lab[q + 1] = id), st.push(q + 1)
-      if (y > 0 && mask[q - W] && !lab[q - W]) (lab[q - W] = id), st.push(q - W)
-      if (y < H - 1 && mask[q + W] && !lab[q + W]) (lab[q + W] = id), st.push(q + W)
-    }
-    comps.push(c)
-  }
-  return { lab, comps }
-}
-
-/** Step 1 — on-device wall detection. */
-function detectWalls(img) {
-  const NW = img.naturalWidth || img.width
-  const NH = img.naturalHeight || img.height
-  const k = 640 / Math.max(NW, NH)
-  const W = Math.max(64, Math.round(NW * k))
-  const H = Math.max(64, Math.round(NH * k))
-  const cv = document.createElement('canvas')
-  cv.width = W
-  cv.height = H
-  const ctx = cv.getContext('2d', { willReadFrequently: true })
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, W, H)
-  ctx.drawImage(img, 0, 0, W, H)
-  const d = ctx.getImageData(0, 0, W, H).data
-  const lum = new Uint8Array(W * H)
-  const hist = new Array(256).fill(0)
-  for (let i = 0; i < W * H; i++) {
-    const v = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2])
-    lum[i] = v
-    hist[v]++
-  }
-  // Otsu threshold, capped so mid-grey fills (furniture, hatching) do not become walls
-  let sum = 0
-  for (let i = 0; i < 256; i++) sum += i * hist[i]
-  let sB = 0, wB = 0, best = 0, T = 110
-  for (let t = 0; t < 256; t++) {
-    wB += hist[t]
-    if (!wB) continue
-    const wF = W * H - wB
-    if (!wF) break
-    sB += t * hist[t]
-    const mB = sB / wB
-    const mF = (sum - sB) / wF
-    const between = wB * wF * (mB - mF) * (mB - mF)
-    if (between > best) (best = between), (T = t)
-  }
-  T = Math.min(T, 140)
-  const ink = new Uint8Array(W * H)
-  for (let i = 0; i < W * H; i++) ink[i] = lum[i] <= T ? 1 : 0
-  // local stroke thickness = min(horizontal run, vertical run)
-  const hr = new Uint16Array(W * H)
-  const vr = new Uint16Array(W * H)
-  for (let y = 0; y < H; y++) {
-    let x = 0
-    while (x < W) {
-      if (!ink[y * W + x]) {
-        x++
-        continue
-      }
-      let e = x
-      while (e < W && ink[y * W + e]) e++
-      for (let i = x; i < e; i++) hr[y * W + i] = e - x
-      x = e
-    }
-  }
-  for (let x = 0; x < W; x++) {
-    let y = 0
-    while (y < H) {
-      if (!ink[y * W + x]) {
-        y++
-        continue
-      }
-      let e = y
-      while (e < H && ink[e * W + x]) e++
-      for (let i = y; i < e; i++) vr[i * W + x] = e - y
-      y = e
-    }
-  }
-  const th = []
-  for (let i = 0; i < W * H; i++) if (ink[i]) th.push(Math.min(hr[i], vr[i]))
-  th.sort((a, b) => a - b)
-  const tw = Math.max(2, th.length ? th[Math.floor(th.length * 0.8)] : 3)
-  const r = Math.max(1, Math.floor(tw * 0.34))
-  let walls = morph(morph(ink, W, H, r, false), W, H, r, true)
-  // drop small blobs (bold text, symbols)
-  const { lab, comps } = components(walls, W, H)
-  const keep = new Set(comps.filter((c) => c.n > tw * tw * 10 || Math.max(c.maxX - c.minX, c.maxY - c.minY) > tw * 8).map((c) => c.id))
-  for (let i = 0; i < W * H; i++) walls[i] = keep.has(lab[i]) ? 1 : 0
-  let wallCount = 0
-  let minX = W, minY = H, maxX = 0, maxY = 0
-  for (let i = 0; i < W * H; i++)
-    if (walls[i]) {
-      wallCount++
-      const x = i % W
-      const y = (i / W) | 0
-      if (x < minX) minX = x
-      if (x > maxX) maxX = x
-      if (y < minY) minY = y
-      if (y > maxY) maxY = y
-    }
-  if (wallCount < W * H * 0.004) throw new Error('No walls found. Use a clear floor plan where walls are drawn as thick dark lines.')
-  return { W, H, walls, tw, bbox: [minX, minY, maxX, maxY] }
-}
-
 /** Optional: Claude reads labels, floor name and overall size from the drawing. */
 async function readPlanWithClaude(sampleFn, blob, signal) {
   const out = await sampleFn.json(
@@ -13269,6 +13123,8 @@ export default function App() {
   const ai = useClaudeAI()
   const [aiOpen, setAiOpen] = useState(false)
   const [louisOpen, setLouisOpen] = useState(false)
+  const [findOpen, setFindOpen] = useState(false)
+  const closeFind = useCallback(() => setFindOpen(false), [])
   const [louisRun, setLouisRun] = useState(null)
   const [louisDone, setLouisDone] = useState(null)
   const [homeOpen, setHomeOpen] = useState(false)
@@ -13760,6 +13616,12 @@ export default function App() {
           .then((r) => (r.ok ? r.json() : null))
           .then((r) => r?.ai || null)
     : null
+  const siteFind = ON_SITE
+    ? (b) =>
+        fetch('/api/louis/ask', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Etude' }, body: JSON.stringify(b) })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((r) => r?.ai || null)
+    : null
 
   const openBoard = () => {
     try {
@@ -13934,6 +13796,7 @@ export default function App() {
               <StudioMore
                 items={[
                   ai && { label: 'Ask Étude', icon: Icon.spark, run: () => setAiOpen((o) => !o) },
+                  { label: 'Find a piece with Louis', icon: Icon.spark, run: () => setFindOpen(true) },
                   { label: 'My Home in 3D', icon: Icon.home, run: () => setHomeOpen(true) },
                   { label: 'Mood board & proposal', icon: Icon.grid, run: openBoard },
                   { label: 'Save this room', icon: Icon.heart, run: save },
@@ -14133,6 +13996,19 @@ export default function App() {
         totalFor={louisTotalFor}
         ownedFor={louisOwnedFor}
         siteBrief={siteBrief}
+        onFind={() => {
+          setLouisOpen(false)
+          setFindOpen(true)
+        }}
+      />
+      <LouisConcierge
+        open={findOpen}
+        onClose={closeFind}
+        products={GLOBAL_PRODUCT_CATALOG}
+        ai={ai}
+        siteAsk={siteFind}
+        onPlace={(p) => addFromCatalog(p)}
+        canPlace={(p) => !!p.cat3d || (p.room && p.room === cfg.room)}
       />
       {louisRun && (
         <div className="pointer-events-none fixed left-1/2 top-20 z-[60] w-[min(92vw,460px)] -translate-x-1/2" style={{ animation: 'fade .5s ease' }}>
