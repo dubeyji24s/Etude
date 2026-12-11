@@ -2240,6 +2240,8 @@ function useFixedMaterials() {
       matteBlack: new THREE.MeshStandardMaterial({ color: '#0e0e10', metalness: 0.1, roughness: 0.75 }),
       shadow: new THREE.MeshStandardMaterial({ color: '#050505', roughness: 1 }),
       mirror: new THREE.MeshPhysicalMaterial({ color: '#dfe3e6', metalness: 1, roughness: 0.14, envMapIntensity: 0.6 }),
+      tubWhite: new THREE.MeshPhysicalMaterial({ color: '#f7f5f0', roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.2 }),
+      tubWater: new THREE.MeshPhysicalMaterial({ color: '#bcd6dd', roughness: 0.05, metalness: 0.1, clearcoat: 1 }),
       deskMat: new THREE.MeshStandardMaterial({ color: '#4a4744', roughness: 1, map: fabricTexture('weave') }),
       concrete: new THREE.MeshStandardMaterial({ color: '#9b9791', roughness: 0.95, map: noiseTexture('concrete-planter', '#b5b1ab', 0.22, [1, 1], 21) }),
       soil: new THREE.MeshStandardMaterial({ color: '#2a211b', roughness: 1 }),
@@ -5139,21 +5141,11 @@ function GenericModel({ cat, color, size, shape, finish }) {
       )
     }
     case 'bathtub': {
-      // freestanding oval soaking tub with a floor-standing brass filler
+      // freestanding soaking tub: rounded white shell, water inside, brass floor filler
       return (
         <group>
-          <mesh position={[0, h / 2, 0]} scale={[w / 2, h / 2, d / 2]} castShadow receiveShadow>
-            <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, Math.PI / 2 - 0.05, Math.PI / 2 + 0.05]} />
-            <meshPhysicalMaterial color="#f7f5f0" roughness={0.18} clearcoat={0.8} side={THREE.DoubleSide} />
-          </mesh>
-          <mesh position={[0, h - 0.002, 0]} rotation-x={-Math.PI / 2} scale={[w / 2 - 0.05, d / 2 - 0.05, 1]}>
-            <circleGeometry args={[1, 40]} />
-            <meshPhysicalMaterial color="#cfe0e6" roughness={0.05} transmission={0} transparent opacity={0.75} />
-          </mesh>
-          <mesh position={[0, h - 0.004, 0]} rotation-x={-Math.PI / 2}>
-            <ringGeometry args={[Math.min(w, d) / 2 - 0.06, Math.min(w, d) / 2, 40]} />
-            <meshPhysicalMaterial color="#ffffff" roughness={0.2} />
-          </mesh>
+          <RB s={[w, h, d]} p={[0, h / 2, 0]} m={fixed.tubWhite} rad={Math.min(0.28, d / 2 - 0.01)} />
+          <RB s={[w - 0.14, 0.04, d - 0.14]} p={[0, h - 0.06, 0]} m={fixed.tubWater} rad={Math.min(0.22, d / 2 - 0.08)} />
           <Cy a={[0.018, 0.018, h + 0.25, 12]} p={[w / 2 + 0.12, (h + 0.25) / 2, 0]} m={m.brass} />
           <B s={[0.16, 0.025, 0.03]} p={[w / 2 + 0.05, h + 0.24, 0]} m={m.brass} />
         </group>
