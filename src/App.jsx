@@ -7230,11 +7230,22 @@ function CameraRig({ room, preset, nonce, orbit, wide }) {
     prevOrbit.current = orbit
   }, [orbit, controls])
 
+  const prevRoom = useRef(room)
   useEffect(() => {
     const p = CAMERAS[room][preset]
     anim.current.pos.set(...p.pos)
     anim.current.tgt.set(...p.tgt)
     anim.current.active = true
+    // New room: start just behind the final view (under the veil) and glide in, never across the old room's walls.
+    if (prevRoom.current !== room && controls && !orbit) {
+      tmp.pos.set(...p.pos).sub(anim.current.tgt).multiplyScalar(1.12).add(anim.current.tgt)
+      tmp.pos.y += 0.25
+      camera.position.copy(tmp.pos)
+      controls.target.copy(anim.current.tgt)
+      controls.update()
+    }
+    prevRoom.current = room
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room, preset, nonce])
 
   useEffect(() => {
@@ -8098,19 +8109,20 @@ function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d, onType 
 const sliderToBudget = (v) => (v >= 1000 ? Infinity : Math.round((BUDGET_MIN * Math.pow(BUDGET_MAX / BUDGET_MIN, v / 1000)) / 100) * 100)
 const budgetToSlider = (b) => (b === Infinity ? 1000 : Math.round((Math.log(b / BUDGET_MIN) / Math.log(BUDGET_MAX / BUDGET_MIN)) * 1000))
 
-/** Dark architectural curtain wipe between stages. */
+/** A slow ink veil between scenes (owner, Dec 11: transitions must be smooth). It fades in, the new scene is built while
+ *  the screen is covered, and it only lifts once that scene has drawn, so no half-loaded frame or hitch is ever seen. */
 function CurtainWipe({ wipe }) {
   if (!wipe) return null
+  const on = wipe.phase === 'in'
   return (
-    <div key={wipe.n} className="pointer-events-auto fixed inset-0 z-[66]">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="curtain-panel" style={{ left: `${i * 25}%`, animationDelay: `${i * 55}ms` }} />
-      ))}
-      <div className="curtain-label absolute inset-0 grid place-items-center">
-        <div className="text-center">
-          <div className="font-serif text-[13px] italic text-white/45">{wipe.eyebrow}</div>
-          <div className="mt-1 font-serif text-[clamp(28px,3.4vw,46px)] font-light text-white/90">{wipe.label}</div>
-        </div>
+    <div
+      className={`fixed inset-0 z-[66] grid place-items-center transition-opacity ease-[cubic-bezier(.65,0,.35,1)] ${on ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`}
+      style={{ transitionDuration: wipe.phase === 'out' ? '800ms' : '480ms', background: 'radial-gradient(120% 90% at 50% 42%, #17130f 0%, #0b0a09 72%)' }}
+    >
+      <div className={`text-center transition-all duration-700 ease-out ${on ? 'translate-y-0 opacity-100 delay-150' : 'translate-y-2 opacity-0'}`}>
+        <div className="font-serif text-[13px] italic text-white/45">{wipe.eyebrow}</div>
+        <div className="mx-auto my-3 h-px w-14 bg-[#c8a96a]/60" />
+        <div className="font-serif text-[clamp(26px,3.2vw,44px)] font-light text-white/90">{wipe.label}</div>
       </div>
     </div>
   )
@@ -13230,23 +13242,33 @@ export default function App() {
   }, [])
 
   const wiping = useRef(false)
+  // Veil: fade to ink, swap the scene while covered, lift only after the new scene has drawn two frames.
+  const veil = useCallback((copy, swap) => {
+    if (wiping.current) return
+    wiping.current = true
+    setWipe({ n: Date.now(), phase: 'pre', ...copy })
+    requestAnimationFrame(() => requestAnimationFrame(() => setWipe((w) => w && { ...w, phase: 'in' })))
+    setTimeout(() => {
+      swap()
+      const lift = () => {
+        setWipe((w) => w && { ...w, phase: 'out' })
+        setTimeout(() => {
+          setWipe(null)
+          wiping.current = false
+        }, 820)
+      }
+      setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(lift, 160)))), 30)
+    }, 520)
+  }, [])
   const go = useCallback(
-    (target, mid) => {
-      if (wiping.current) return
-      wiping.current = true
-      setWipe({ n: Date.now(), ...STAGE_COPY(target, cfgRef.current) })
-      setTimeout(() => {
+    (target, mid) =>
+      veil(STAGE_COPY(target, cfgRef.current), () => {
         mid?.()
         setPreviewStyle(null)
         setPreviewRoom(null)
         setStage(target)
-      }, 560)
-      setTimeout(() => {
-        setWipe(null)
-        wiping.current = false
-      }, 1300)
-    },
-    []
+      }),
+    [veil]
   )
 
   const planRoomFor = (c, room, b) => ({ ...planRoom(room, c.style, b).rc, extras: c[room].extras || [], label: c[room].label, planned: true })
@@ -13283,12 +13305,15 @@ export default function App() {
   )
   const setRoom = useCallback(
     (id) => {
-      mutate((c) => (c.room === id ? c : { ...c, room: id, [id]: c[id].planned ? c[id] : planRoomFor(c, id, budgetRef.current) }), `Switching to the ${ROOM_BY_ID[id].short}`)
-      setHovered(null)
-      setPreset('full')
+      if (cfgRef.current.room === id) return
+      veil({ eyebrow: STYLE_BY_ID[cfgRef.current.style].name, label: `The ${ROOM_BY_ID[id].short}` }, () => {
+        mutate((c) => (c.room === id ? c : { ...c, room: id, [id]: c[id].planned ? c[id] : planRoomFor(c, id, budgetRef.current) }), `Switching to the ${ROOM_BY_ID[id].short}`)
+        setHovered(null)
+        setPreset('full')
+      })
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [mutate, setPreset]
+    [mutate, setPreset, veil]
   )
   const setRoomCfg = useCallback((patch, label) => mutate((c) => ({ ...c, [c.room]: { ...c[c.room], ...patch } }), label), [mutate])
   const setTier = useCallback(
@@ -14038,7 +14063,6 @@ export default function App() {
           }}
         />
       )}
-      <LuxCursor />
 
       <div className={`pointer-events-none fixed inset-0 z-[80] grid place-items-center bg-[#0a0908] transition-opacity duration-1000 ${ready ? 'opacity-0' : 'opacity-100'}`}>
         <div className="text-center">
