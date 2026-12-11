@@ -1364,7 +1364,7 @@ export const CAMERAS = {
   },
   living: {
     full: { pos: [4.5, 2.5, 2.7], tgt: [0.0, 0.8, -1.45] },
-    hero: { pos: [1.55, 1.2, 1.0], tgt: [0.35, 0.55, -2.0] },
+    hero: { pos: [-2.1, 1.35, 0.85], tgt: [1.25, 0.55, -1.45] },
     overhead: { pos: [0.3, 8.6, 0.5], tgt: [0.3, 0, -1.0] },
     center: [0.2, 0.8, -1.5],
   },
@@ -3407,6 +3407,14 @@ function tvTexture(hex) {
 }
 
 const LIV = { x: 0.45, tz: -1.3 }
+/**
+ * Owner, Dec 11, 2026: "make sure the TV is placed where everyone sitting can see it" (applies to every room).
+ * The sofa faces the TV wall (left wall) instead of sitting against the back wall with the TV off to its side;
+ * the coffee table sits between them, the armchair is angled towards the screen.
+ */
+const LIV_SOFA = { x: 1.45, z: -1.25, rot: -Math.PI / 2 }
+const LIV_TABLE = { x: -0.45, z: -1.25 }
+const LIV_CHAIR = { x: -0.6, z: -2.55, rot: -0.8 }
 
 /* ---------- soft-goods geometry: crowned cushions + pinched pillows ---------- */
 
@@ -3820,21 +3828,24 @@ function Living({ l }) {
   const Sofa = { modular: ModularSofa, sectional: SectionalSofa, curved: CurvedSofa, cloud: CloudSofa }[l.sofa] || SectionalSofa
   return (
     <>
-      <Product slots={[['sofa', l.sofa]]} anchor={[LIV.x, 1.15, -2.4]}>
-        <Sofa />
+      <Product slots={[['sofa', l.sofa]]} anchor={[0, 1.15, 0]} position={[LIV_SOFA.x, 0, LIV_SOFA.z]} rotation-y={LIV_SOFA.rot}>
+        {/* the sofa models are drawn against the back wall; move them to face the TV */}
+        <group position={[-LIV.x, 0, 2.4]}>
+          <Sofa />
+        </group>
       </Product>
-      <Product slots={[['coffeetable', l.table]]} anchor={[0, 0.75, 0]} position={[LIV.x, 0, LIV.tz]}>
+      <Product slots={[['coffeetable', l.table]]} anchor={[0, 0.75, 0]} position={[LIV_TABLE.x, 0, LIV_TABLE.z]} rotation-y={Math.PI / 2}>
         <CoffeeTable variant={l.table} />
       </Product>
       {l.chair && (
-        <Product slots={[['accentchair', 'base']]} anchor={[-1.5, 1.1, -0.15]}>
-          <LoungeChair position={[-1.5, 0, -0.15]} rotation={2.1} />
+        <Product slots={[['accentchair', 'base']]} anchor={[LIV_CHAIR.x, 1.1, LIV_CHAIR.z]}>
+          <LoungeChair position={[LIV_CHAIR.x, 0, LIV_CHAIR.z]} rotation={LIV_CHAIR.rot} />
         </Product>
       )}
       {l.media && <MediaWall />}
       {l.pouf && (
-        <Product slots={[['pouf', 'base']]} anchor={[-0.15, 0.75, -0.3]}>
-          <Pouf position={[-0.15, 0, -0.3]} />
+        <Product slots={[['pouf', 'base']]} anchor={[-0.55, 0.75, -0.2]}>
+          <Pouf position={[-0.55, 0, -0.2]} />
         </Product>
       )}
       {l.lamp && (
@@ -3842,11 +3853,11 @@ function Living({ l }) {
           <LanternLamp />
         </Product>
       )}
-      {l.rug && <Rug size={[3.6, 2.8]} position={[LIV.x, 0.006, -1.5]} anchor={[-1.15, 0.2, -0.3]} />}
+      {l.rug && <Rug size={[3.7, 2.9]} position={[-0.3, 0.006, -1.25]} anchor={[-1.9, 0.2, -0.1]} />}
       {l.decor && (
         <>
-          <Product slots={[['sidetable', 'base']]} anchor={[-1.3, 0.85, -2.5]}>
-            <SideDrum position={[-1.3, 0, -2.5]} />
+          <Product slots={[['sidetable', 'base']]} anchor={[1.4, 0.85, 0.5]}>
+            <SideDrum position={[1.4, 0, 0.5]} />
           </Product>
           <Product slots={[['plant', 'base']]} anchor={[3.55, 2.1, -2.45]}>
             <OliveTree position={[3.55, 0, -2.45]} />
@@ -4816,7 +4827,7 @@ function Balcony({ b }) {
 const EXTRA_SPOTS = {
   bedroom: [[-1.6, 0.25], [1.95, 0.45], [-0.45, 0.85], [3.25, 0.85], [-2.4, 0.55], [0.9, 1.3]],
   office: [[-1.95, 0.2], [0.85, 0.55], [3.25, -0.25], [3.3, 0.6], [-0.65, 0.95], [2.2, 1.2]],
-  living: [[-2.3, -2.45], [-2.25, 0.55], [3.4, -0.6], [-0.3, 0.5], [2.4, -1.3], [1.25, 0.85]],
+  living: [[-2.3, -2.45], [-2.25, 0.55], [3.4, -0.6], [-1.4, 0.65], [2.6, -2.2], [2.6, 0.9]],
   kitchen: [[2.7, -2.4], [3.4, -0.6], [-2.4, -0.2], [2.4, 0.7], [-1.3, 0.9], [1.2, 1.1]],
   kids: [[0.6, -1.0], [-2.3, 0.6], [3.4, 0.2], [-0.6, 0.6], [1.6, 0.9], [3.5, -0.9]],
   patio: [[-2.3, -1.4], [3.4, -0.4], [-1.6, 0.8], [2.6, 1.0], [0.4, 1.2], [3.6, -2.4]],
@@ -4854,7 +4865,7 @@ function surfaceSpots(room, rc) {
   const off = rc?.off || []
   if (!off.length) return surfaceSpotsAll(room, rc)
   const drop = {
-    living: (p) => (off.includes('coffeetable') && Math.abs(p.z - LIV.tz) < 0.5) || (off.includes('console') && p.x < -2.5),
+    living: (p) => (off.includes('coffeetable') && Math.abs(p.x - LIV_TABLE.x) < 0.7 && Math.abs(p.z - LIV_TABLE.z) < 0.7) || (off.includes('console') && p.x < -2.5),
     bedroom: (p) => (off.includes('nightstand') && p.x < 3) || (off.includes('console') && p.x >= 3),
     kitchen: (p) => (off.includes('cabinets') && p.z < -2.5) || (off.includes('island') && p.z > -2),
     office: (p) => (off.includes('desk') && p.z < -2.5 && p.x < 1.5) || (off.includes('credenza') && p.x > 2.5),
@@ -4867,7 +4878,8 @@ function surfaceSpots(room, rc) {
 function surfaceSpotsAll(room, rc) {
   if (room === 'living') {
     const t = { travertine: [0.345, [[-0.3, 0.12], [0.35, -0.1]]], pedestal: [0.37, [[-0.25, 0.1], [0.2, -0.15]]], nesting: [0.39, [[-0.38, 0.05], [-0.1, 0.25]]], sculptural: [0.425, [[-0.3, -0.05], [0.0, 0.2]]] }[rc.table] || [0.36, [[-0.25, 0.1], [0.2, -0.12]]]
-    const out = t[1].map(([dx, dz]) => ({ x: LIV.x + dx, y: t[0], z: LIV.tz + dz }))
+    // the table is turned to run along the sofa: its local x runs along world z
+    const out = t[1].map(([dx, dz]) => ({ x: LIV_TABLE.x + dz, y: t[0], z: LIV_TABLE.z - dx }))
     if (rc.media) out.push({ x: -2.98, y: 0.663, z: -0.95, rot: Math.PI / 2 }, { x: -2.98, y: 0.663, z: -1.62, rot: Math.PI / 2 })
     return out
   }
@@ -4908,6 +4920,101 @@ function surfaceSpotsAll(room, rc) {
   if (rc.credenza) out.push({ x: 2.68, y: 0.62, z: -2.72, rot: 0 }, { x: 3.55, y: 0.62, z: -2.72, rot: 0 })
   return out
 }
+/* ------------------------------------------------------------------------------------------------
+ * LOUIS · ARRANGE MY ROOM (owner, Dec 11, 2026: "after they order they can use Louis to rearrange their products and make it
+ * really good"). Free, instant and on the device: no AI call, no cost. Every piece the member added is re-placed by the rules a
+ * designer uses: seats face the TV (or the room's focus) at a comfortable distance, nothing stands between a seat and the screen,
+ * tall storage and mirrors go flat against a wall, plants and lamps take corners, side tables sit beside a seat, and nothing
+ * overlaps the room's own furniture or another piece. Pieces a designed room type placed on purpose stay where they are.
+ * ---------------------------------------------------------------------------------------------- */
+/** Floor footprints of the base rooms' own furniture: [slot, x, z, width (x), depth (z)]. */
+const BASE_FOOTPRINTS = {
+  living: [['sofa', LIV_SOFA.x, LIV_SOFA.z, 1.4, 3.0], ['coffeetable', LIV_TABLE.x, LIV_TABLE.z, 0.75, 1.25], ['accentchair', LIV_CHAIR.x, LIV_CHAIR.z, 0.95, 0.95], ['console', LEFT_X + 0.22, -1.25, 0.45, 2.15], ['floorlamp', 2.55, -2.6, 0.5, 0.5], ['plant', 3.55, -2.45, 0.8, 0.8], ['sidetable', 1.4, 0.5, 0.5, 0.5], ['pouf', -0.55, -0.2, 0.55, 0.55]],
+  bedroom: [['bed', BED.x, BED.zHead + BED.l / 2, BED.w + 0.15, BED.l + 0.1], ['nightstand', BED.x + BED.w / 2 + 0.6, -2.72, 0.6, 0.5], ['nightstand', BED.x - BED.w / 2 - 0.6, -2.72, 0.6, 0.5], ['console', 3.55, -2.75, 1.3, 0.5], ['nookdesk', LEFT_X + 0.3, -1.35, 0.6, 1.2], ['nookchair', LEFT_X + 0.95, -1.35, 0.6, 0.6], ['accentchair', 2.85, -0.85, 0.95, 0.95], ['bench', BED.x, BED.zHead + BED.l + 0.36, 1.3, 0.45]],
+  office: [['desk', DESK.x, DESK.z, DESK.w, DESK.d], ['chair', 0, -1.6, 0.75, 0.75], ['credenza', 3.1, -2.75, 1.7, 0.5], ['bookshelf', LEFT_X + 0.2, -1.75, 0.45, 1.6], ['accentchair', 2.35, -1.2, 0.95, 0.95], ['plant', -2.55, -0.75, 0.7, 0.7]],
+  kitchen: [['cabinets', -0.2, WALL_Z + 0.31, 4.3, 0.65], ['fridge', -2.77, -2.65, 0.85, 0.75], ['island', KIT.isl.x, KIT.isl.z, 2.3, 1.05], ['stools', KIT.isl.x, KIT.isl.z + 0.8, 2.1, 0.55]],
+  kids: [['kidsbed', KID.x, KID.z + 0.5, 1.15, 2.1], ['kidsdesk', 1.55, -2.6, 1.15, 0.65], ['toystorage', LEFT_X + 0.2, -0.9, 0.45, 1.05], ['tent', 3.1, -2.2, 1.35, 1.35], ['beanbag', 2.1, -0.2, 0.95, 0.95]],
+  patio: [['patioseating', 0.6, -1.5, 2.9, 2.2], ['umbrella', 2.95, -2.25, 0.5, 0.5], ['firepit', 1.9, 0.45, 1.05, 1.05], ['planters', -2.45, -1.4, 0.7, 2.6]],
+  balcony: [['balseating', 0.2, -1.6, 1.7, 1.3], ['railplanters', LEFT_X + 0.3, -1.3, 0.45, 2.1], ['oxygenplants', 2.6, -2.5, 0.75, 0.75], ['lantern', 1.6, -0.9, 0.35, 0.35]],
+}
+const SEAT_CATS = new Set(['chair', 'recliner', 'sofa', 'outdoor'])
+const TALL_CATS = new Set(['bookcase', 'cabinet', 'shelf', 'cube', 'mirror'])
+const ACCENT_CATS = new Set(['plant', 'lamp', 'flower', 'sculpture', 'vase'])
+const TABLE_CATS = new Set(['sidetable', 'table', 'stool', 'ottoman'])
+function arrangeRoom(room, rc) {
+  const kindOf = (e) => (e.tier === 'upload' ? 'floor' : placeKind(e.cat3d, e.shape))
+  const roleOf = (e) => {
+    if (e.cat3d === 'outdoor' && !['chaise'].includes(e.shape)) return ['firepit', 'umbrella', 'lantern'].includes(e.shape) ? 'accent' : 'other'
+    if (SEAT_CATS.has(e.cat3d) || ['chaise', 'beanbag'].includes(e.shape)) return 'seat'
+    if (TALL_CATS.has(e.cat3d)) return 'tall'
+    if (ACCENT_CATS.has(e.cat3d)) return 'accent'
+    if (TABLE_CATS.has(e.cat3d)) return 'table'
+    return 'other'
+  }
+  const active = new Set(activeSlots(room, rc).map(([s2]) => s2).filter((s2) => !rc.hidden?.includes(s2)))
+  const boxes = (BASE_FOOTPRINTS[room] || []).filter(([s2]) => active.has(s2)).map(([, x, z, w, d]) => ({ x, z, w, d }))
+  const extras = rc.extras || []
+  const foot = (e, rot = e.rot || 0) => {
+    const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot))
+    return { w: e.size[0] * c + e.size[2] * sn, d: e.size[0] * sn + e.size[2] * c }
+  }
+  const fixed = extras.filter((e) => e.designed || kindOf(e) !== 'floor')
+  fixed.filter((e) => kindOf(e) === 'floor').forEach((e) => boxes.push({ x: e.pos[0], z: e.pos[1], ...foot(e) }))
+  // the room's focus: a screen if there is one, else what the room is for
+  const tvExtra = extras.find((e) => e.cat3d === 'tv')
+  const focal = tvExtra ? tvExtra.pos : room === 'living' && active.has('tv') ? [LEFT_X, -1.25] : room === 'kitchen' && active.has('tv') ? [LEFT_X, -1.2] : [CAMERAS[room].center[0], CAMERAS[room].center[2]]
+  const hasScreen = !!tvExtra || ((room === 'living' || room === 'kitchen') && active.has('tv'))
+  const seats = room === 'living' && active.has('sofa') ? [[LIV_SOFA.x, LIV_SOFA.z]] : []
+  extras.filter((e) => e.designed && roleOf(e) === 'seat').forEach((e) => seats.push(e.pos))
+  const back = room !== 'patio' && room !== 'balcony' ? ['back', 'left'] : ['back']
+  const X0 = LEFT_X + 0.08, X1 = 4.3, Z0 = WALL_Z + 0.08, Z1 = 1.25
+  const fits = (x, z, w, d) => x - w / 2 >= X0 && x + w / 2 <= X1 && z - d / 2 >= Z0 && z + d / 2 <= Z1 && !boxes.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 0.12 && Math.abs(b.z - z) < (b.d + d) / 2 + 0.12)
+  const segDist = (px, pz, [ax, az], [bx, bz]) => {
+    const vx = bx - ax, vz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz || 1)))
+    return Math.hypot(px - (ax + t * vx), pz - (az + t * vz))
+  }
+  const blocksView = (x, z) => hasScreen && seats.some((sp) => segDist(x, z, sp, focal) < 0.55 && Math.hypot(sp[0] - focal[0], sp[1] - focal[1]) > Math.hypot(x - focal[0], z - focal[1]))
+  const order = { tall: 0, seat: 1, table: 2, other: 3, accent: 4 }
+  const movable = extras.filter((e) => !fixed.includes(e)).sort((a, b) => order[roleOf(a)] - order[roleOf(b)] || b.size[0] * b.size[2] - a.size[0] * a.size[2])
+  const placed = {}
+  for (const e of movable) {
+    const role = roleOf(e)
+    let best = null
+    const consider = (x, z, rot, score) => {
+      const f = foot(e, rot)
+      if (!fits(x, z, f.w, f.d)) return
+      if (role !== 'tall' && blocksView(x, z)) score += 4
+      if (z > 0.9) score += 0.6 // keep the front of the room open
+      if (!best || score < best.score) best = { x, z, rot, score, f }
+    }
+    if (role === 'tall') {
+      for (let x = X0 + 0.4; x <= X1 - 0.3; x += 0.1) consider(x, WALL_Z + e.size[2] / 2 + 0.05, 0, Math.min(Math.abs(x - X0), Math.abs(x - 3.9)) * 0.5)
+      if (back.includes('left')) for (let z = Z0 + 0.4; z <= 0.6; z += 0.1) consider(LEFT_X + e.size[2] / 2 + 0.05, z, Math.PI / 2, 0.3 + Math.abs(z - Z0) * 0.5 + (hasScreen && Math.abs(z - focal[1]) < 1.3 && focal[0] < -3 ? 3 : 0))
+    } else {
+      for (let x = X0 + 0.3; x <= X1 - 0.3; x += 0.15)
+        for (let z = Z0 + 0.3; z <= Z1 - 0.3; z += 0.15) {
+          const df = Math.hypot(x - focal[0], z - focal[1])
+          const wall = Math.min(x - X0, z - Z0)
+          if (role === 'seat') {
+            const rot = Math.atan2(focal[0] - x, focal[1] - z)
+            consider(x, z, rot, Math.abs(df - (hasScreen ? 2.7 : 1.8)) + (hasScreen ? 0 : wall * 0.15))
+          } else if (role === 'table') {
+            const near = seats.length ? Math.min(...seats.map((sp) => Math.abs(Math.hypot(x - sp[0], z - sp[1]) - 0.85))) : Math.abs(df - 1.2)
+            consider(x, z, 0, near)
+          } else if (role === 'accent') {
+            const corner = Math.min(Math.hypot(x - X0, z - Z0), Math.hypot(x - 3.9, z - Z0), Math.hypot(x - X0, z - 0.6))
+            consider(x, z, 0, corner * 0.6 + wall * 0.4)
+          } else consider(x, z, Math.atan2(CAMERAS[room].center[0] - x, CAMERAS[room].center[2] - z), wall * 0.3 + Math.abs(df - 1.6) * 0.4)
+        }
+    }
+    if (!best) continue // nowhere free: leave it where the member put it
+    boxes.push({ x: best.x, z: best.z, w: best.f.w, d: best.f.d })
+    if (role === 'seat') seats.push([best.x, best.z])
+    placed[e.id] = { pos: [Math.round(best.x * 100) / 100, Math.round(best.z * 100) / 100], rot: best.rot, y: 0 }
+  }
+  return { extras: extras.map((e) => (placed[e.id] ? { ...e, ...placed[e.id] } : e)), moved: Object.keys(placed).length, total: movable.length }
+}
+
 /** Seats/beds that pillows and throws can be styled on. */
 function seatSpots(room, rc) {
   const off = rc?.off || []
@@ -4915,7 +5022,7 @@ function seatSpots(room, rc) {
   if (room === 'patio' && off.includes('patioseating')) return []
   if (room === 'balcony' && off.includes('balseating')) return []
   if (room === 'office' && off.includes('accentchair')) return []
-  if (room === 'living') return [{ x: LIV.x - 0.25, y: 0.46, z: -2.25, rot: 0 }, { x: LIV.x + 0.45, y: 0.46, z: -2.25, rot: 0 }]
+  if (room === 'living') return [{ x: LIV_SOFA.x - 0.15, y: 0.46, z: LIV_SOFA.z - 0.45, rot: LIV_SOFA.rot }, { x: LIV_SOFA.x - 0.15, y: 0.46, z: LIV_SOFA.z + 0.35, rot: LIV_SOFA.rot }]
   if (room === 'bedroom') {
     const out = [{ x: BED.x - 0.38, y: 0.6, z: BED.zHead + 0.62, rot: 0 }, { x: BED.x + 0.38, y: 0.6, z: BED.zHead + 0.62, rot: 0 }]
     if (rc.bench) out.push({ x: BED.x + 0.3, y: 0.46, z: BED.zHead + BED.l + 0.36, rot: 0 })
@@ -8912,7 +9019,7 @@ function UploadPromo({ onUpload, className = '' }) {
   )
 }
 
-function ShopDrawer({ open, tab, setTab, onClose, items, total, highlight, cfg, budget, onBundle, onBook, onTier, onRemoveExtra, onAdd, canAdd, onUpload }) {
+function ShopDrawer({ open, tab, setTab, onClose, items, total, highlight, cfg, budget, onBundle, onBook, onTier, onRemoveExtra, onAdd, canAdd, onUpload, onArrange }) {
   const rowRefs = useRef({})
   useEffect(() => {
     if (open && tab === 'room' && highlight && rowRefs.current[highlight]) rowRefs.current[highlight].scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -9020,6 +9127,12 @@ function ShopDrawer({ open, tab, setTab, onClose, items, total, highlight, cfg, 
             <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/70 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
             <Icon.glove className="relative h-4 w-4" /> <span className="relative">Book Bulk Delivery & Pro Setup</span>
           </button>
+          {onArrange && (
+            <button onClick={onArrange} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-[#c8a96a]/45 py-2 text-[12px] font-medium text-[#efe8dc] transition hover:border-[#c8a96a] hover:bg-white/[0.04]">
+              <span className="grid h-5 w-5 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[11px] italic">L</span> Louis, arrange my room
+            </button>
+          )}
+          <div className="mt-1.5 text-center text-[10.5px] text-white/40">Before or after you order, Louis can rearrange your pieces any time; the crew sets up the latest plan.</div>
           <div className="mt-1.5 text-center text-[10.5px] text-white/40">
             {SHOW_PRICES ? `White-glove ${fmt(WHITE_GLOVE.min)} – ${fmt(WHITE_GLOVE.max)}, scaled by item count` : 'Price confirmed with you before anything is charged'}
           </div>
@@ -13791,6 +13904,21 @@ export default function App() {
     },
     [mutate, dropExtra, notify]
   )
+  /** Louis re-places every piece the member added: seats facing the TV, tall pieces on walls, nothing blocking the view. */
+  const arrangeWithLouis = useCallback(() => {
+    const c = cfgRef.current
+    const rc = c[c.room]
+    const r = arrangeRoom(c.room, rc)
+    if (!r.total) {
+      notify('Louis: add a few pieces first, then I will arrange them for you. The room\'s own furniture is already placed by our designers.')
+      return
+    }
+    mutate((c2) => ({ ...c2, [c2.room]: { ...c2[c2.room], extras: r.extras } }), 'Louis arranged your room')
+    setDrawer((d) => ({ ...d, open: false }))
+    setPreset('overhead')
+    notify(`Louis arranged ${r.moved} of your ${r.total} pieces: seats face the ${c.room === 'living' || (rc.extras || []).some((e) => e.cat3d === 'tv') ? 'TV' : 'room'}, tall pieces stand against the walls, nothing blocks the view. Your setup crew follows this exact plan.`)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mutate, notify])
   /** Any room of the world: its 3D base, then its signature pieces placed in the room. */
   const enterRoomType = useCallback(
     (t) => {
@@ -13808,7 +13936,7 @@ export default function App() {
           const p = pieceFor(x, used)
           // designed rooms place each signature piece where it works (facing the screen, against the right wall),
           // at the size and form the layout was drawn for
-          const placed = x.at ? { forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: x.color } : {}
+          const placed = x.at ? { designed: true, forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: x.color } : {}
           dropExtra({ ...p, baseId: p.id, ...placed }, `${t.name} · ${p.name}`)
         })
         budgetRef.current = lim
@@ -14246,6 +14374,7 @@ export default function App() {
               <StudioMore
                 items={[
                   ai && { label: 'Ask Étude', icon: Icon.spark, run: () => setAiOpen((o) => !o) },
+                  { label: 'Louis, arrange my room', icon: Icon.spark, run: arrangeWithLouis },
                   { label: 'Find a piece with Louis', icon: Icon.spark, run: () => setFindOpen(true) },
                   { label: 'My Home in 3D', icon: Icon.home, run: () => setHomeOpen(true) },
                   { label: 'Mood board & proposal', icon: Icon.grid, run: openBoard },
@@ -14309,6 +14438,7 @@ export default function App() {
         onAdd={(p) => (replaceTarget?.via === 'catalog' ? replaceWith(replaceTarget.item, p) : addFromCatalog(p))}
         canAdd={inStudio}
         onUpload={() => setModal('upload')}
+        onArrange={inStudio ? arrangeWithLouis : null}
       />
 
       <WhiteGloveModal
