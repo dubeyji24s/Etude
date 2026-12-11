@@ -6,7 +6,7 @@
  * available (in Claude, or the site's capped Louis AI) Claude writes the final reply over the same in-budget candidates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { learnCatalogue, more, newChat, prepCatalogue, step } from './louisConcierge.js'
+import { learnCatalogue, more, newChat, prepCatalogue, prepShelf, step } from './louisConcierge.js'
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -19,7 +19,7 @@ ${said}
 
 What Louis understood: ${understood}
 
-Candidates from the Étude catalogue (every one within the member's budget):
+Candidates (real Amazon listings that Google shows trending this month; Amazon shows today's price, so never guess one — they were chosen to suit the member's budget):
 ${list}
 
 Write Louis's reply: 2–4 sentences of genuinely useful advice for this member's need (what matters for their use, what to look for), then say which candidates you recommend and why, in a sentence. Reply with JSON only: {"reply": "...", "order": [candidate numbers, best first, up to 3]}`
@@ -33,10 +33,25 @@ function Monogram({ size = 36 }) {
 }
 
 export default function LouisConcierge({ open, onClose, products, ai, siteAsk, onPlace, canPlace, seed }) {
+  // every live amazon.com product from the monthly Google research (site: members' endpoint; preview: a build-time copy)
+  const [shelfData, setShelfData] = useState(null)
+  useEffect(() => {
+    if (!open || shelfData) return
+    let gone = false
+    const load = import.meta.env.VITE_ARTIFACT
+      ? import('./data/louis-shelf.json').then((m) => m.default || m)
+      : fetch('/api/louis/shelf', { credentials: 'same-origin', headers: { 'X-Requested-With': 'Etude' } }).then((r) => (r.ok ? r.json() : null))
+    load.then((d) => !gone && d?.items?.length && setShelfData(d)).catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [open, shelfData])
   const catalogue = useMemo(() => {
     learnCatalogue(products)
-    return prepCatalogue(products)
-  }, [products])
+    const c = prepCatalogue(products)
+    c.shelf = prepShelf(shelfData)
+    return c
+  }, [products, shelfData])
   const [chat, setChat] = useState(newChat)
   const [turns, setTurns] = useState([])
   const [text, setText] = useState('')
@@ -73,10 +88,10 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
     if (cands.length < 2 || (!ai?.fn && !siteAsk)) return null
     const said = c.log.slice(-8).map((m) => `${m.role === 'louis' ? 'Louis' : 'Member'}: ${m.text}`).join('\n')
     const a = c.a
-    const understood = { kind: c.kind, purpose: a.purpose || a.purposeText, size: a.size, form: a.form, colours: (a.colours || []).join(' '), materials: (a.materials || []).join(' '), brands: (a.brands || []).join(' '), details: (a.words || []).join(' ') }
+    const understood = { budget: a.budget != null && a.budget !== Infinity ? 'the member set a budget for this piece (never mention numbers)' : '', kind: c.kind, purpose: a.purpose || a.purposeText, size: a.size, form: a.form, colours: (a.colours || []).join(' '), materials: (a.materials || []).join(' '), brands: (a.brands || []).join(' '), details: (a.words || []).join(' ') }
     try {
       if (ai?.fn) {
-        const list = cands.map((p, i) => `${i + 1}. ${p.name} — ${p.brand}${p.rating ? ` (rated ${p.rating})` : ''}`).join('\n')
+        const list = cands.map((p, i) => `${i + 1}. ${p.name}${p.brand ? ` — ${p.brand}` : ''}${p.rating ? ` (rated ${p.rating})` : ''}`).join('\n')
         const what = Object.entries(understood).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('; ')
         const res = await Promise.race([
           ai.fn([{ role: 'user', content: PROMPT(said, what, list) }], { modelTier: 'default', cache: false }),
@@ -127,6 +142,40 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
     setTurns((t) => [...t, turn])
   }
 
+  const Cards = ({ list, numbered }) => (
+    <div className="mt-7 grid gap-px overflow-hidden border sm:grid-cols-3" style={{ borderColor: 'rgba(239,232,220,.1)', background: 'rgba(239,232,220,.1)' }}>
+      {list.map((p, n) => (
+        <article key={p.id} className="flex flex-col p-5" style={{ background: '#0e0e0f' }} data-louis-pick={numbered ? 'pick' : 'studio'}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="font-serif text-[13px] italic" style={{ color: GOLD }}>{numbered ? ['I', 'II', 'III'][n] : ''}</span>
+            <span className="truncate text-[10px] uppercase tracking-[0.26em] text-white/40">{p.amazon ? p.brand || 'On Amazon' : p.brand}</span>
+          </div>
+          <h3 className="mt-3 font-serif text-[17px] leading-snug">{p.name}</h3>
+          <p className="mt-2 flex-1 text-[12px] leading-relaxed text-white/50">{p.why}</p>
+          <div className="mt-3 text-[10.5px] uppercase tracking-[0.22em] text-white/35">{p.over ? 'Above your budget' : p.amazon ? 'Price on Amazon' : 'Within your budget'}</div>
+          <div className="mt-4 flex flex-col gap-2">
+            <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="border py-2 text-center text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 hover:bg-[#efe8dc] hover:text-black" style={{ borderColor: 'rgba(239,232,220,.3)' }}>
+              View on Amazon
+            </a>
+            {canPlace(p) && (
+              <button
+                type="button"
+                onClick={() => {
+                  onPlace(p)
+                  setPlaced((x) => ({ ...x, [p.id]: true }))
+                }}
+                className="py-1.5 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300"
+                style={{ color: placed[p.id] ? GOLD : 'rgba(239,232,220,.55)' }}
+              >
+                {placed[p.id] ? 'In your room' : 'Place in my room'}
+              </button>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )
+
   if (!open) return null
   const last = turns[turns.length - 1]
   return (
@@ -157,37 +206,11 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
                   <p className="mt-3 text-[11.5px] italic text-white/35">Understood {t.fixed.map(([a, b]) => `“${a}” as ${b}`).join(', ')}.</p>
                 )}
                 {t.note && <p className="mt-4 text-[13px] leading-relaxed text-white/60">{t.note}</p>}
-                {t.picks?.length > 0 && (
-                  <div className="mt-7 grid gap-px overflow-hidden border sm:grid-cols-3" style={{ borderColor: 'rgba(239,232,220,.1)', background: 'rgba(239,232,220,.1)' }}>
-                    {t.picks.map((p, n) => (
-                      <article key={p.id} className="flex flex-col p-5" style={{ background: '#0e0e0f' }} data-louis-pick>
-                        <div className="flex items-baseline justify-between">
-                          <span className="font-serif text-[13px] italic" style={{ color: GOLD }}>{['I', 'II', 'III'][n]}</span>
-                          <span className="text-[10px] uppercase tracking-[0.26em] text-white/40">{p.brand}</span>
-                        </div>
-                        <h3 className="mt-3 font-serif text-[17px] leading-snug">{p.name}</h3>
-                        <p className="mt-2 flex-1 text-[12px] leading-relaxed text-white/50">{p.why}</p>
-                        <div className="mt-3 text-[10.5px] uppercase tracking-[0.22em] text-white/35">{p.over ? 'Above your budget' : 'Within your budget'}</div>
-                        <div className="mt-4 flex flex-col gap-2">
-                          <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="border py-2 text-center text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 hover:bg-[#efe8dc] hover:text-black" style={{ borderColor: 'rgba(239,232,220,.3)' }}>
-                            View on Amazon
-                          </a>
-                          {canPlace(p) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                onPlace(p)
-                                setPlaced((x) => ({ ...x, [p.id]: true }))
-                              }}
-                              className="py-1.5 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300"
-                              style={{ color: placed[p.id] ? GOLD : 'rgba(239,232,220,.55)' }}
-                            >
-                              {placed[p.id] ? 'In your room' : 'Place in my room'}
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    ))}
+                {t.picks?.length > 0 && <Cards list={t.picks} numbered />}
+                {t.studio?.length > 0 && (
+                  <div className="mt-8">
+                    <div className="mb-3 text-[10.5px] uppercase tracking-[0.3em] text-white/40">Also in the Étude collection — place it in 3D</div>
+                    <Cards list={t.studio} />
                   </div>
                 )}
               </div>

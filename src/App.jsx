@@ -29,13 +29,14 @@ import LouisAtelier from './LouisAtelier.jsx'
 import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
 import { components, detectWalls, morph } from './planTrace.js'
+import { downloadSetupPlan } from './setupPlan.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, Environment, Lightformer, OrbitControls, RoundedBox } from '@react-three/drei'
+import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor, RoundedBox } from '@react-three/drei'
 import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { RoundedBoxGeometry } from 'three-stdlib'
@@ -7558,7 +7559,8 @@ const Icon = {
   ),
 }
 
-const glass = 'border border-[#d8c3a0]/[0.13] bg-[#0c0b0a]/55 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_18px_60px_-20px_rgba(0,0,0,0.75)]'
+// a lighter blur over a live 3D scene keeps every frame smooth; the deeper tint keeps the same frosted look
+const glass = 'border border-[#d8c3a0]/[0.13] bg-[#0c0b0a]/70 backdrop-blur-lg shadow-[0_18px_60px_-20px_rgba(0,0,0,0.75)]'
 const BADGE_STYLE = {
   '#1 Viral': 'border-[#c8a96a]/40 text-[#e6d3a8]',
   "Editor's Pick": 'border-[#c8a96a]/40 text-[#e6d3a8]',
@@ -11162,21 +11164,22 @@ function pickWallColour(img, fx, fy) {
 }
 
 const FLOOR_TONES = [
+  { id: '#e8e3da', label: 'White oak' },
   { id: '#c9a77c', label: 'Light oak' },
   { id: '#9a6b43', label: 'Walnut' },
   { id: '#5b3e2a', label: 'Dark wood' },
   { id: '#d8d2c8', label: 'Pale stone' },
-  { id: '#e8e3da', label: 'White oak' },
 ]
 
-function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, accent, onWallColour, notify, onUpload, studioWall, designed = [] }) {
+function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, accent, onWallColour, notify, onUpload, studioWall, pickedWall, designed = [] }) {
   const [camOpen, setCamOpen] = useState(false)
   const [house, setHouse] = useState(() => loadHouse())
   const [phase, setPhase] = useState(() => (loadHouse() ? 'view' : 'setup'))
   const [plans, setPlans] = useState([{ src: null, name: 'Floor 1' }])
   const [widthM, setWidthM] = useState('')
-  const [wall, setWall] = useState({ color: studioWall || '#ece7df', photo: null })
-  const [floorTone, setFloorTone] = useState('#c9a77c')
+  // nothing chosen: the plainest, most common finishes — white walls, white oak floors (kitchens and baths get white tile)
+  const [wall, setWall] = useState({ color: pickedWall || '#f3f1ec', photo: null })
+  const [floorTone, setFloorTone] = useState('#e8e3da')
   const [log, setLog] = useState([])
   const [err, setErr] = useState('')
   const [level, setLevel] = useState(0)
@@ -11219,14 +11222,15 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
     return { ...h, items: [...keep, ...add] }
   }
   const wallTouched = useRef(false)
+  // a wall colour the member picked in the studio follows into the house; otherwise walls stay plain white
   useEffect(() => {
-    if (studioWall && !wallTouched.current) setWall((w) => (w.color === studioWall ? w : { ...w, color: studioWall }))
-  }, [studioWall, open])
+    if (pickedWall && !wallTouched.current) setWall((w) => (w.color === pickedWall ? w : { ...w, color: pickedWall }))
+  }, [pickedWall, open])
   useEffect(() => {
-    if (!open || !house || !studioWall || house.wallManual || house.wallColor === studioWall) return
-    setHouse((h) => ({ ...h, wallColor: studioWall }))
+    if (!open || !house || !pickedWall || house.wallManual || house.wallColor === pickedWall) return
+    setHouse((h) => ({ ...h, wallColor: pickedWall }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, studioWall])
+  }, [open, pickedWall])
 
   const readFile = (file) =>
     new Promise((res, rej) => {
@@ -11261,7 +11265,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
         await yieldUI()
         const img = await loadImg(p.src)
         const det = detectWalls(img)
-        say(`${p.name}: walls found (${Math.round((det.bbox[2] - det.bbox[0]) / 6.4)}% of the drawing width).`)
+        say(det.mode === 'outline' ? `${p.name}: the inner walls are hard to read in this picture, so the outer walls are raised from the drawing's outline — you can still furnish it.` : `${p.name}: walls found (${Math.round((det.bbox[2] - det.bbox[0]) / 6.4)}% of the drawing width).`)
         let read = null
         if (ai?.images) {
           say(`${p.name}: Claude is reading the room names and dimensions (up to a minute)…`)
@@ -11285,7 +11289,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       say('Raising walls, laying floors and lighting your home…')
       await yieldUI()
       say(designed.length ? `Placing the rooms you designed: ${designed.map((d) => d.short).join(', ')}…` : 'Ready for furniture.')
-      const h = placeDesigned({ floors, wallColor: wall.color, wallManual: wall.color !== studioWall, floorTone, items: house?.items?.filter((it) => it.level < floors.length && !it.from) || [], builtAt: Date.now() }, true)
+      const h = placeDesigned({ floors, wallColor: wall.color, wallManual: wall.color !== (pickedWall || '#f3f1ec'), floorTone, items: house?.items?.filter((it) => it.level < floors.length && !it.from) || [], builtAt: Date.now() }, true)
       setHouse(h)
       setLevel(0)
       setMode('walk')
@@ -11401,6 +11405,19 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
             {studioWall && house.wallColor !== studioWall && (
               <button onClick={() => setHouse((h) => ({ ...h, wallColor: studioWall, wallManual: false }))} className={`${glass} flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] text-white/85 hover:text-white`}>
                 <span className="h-3 w-3 rounded-full ring-1 ring-white/40" style={{ background: studioWall }} /> Use my studio colour
+              </button>
+            )}
+            {house.items.length > 0 && (
+              <button
+                onClick={() => {
+                  downloadSetupPlan(house, { title: 'My home' })
+                  notify?.('Setup plan saved — send it to your installer, or open it and print to PDF.')
+                }}
+                title="A printable plan for whoever sets up your pieces: every piece numbered on the plan, where it goes and which way it faces"
+                className={`${glass} rounded-full px-3.5 py-2 text-[12.5px] text-white/85 hover:text-white`}
+                data-setup-plan
+              >
+                Setup plan
               </button>
             )}
             <button onClick={() => setPanel((p) => !p)} className="rounded-full bg-[#f4efe7] px-4 py-2 text-[12.5px] font-semibold text-black">
@@ -13101,6 +13118,7 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(null)
   const [placements, setPlacements] = useState({})
   const [ready, setReady] = useState(false)
+  const [dpr, setDpr] = useState(() => Math.min(1.75, (typeof window !== 'undefined' && window.devicePixelRatio) || 1))
   const glRef = useRef()
   const registry = useMemo(() => ({ anchors: new Map(), els: new Map(), hovered: null }), [])
   registry.hovered = hovered?.key ?? null
@@ -13700,7 +13718,7 @@ export default function App() {
         <Canvas
           shadows="soft"
           frameloop={homeOpen ? 'never' : 'always'}
-          dpr={[1, 1.75]}
+          dpr={dpr}
           camera={{ position: [7, 4.5, 7], fov: 36, near: 0.05, far: 60 }}
           gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
           onCreated={({ gl }) => {
@@ -13709,13 +13727,15 @@ export default function App() {
           }}
           onPointerMissed={() => setHighlight(null)}
         >
+          {/* slower devices get a lighter render instead of a stutter; it sharpens again when there is room */}
+          <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(1.75, window.devicePixelRatio || 1))} flipflops={3} onFallback={() => setDpr(1)} />
           <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} />
         </Canvas>
       </div>
       {hud && <SceneLabels registry={registry} hovered={hovered} items={items} lookup={lookup} />}
 
       {/* frosted glass + atmospheric veil for the editorial stages */}
-      <div className={`pointer-events-none absolute inset-0 backdrop-blur-[5px] transition-opacity duration-[1200ms] ${stage === 'hero' && !gate ? 'opacity-100' : 'opacity-0'}`} />
+      {!inStudio && <div className={`pointer-events-none absolute inset-0 backdrop-blur-[5px] transition-opacity duration-[1200ms] ${stage === 'hero' && !gate ? 'opacity-100' : 'opacity-0'}`} />}
       <div
         className={`pointer-events-none absolute inset-0 transition-opacity duration-[1200ms] ${inStudio || gate ? 'opacity-0' : 'opacity-100'}`}
         style={{
@@ -13949,6 +13969,7 @@ export default function App() {
         onUpload={() => setModal('upload')}
         onWallColour={(c) => mutate((x) => ({ ...x, wallColor: c }))}
         studioWall={cfg.wallColor || style.scene.wall}
+        pickedWall={cfg.wallColor}
         designed={designedRooms}
         onDesignRoom={(room) => {
           setHomeOpen(false)
@@ -14007,8 +14028,8 @@ export default function App() {
         products={GLOBAL_PRODUCT_CATALOG}
         ai={ai}
         siteAsk={siteFind}
-        onPlace={(p) => addFromCatalog(p)}
-        canPlace={(p) => !!p.cat3d || (p.room && p.room === cfg.room)}
+        onPlace={(p) => addFromCatalog(p.amazon ? { ...p.template, name: p.name, brand: p.brand, amazonAffiliateUrl: p.amazonAffiliateUrl } : p)}
+        canPlace={(p) => (p.amazon ? !!p.template?.cat3d : !!p.cat3d || (p.room && p.room === cfg.room))}
       />
       {louisRun && (
         <div className="pointer-events-none fixed left-1/2 top-20 z-[60] w-[min(92vw,460px)] -translate-x-1/2" style={{ animation: 'fade .5s ease' }}>

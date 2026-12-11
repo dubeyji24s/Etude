@@ -146,6 +146,7 @@ export function understandWords(text) {
 // ------------------------------------------------------------------ reading a message
 
 const hasWord = (t, w) => t.includes(` ${w} `)
+const wordIn = (t, w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(t)
 
 function kindOf(t) {
   // the longest matching word wins ("coffee table" is a table, not coffee; "gaming chair" is a chair)
@@ -333,9 +334,12 @@ export function step(chat, input, catalogue) {
     // after a recommendation, short follow-ups refine it
     if (c.done) {
       if (/ (cheaper|less expensive|lower|too expensive|too much|smaller budget) /.test(t) && c.shown.length) {
-        const top = c.shown[0]
-        c.a.budget = Math.max(20, Math.floor((top.price || 100) * 0.8))
+        const priced = c.shown.find((p) => p.price > 0)
+        if (priced) c.a.budget = Math.max(20, Math.floor(priced.price * 0.8))
         c.a.premium = false
+        c.a.cheap = true
+        // Amazon picks carry no price: show different, more modest ones
+        c.exclude = [...(c.exclude || []), ...c.shown.filter((p) => p.amazon).map((p) => p.id)]
       }
       if (/ (another|different|other|else) (brand|one|option|options|pick|picks)? /.test(t)) c.exclude = [...(c.exclude || []), ...c.shown.map((p) => p.id)]
       if (/ (bigger|larger) /.test(t) && kindNow?.sizes) c.a.size = bump(kindNow, c.a.size, 1)
@@ -360,7 +364,7 @@ export function step(chat, input, catalogue) {
     c.fixed = r.fixed
     if (!c.kind) {
       // no kind word: try the catalogue by name ("a travertine vase", "a hammock")
-      const hits = matchByName(catalogue, r.words || [])
+      const hits = [...matchByName(catalogue, r.words || []), ...matchByName(catalogue.shelf || [], r.words || [])]
       if (hits.length) {
         c.kind = 'piece'
         c.nameWords = r.words
@@ -397,7 +401,7 @@ export function step(chat, input, catalogue) {
   c.done = true
   const rec = recommend(c, k, catalogue)
   c.shown = rec.picks
-  return reply(c, { text: rec.text, lead: rec.text.replace(rec.advice || '\u0000', '').trim(), picks: rec.picks, candidates: rec.candidates, advice: rec.advice, note: rec.note, options: rec.follow })
+  return reply(c, { studio: rec.studio, text: rec.text, lead: rec.text.replace(rec.advice || '\u0000', '').trim(), picks: rec.picks, candidates: rec.candidates, advice: rec.advice, note: rec.note, options: rec.follow })
 }
 
 function bump(k, cur, dir) {
@@ -521,15 +525,97 @@ function brandOf(p) {
 function matchByName(catalogue, words) {
   const ws = (words || []).filter((w) => w.length > 3)
   if (!ws.length) return []
-  return catalogue.filter((p) => ws.some((w) => p.n.includes(w)))
+  const all = catalogue.filter((p) => ws.every((w) => p.n.includes(w)))
+  return all.length ? all : catalogue.filter((p) => ws.some((w) => p.n.includes(w)))
+}
+
+// ------------------------------------------------------------------ the Amazon shelf (owner, Dec 11)
+// Every live product the monthly Google research found on amazon.com (site: /api/louis/shelf; preview: a build-time copy).
+// No prices exist for these (we may not read Amazon's), so the member's budget sets a TIER from what pieces of that kind
+// cost in the Étude collection, and Louis never claims a price: Amazon shows today's price.
+
+const GROUP = { monitor: 'elec', computer: 'elec', tv: 'elec', console: 'elec', sound: 'elec', chair: 'furn', desk: 'furn', sofa: 'furn', bed: 'furn', table: 'furn', storage: 'furn', rug: 'furn', lighting: 'light', kitchen: 'kitchen' }
+// the main part of a listing's name: what it IS comes before "for / compatible with / fits / with" ("Mount for TV" is a mount)
+const headOf = (n) => ` ${n.split(/\s(?:for|compatible|compatibility|fits|fit|works with|with|w\/|replacement|designed for|including|includes|\+)\s|\s[-–—|]\s|,/)[0].trim()} `
+// listings that name the kind but are something else, unless the member asked for exactly that
+const NOT_PIECE = {
+  tv: /projector|streaming|\bstick\b|antenna|soundbar|frame tv kit/,
+  monitor: /\btv\b|television|projector/,
+  rug: /table runner|placemat|decoration|tablecloth|mouse pad|yoga|bath mat/,
+  console: /\bgames?\b|amiibo|gift card|membership|subscription|\bcontroller|headset/,
+}
+const UNLESS_ASKED = {
+  monitor: ['portable', 'travel'],
+  bed: ['murphy', 'bunk', 'loft', 'daybed', 'trundle', 'sofa bed', 'futon', 'headboard only', 'kids', 'toddler', 'dog', 'cat', 'pet'],
+  sofa: ['sleeper', 'futon', 'sofa bed', 'pull out', 'convertible', 'kids', 'toddler', 'dog', 'cat', 'pet'],
+  chair: ['kids', 'toddler', 'dog', 'cat', 'pet'],
+  desk: ['kids', 'toddler'],
+  computer: ['kids', 'refurbished', 'renewed'],
+  tv: ['refurbished', 'renewed'],
+  rug: ['outdoor', 'patio', 'doormat', 'door mat', 'runner', 'bath', 'kids', 'nursery', 'kitchen'],
+}
+const ACCESSORY = {
+  elec: /\b(shell|keyboard cover|screen protector|kvm|switch(?!\s*(2|oled|lite|console))|switcher|splitter|mount|mounts|arm|arms|riser|stand|stands|bracket|cable|cables|adapter|hub|docking|dock|mat|pad|pads|case|cases|cover|covers|sleeve|skin|skins|sticker|decal|protector|filter|cleaner|cleaning|remote|charger|charging|battery|batteries|grip|grips|light ?bar|backlight|backlights|led strip|bag|backpack|strap|parts?|stick|antenna|box|receiver|extender|cart|shelf|holder|hook|game|games|controller|controllers|headset stand|ear ?pads|tips)\b/,
+  furn: /\b(remover|stain|broom|brush|squeegee|deodorizer|tape|cleaner|cleaning|vacuum|shampoo|gripper|underlay|cover|covers|slipcover|slipcovers|protector|topper|sheet|sheets|pad|pads|cushions?|shade|shades|leg|legs|caster|casters|glides?|hardware|kit|bulb|bulbs|cord|skirt|risers?|pillows?|throw|blanket|organizer|tray|caddy|mat|anchors?|straps?|lock|locks|handles?|knobs?|decal|stickers?|toy|toys|dollhouse|miniature)\b/,
+  light: /\b(bulb|bulbs|shade|shades|cord|switch|dimmer|timer|plug|remote|replacement|parts?|kit|hardware)\b/,
+  kitchen: /\b(filter|filters|descal\w*|cleaner|cleaning|pods?|capsules?|replacement|parts?|cover|covers|mat|mats|stand|storage|cookbook|recipe|liners?|paper|accessor\w*|attachments?|blade|blades|gasket|seal)\b/,
+}
+const PREMIUM = /\b(pro|max|ultra|oled|flagship|premium|luxury|signature|solid wood|walnut|marble|travertine|leather|4k|8k|rtx ?(4080|4090|5070|5080|5090)|i9|ryzen 9|m4 pro|m4 max|qd-oled|mini.?led|herman miller|steelcase|sonos|bose|bang|olufsen|breville|la marzocco|dyson|apple|sony|lg|samsung)\b/
+const VALUE = /\b(budget|affordable|basic|value|essentials?|lite|entry|starter|compact|mini|small|kids?|student)\b/
+
+const titleCase = (s) => s.replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperCase())
+/** The shelf as Louis's products: lower-case name for matching, a brand when the name starts with one, the tagged Amazon link. */
+export function prepShelf(data) {
+  if (!data?.items?.length) return []
+  const host = data.host || 'www.amazon.com'
+  const tag = data.tag ? `?tag=${encodeURIComponent(data.tag)}` : ''
+  const seenWord = new Map()
+  for (const [t] of data.items) for (const w of new Set(t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/))) if (w.length > 3) seenWord.set(w, (seenWord.get(w) || 0) + 1)
+  for (const [w, n] of seenWord) if (n >= 3) VOCAB.add(w)
+  return data.items.map(([title, asin, sub, trend]) => {
+    const p = { id: `amz-${asin}`, asin, name: title, sub, trend: trend || 0, amazon: true, amazonAffiliateUrl: `https://${host}/dp/${asin}${tag}` }
+    p.n = ` ${title.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[“”]/g, '"').replace(/(\d+(?:\.\d+)?)\s*-?\s*(?:inch|inches|in\.?)(?=\W)/g, '$1"')} `
+    p.head = headOf(p.n)
+    const b = brandOf(p)
+    p.brand = b ? brandName(b) : ''
+    return p
+  })
+}
+
+/** Is this Amazon listing really that kind of piece (not a mount, cover or game for it)? */
+function shelfIs(p, k) {
+  if (k.id === 'piece') return true
+  const head = { ...p, n: p.head, cat3d: null }
+  if (!k.is(head)) return false
+  if (NOT_PIECE[k.id]?.test(p.head)) return false
+  const acc = ACCESSORY[GROUP[k.id]]
+  if (acc && acc.test(p.head)) {
+    // the accessory word is part of the piece's own kind ("standing desk", "tv stand" for storage, "switch 2" console)
+    const okWord = k.id === 'desk' ? /standing|stand up|sit.?stand/ : k.id === 'storage' ? /tv stand|stand/ : k.id === 'console' ? /nintendo switch/ : k.id === 'lighting' ? /floor lamp|table lamp/ : null
+    if (!okWord || !okWord.test(p.head) || /cover|mount|bracket|protector|case/.test(p.head)) return false
+  }
+  return true
+}
+
+/** The tier the member's budget points to, from what this kind of piece costs in the Étude collection. */
+function tierFor(k, budget, studio) {
+  if (budget == null || budget === Infinity) return null
+  const prices = studio.filter((p) => k.is(p) && p.price > 0).map((p) => p.price).sort((x, y) => x - y)
+  if (prices.length < 3) return null
+  const mid = prices[Math.floor(prices.length / 2)]
+  return budget < mid * 0.6 ? 'value' : budget > mid * 1.6 ? 'premium' : 'mid'
 }
 
 /** Picks within the member's budget, scored for what they said; honest note when nothing fits. */
 export function recommend(c, k, catalogue) {
   const a = c.a
   const budget = a.budget == null ? Infinity : a.budget
-  let pool = k.id === 'piece' ? matchByName(catalogue, c.nameWords || a.words) : catalogue.filter((p) => k.is(p))
-  pool = pool.filter((p) => !(c.exclude || []).includes(p.id))
+  const shelf = catalogue.shelf || []
+  const exclude = new Set(c.exclude || [])
+  const words = c.nameWords || a.words
+  // ---- the Étude collection (priced: kept within the budget, can be placed in 3D)
+  let pool = k.id === 'piece' ? matchByName(catalogue, words) : catalogue.filter((p) => k.is(p))
+  pool = pool.filter((p) => !exclude.has(p.id))
   // they named the exact thing ("soundbar", "recliner", "playstation"): stay with it when the catalogue has enough
   if (a.kindWord) {
     const named = pool.filter((p) => p.n.includes(a.kindWord.replace(/s$/, '')))
@@ -538,40 +624,51 @@ export function recommend(c, k, catalogue) {
   // same name sold in several style editions: keep one of each
   const seen = new Set()
   pool = pool.filter((p) => !seen.has(p.n) && seen.add(p.n))
-  if (a.form && k.id === 'computer') pool = pool.filter((p) => (a.form === 'laptop' ? /laptop|macbook|notebook|thinkpad|xps/.test(p.n) : !/laptop|macbook|notebook/.test(p.n)))
-  if (a.form && k.id === 'table') pool = pool.filter((p) => (a.form === 'coffee' ? /coffee/.test(p.n) : a.form === 'dining' ? /dining|bistro/.test(p.n) : /side|nightstand|bedside|end table|accent table/.test(p.n))) .concat([]) || pool
-  const score = (p) => {
-    let s = (p.rating || 4.5) - 4.5
-    if (a.purpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) s += 3
-    if (a.purposeText) for (const w of understandWords(a.purposeText).words) if (w.length > 3 && p.n.includes(w)) s += 1
-    if (a.size) {
-      if (k.id === 'monitor' || k.id === 'tv') {
-        const inch = p.n.match(/(\d{2,3})"/)
-        if (inch) s += inch[1] === a.size ? 4 : -Math.min(3, Math.abs(Number(inch[1]) - Number(a.size)) / 4)
-      }
-      if (k.id === 'bed' && p.n.includes(a.size)) s += 3
-      if (k.id === 'sofa' && (a.size === 'sectional' ? /sectional|modular|l-shape|chaise/.test(p.n) : a.size === '2' ? /loveseat|2-seat|two seat/.test(p.n) : !/loveseat|sectional/.test(p.n))) s += 2
-      if (k.id === 'rug' && p.n.includes(a.size.replace('x', '×'))) s += 2
-    }
-    if (a.form === 'standing' && /standing|sit.?stand|adjustable/.test(p.n)) s += 3
-    if (a.form === 'compact' && /compact|writing|small|mini/.test(p.n)) s += 2
-    if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) s += 4
-    for (const col of a.colours || []) if (p.n.includes(col) || String(p.color || '') === col) s += 2.5
-    if (a.colours?.length && !a.colours.some((col) => p.n.includes(col)) && COLOURS.some((col) => hasWord(p.n, col))) s -= 1.5
-    for (const m of a.materials || []) if (p.n.includes(m)) s += 2
-    for (const b of a.brands || []) if (brandOf(p) === b) s += 4
-    if (a.brands?.length && !a.brands.includes(brandOf(p))) s -= 2
-    for (const w of a.words || []) if (w.length > 2 && p.n.includes(w)) s += 1.5
-    if (p.badge) s += 0.3
-    // within budget, a gaming or professional buyer is usually better served by the more capable piece
-    if (budget !== Infinity && (a.premium || ['gaming', 'creative', 'office', 'movies'].includes(a.purpose))) s += Math.min(1.5, ((p.price || 0) / budget) * 1.5)
-    if (a.cheap) s -= Math.min(1.5, (p.price || 0) / 1000)
-    return s
+  const byForm = (list) => {
+    if (a.form && k.id === 'computer') list = list.filter((p) => (a.form === 'laptop' ? /laptop|macbook|notebook|thinkpad|xps|chromebook/.test(p.n) : !/laptop|macbook|notebook|chromebook/.test(p.n)))
+    if (a.form && k.id === 'table') list = list.filter((p) => (a.form === 'coffee' ? /coffee/.test(p.n) : a.form === 'dining' ? /dining|bistro|kitchen table/.test(p.n) : /side|nightstand|bedside|end table|accent table/.test(p.n)))
+    if (a.form === 'standing' && k.id === 'desk') { const st = list.filter((p) => /standing|sit.?stand|height adjustable/.test(p.n)); if (st.length) list = st }
+    return list
   }
+  pool = byForm(pool)
+  const score = (p) => scoreFor(p, a, k, budget)
   const fits = pool.filter((p) => (p.price || 0) <= budget)
   const ranked = fits.sort((x, y) => score(y) - score(x))
-  const candidates = ranked.slice(0, 6).map((p) => ({ ...p }))
-  const picks = candidates.slice(0, 3)
+  const studio = ranked.slice(0, 3).map((p) => ({ ...p }))
+
+  // ---- Amazon: every product the monthly Google research found, strictly that kind of piece
+  let amz = (k.id === 'piece' ? matchByName(shelf, words) : shelf.filter((p) => shelfIs(p, k))).filter((p) => !exclude.has(p.id))
+  let shelfShort = null
+  if (a.kindWord) {
+    const w = a.kindWord.replace(/s$/, '')
+    const named = amz.filter((p) => p.head.includes(w))
+    if (named.length >= 2) amz = named
+    // the research has (almost) none of exactly that ("soundbar", "playstation") but the collection does: be honest, show the collection
+    else if (catalogue.some((p) => k.is(p) && p.n.includes(w))) { amz = []; shelfShort = a.kindWord }
+  }
+  if (a.size && (k.id === 'tv' || k.id === 'monitor') && amz.length) {
+    const near = amz.filter((p) => { const m = p.n.match(/(\d{2,3})"/); return m && Math.abs(Number(m[1]) - Number(a.size)) <= (k.id === 'tv' ? 5 : 3) })
+    if (near.length) amz = near
+    else if (catalogue.some((p) => k.is(p) && p.n.includes(`${a.size}"`))) { amz = []; shelfShort = `${a.size}-inch ${k.label}` }
+  }
+  if (a.brands?.length) {
+    const own = amz.filter((p) => a.brands.includes(brandOf(p)))
+    if (own.length) amz = own
+    else if (studio.some((p) => a.brands.includes(brandOf(p)))) { amz = []; shelfShort = `${and(a.brands.map(brandName))} ${k.label}` }
+  }
+  amz = byForm(amz)
+  const tier = tierFor(k, a.cheap ? Math.min(budget, 1) : budget, catalogue)
+  const amzScored = amz.map((p) => ({ p, s: scoreFor(p, a, k, budget, tier) })).sort((x, y) => y.s - x.s)
+  // only pieces nearly as right as the best one (a 5x8 outdoor rug is not an answer to "8x10 for the living room")
+  const amzRanked = amzScored.filter((x) => x.s >= amzScored[0].s - 4).map((x) => x.p)
+  const candidates = amzRanked.slice(0, 6).map((p) => ({ ...p }))
+
+  let picks = candidates.slice(0, 3)
+  let alsoStudio = studio
+  if (!picks.length) {
+    picks = studio
+    alsoStudio = []
+  }
   const adviceSrc = ADVICE[k.id]
   const advice = (adviceSrc && (adviceSrc[a.purpose] || Object.values(adviceSrc)[0])) || null
   const heard = heardLine(c, k)
@@ -579,14 +676,27 @@ export function recommend(c, k, catalogue) {
   if (!picks.length) {
     const closest = pool.sort((x, y) => (x.price || 0) - (y.price || 0))[0]
     if (closest) {
-      note = `Nothing in the Étude catalogue matches all of that within your budget yet. The nearest is the ${closest.name}, a little above it.`
+      note = `Nothing matches all of that within your budget yet. The nearest is the ${closest.name}, a little above it.`
       picks.push({ ...closest, over: true })
-    } else note = `I don't carry that kind of piece yet. Tell me more and I will find the closest thing, or try The Edit for the full Amazon shop.`
+    } else note = `I couldn't find that kind of piece in this month's research. Tell me a little more and I will look again — or try The Edit for the full shop.`
   }
-  for (const p of [...candidates, ...picks]) p.why = reasonFor(p, a, k)
-  const lead = picks.length && !picks[0].over ? `${heard ? `${heard} ` : ''}Here is what I would choose${budget !== Infinity ? ', every one within your budget' : ''}.` : heard
+  if (shelfShort && picks.length && !picks[0].amazon) note = `This month's Amazon research doesn't have a good ${shelfShort} yet, so these are from the Étude collection — you can place them in your room.`
+  if (a.brands?.length && picks.length && picks[0].amazon && !a.brands.includes(brandOf(picks[0]))) {
+    note = `${and(a.brands.map(brandName))} isn't in this month's Amazon research yet, so these are the closest matches.`
+  }
+  for (const p of [...candidates, ...picks, ...alsoStudio]) p.why = reasonFor(p, a, k)
+  // an Amazon piece is placed in 3D with the closest Étude model of the same kind
+  const tpl = k.id === 'piece' ? null : ranked.find((p) => p.cat3d) || catalogue.find((p) => k.is(p) && p.cat3d)
+  if (tpl) for (const p of [...candidates, ...picks]) if (p.amazon) p.template = tpl
+  const fromAmazon = picks.length && picks[0].amazon
+  const lead = !picks.length || picks[0].over
+    ? heard
+    : fromAmazon
+      ? `${heard ? `${heard} ` : ''}Here is what I would choose from what's trending on Amazon right now.${budget !== Infinity ? ' Amazon shows today’s price — I have leaned towards pieces in your range.' : ''}`
+      : `${heard ? `${heard} ` : ''}Here is what I would choose${budget !== Infinity ? ', every one within your budget' : ''}.`
   return {
     picks,
+    studio: alsoStudio,
     candidates,
     advice,
     note,
@@ -600,19 +710,66 @@ export function recommend(c, k, catalogue) {
   }
 }
 
+function scoreFor(p, a, k, budget, tier) {
+  let s = p.amazon ? 0 : (p.rating || 4.5) - 4.5
+  const offPurpose = a.purpose && a.purpose !== 'gaming' && /gaming/.test(p.n)
+  if (a.purpose && !offPurpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) s += 3
+  if (a.purposeText) for (const w of understandWords(a.purposeText).words) if (w.length > 3 && p.n.includes(w)) s += 1
+  if (a.size) {
+    if (k.id === 'monitor' || k.id === 'tv') {
+      const inch = p.n.match(/(\d{2,3})"/)
+      if (inch) s += inch[1] === a.size ? 4 : -Math.min(6, Math.abs(Number(inch[1]) - Number(a.size)) / 2)
+    }
+    if (k.id === 'bed' && p.n.includes(a.size)) s += 3
+    if (k.id === 'sofa' && p.amazon && a.size !== 'sectional' && /sectional|\bl.?shaped?\b|\bu.?shaped?\b/.test(p.n)) s -= 4
+    if (k.id === 'sofa' && p.amazon && a.size !== '2' && /loveseat|love seat|2.seat|two.seat/.test(p.n)) s -= 3
+    if (k.id === 'sofa' && (a.size === 'sectional' ? /sectional|modular|l-shape|chaise/.test(p.n) : a.size === '2' ? /loveseat|2-seat|two seat/.test(p.n) : !/loveseat|sectional/.test(p.n))) s += 2
+    if (k.id === 'rug' && p.amazon) { const m = p.n.match(/(\d+)\s*(?:'|ft|feet)?\s*[x×]\s*(\d+)/); if (m && `${m[1]}x${m[2]}` !== a.size) s -= 3 }
+    if (k.id === 'rug' && (p.n.includes(a.size) || p.n.includes(a.size.replace('x', '×')) || p.n.includes(a.size.replace('x', ' x ')))) s += 2
+  }
+  if (a.form === 'standing' && /standing|sit.?stand|adjustable/.test(p.n)) s += 3
+  if (a.form === 'compact' && /compact|writing|small|mini/.test(p.n)) s += 2
+  if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) s += 4
+  for (const col of a.colours || []) if (p.n.includes(col) || String(p.color || '') === col) s += 2.5
+  if (a.colours?.length && !a.colours.some((col) => p.n.includes(col)) && COLOURS.some((col) => hasWord(p.n, col))) s -= 1.5
+  for (const m of a.materials || []) if (p.n.includes(m)) s += 2
+  for (const b of a.brands || []) if (brandOf(p) === b) s += 4
+  if (a.brands?.length && !a.brands.includes(brandOf(p))) s -= 2
+  for (const w of a.words || []) if (w.length > 2 && p.n.includes(w)) s += 1.5
+  if (p.badge) s += 0.3
+  if (p.amazon) {
+    s += (p.trend || 0) / 60 // Google popularity this month
+    const asked = ` ${[...(a.words || []), a.purposeText || '', a.form || ''].join(' ')} `
+    for (const w of UNLESS_ASKED[k.id] || []) if (wordIn(p.n, w) && !asked.includes(w)) s -= 4
+    if (/gaming/.test(p.n) && a.purpose && a.purpose !== 'gaming' && !asked.includes('gaming')) s -= 2.5
+    if (a.purpose === 'gaming' && ['monitor', 'computer', 'chair', 'desk'].includes(k.id) && !/gaming|\d{3}\s?hz|rtx|radeon/.test(p.n)) s -= 1
+    // a material the member didn't ask for, when they did name one ("cream boucle" is not leather)
+    if (a.materials?.length && !a.materials.some((m) => p.n.includes(m))) for (const m of ['leather', 'velvet', 'mesh', 'metal', 'glass', 'rattan']) if (wordIn(p.n, m)) { s -= 2.5; break }
+    if (tier === 'value') s += (VALUE.test(p.n) ? 0.8 : 0) - (PREMIUM.test(p.n) ? 1.2 : 0)
+    if (tier === 'premium' || a.premium) s += PREMIUM.test(p.n) ? 1.2 : 0
+    if (a.cheap) s += (VALUE.test(p.n) ? 1 : 0) - (PREMIUM.test(p.n) ? 1.5 : 0)
+    return s
+  }
+  // within budget, a gaming or professional buyer is usually better served by the more capable piece
+  if (budget !== Infinity && (a.premium || ['gaming', 'creative', 'office', 'movies'].includes(a.purpose))) s += Math.min(1.5, ((p.price || 0) / budget) * 1.5)
+  if (a.cheap) s -= Math.min(1.5, (p.price || 0) / 1000)
+  return s
+}
+
 function reasonFor(p, a, k) {
   if (p.over) return 'The closest we have — a little above your budget.'
   const r = []
-  if (a.purpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) r.push(`made for ${forOf(a.purpose, k)}`)
+  if (a.purpose && !(a.purpose !== 'gaming' && /gaming/.test(p.n)) && PURPOSE_SCORE[a.purpose]?.test(p.n)) r.push(`made for ${forOf(a.purpose, k)}`)
   else if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) r.push('exactly what you asked for')
   if (a.size && (k.id === 'monitor' || k.id === 'tv') && p.n.includes(`${a.size}"`)) r.push(`${a.size} inches`)
   const cols = (a.colours || []).filter((col) => p.n.includes(col))
   if (cols.length) r.push(`in ${and(cols)}`)
   for (const m of a.materials || []) if (p.n.includes(m)) r.push(pretty(m))
   for (const b of a.brands || []) if (brandOf(p) === b) r.push(`from ${brandName(b)}`)
+  if (p.amazon && p.trend >= 80) r.push('trending on Google this month')
   if (p.badge === "Editor's Pick") r.push('an editor’s pick')
   else if (p.badge === 'Best Seller') r.push('a best seller')
-  if (!r.length) return `Rated ${p.rating} by owners.`
+  if (!r.length) return p.amazon ? 'A top Google result on Amazon this month.' : `Rated ${p.rating} by owners.`
   return `${cap(r.join(' · '))}.`
 }
 

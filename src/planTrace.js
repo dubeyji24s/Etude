@@ -236,16 +236,30 @@ function solidWalls(ink, W, H) {
   }
   th.sort((a, b) => a - b)
   const tw = Math.max(2, th.length ? th[Math.floor(th.length * 0.8)] : 3)
+  // the outer walls are often drawn thicker than the inner ones: try the gentler opening too and keep whichever finds more house
+  const at = (r, t) => {
+    const walls = morph(morph(ink, W, H, r, false), W, H, r, true)
+    const { lab, comps } = components(walls, W, H)
+    const keep = new Set(comps.filter((c) => c.n > t * t * 10 || Math.max(c.maxX - c.minX, c.maxY - c.minY) > t * 8).map((c) => c.id))
+    for (let i = 0; i < W * H; i++) walls[i] = keep.has(lab[i]) ? 1 : 0
+    return keepBuilding(walls, W, H, t * 8)
+  }
   const r = Math.max(1, Math.floor(tw * 0.34))
-  const walls = morph(morph(ink, W, H, r, false), W, H, r, true)
-  const { lab, comps } = components(walls, W, H)
-  const keep = new Set(comps.filter((c) => c.n > tw * tw * 10 || Math.max(c.maxX - c.minX, c.maxY - c.minY) > tw * 8).map((c) => c.id))
-  for (let i = 0; i < W * H; i++) walls[i] = keep.has(lab[i]) ? 1 : 0
-  return { walls: keepBuilding(walls, W, H, tw * 8), tw }
+  let walls = at(r, tw)
+  if (r > 1) {
+    const tw2 = Math.max(2, Math.round(tw * 0.6))
+    const w2 = at(1, tw2)
+    const n1 = count(walls), n2 = count(w2)
+    const b1 = bboxOf(walls, W, H), b2 = bboxOf(w2, W, H)
+    const area = (b) => (b ? (b[2] - b[0]) * (b[3] - b[1]) : 0)
+    // more of the building, without turning into a page of text and furniture
+    if (n2 > n1 * 1.6 && area(b2) >= area(b1) && n2 < W * H * 0.12) return { walls: w2, tw: tw2 }
+  }
+  return { walls, tw }
 }
 
 /** B. Line walls: long straight strokes; double lines closed into one solid wall. */
-function lineWalls(ink, W, H) {
+function lineWalls(ink, W, H, loose = false) {
   const S = Math.max(W, H)
   const { hr, vr } = runs(ink, W, H)
   // thin strokes only: a filled area (a watermark band, a dark title block) is not a line
@@ -298,7 +312,7 @@ function lineWalls(ink, W, H) {
   for (let i = 0; i < W * H; i++) lines[i] = hLines[i] || vLines[i] || fill[i] ? 1 : 0
   let walls = morph(morph(lines, W, H, 1, true), W, H, 1, false)
   // a drawing of double-line walls: outlines that never pair (a bed, a table, a rug) are furniture, not walls
-  if (count(fill) > count(hLines) + count(vLines)) {
+  if (!loose && count(fill) > count(hLines) + count(vLines)) {
     const { lab, comps } = components(walls, W, H)
     const paired = new Uint8Array(comps.length + 1)
     for (let i = 0; i < W * H; i++) if (fill[i] && lab[i]) paired[lab[i]] = 1
@@ -328,8 +342,40 @@ export function traceMask(lum, W, H) {
   // solid walls win when they outline the same building the lines do (they are the cleaner trace)
   const solidWallsAreThick = A.tw >= Math.max(4, Math.max(W, H) * 0.005)
   const aGood = solidWallsAreThick && nA >= area * 0.004 && bA && (!bB || ((bA[2] - bA[0]) >= (bB[2] - bB[0]) * 0.7 && (bA[3] - bA[1]) >= (bB[3] - bB[1]) * 0.7))
-  const pick = aGood ? { ...A, mode: 'solid' } : nB >= area * 0.003 && span(bB) > 0.12 ? { ...B, mode: 'lines' } : nA >= area * 0.004 ? { ...A, mode: 'solid' } : null
+  let pick = aGood ? { ...A, mode: 'solid' } : nB >= area * 0.003 && span(bB) > 0.12 ? { ...B, mode: 'lines' } : nA >= area * 0.004 ? { ...A, mode: 'solid' } : null
+  // busy drawings (planting, paving, furniture drawn in the same thin line as the walls): when the strict readings only found a
+  // corner of the house, every long straight line counts
+  const pb = pick ? bboxOf(pick.walls, W, H) : null
+  if (!pick || span(pb) < 0.35 || count(pick.walls) < area * 0.012) {
+    const C = lineWalls(ink, W, H, true)
+    const bC = bboxOf(C.walls, W, H)
+    const nC = count(C.walls)
+    if (nC >= area * 0.003 && span(bC) > Math.max(0.12, span(pb) * 1.4)) pick = { ...C, mode: 'lines' }
+  }
   return pick
+}
+
+/** Last resort: a rectangle around where the drawing is (its ink, ignoring stray marks at the edges). */
+function outlineWalls(lum, W, H) {
+  const ink = inkOf(lum, W, H)
+  const xs = new Uint32Array(W), ys = new Uint32Array(H)
+  let n = 0
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (ink[y * W + x]) (xs[x]++, ys[y]++, n++)
+  if (n < W * H * 0.002) return null
+  const edge = (arr) => {
+    const tot = arr.reduce((a, b) => a + b, 0)
+    let a = 0, lo = 0, hi = arr.length - 1
+    for (let i = 0; i < arr.length; i++) if ((a += arr[i]) > tot * 0.02) { lo = i; break }
+    a = 0
+    for (let i = arr.length - 1; i >= 0; i--) if ((a += arr[i]) > tot * 0.02) { hi = i; break }
+    return [lo, hi]
+  }
+  const [x0, x1] = edge(xs), [y0, y1] = edge(ys)
+  if (x1 - x0 < W * 0.15 || y1 - y0 < H * 0.15) return null
+  const tw = Math.max(3, Math.round(Math.max(W, H) * 0.008))
+  const walls = new Uint8Array(W * H)
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x - x0 < tw || x1 - x < tw || y - y0 < tw || y1 - y < tw) walls[y * W + x] = 1
+  return { walls, tw, mode: 'outline' }
 }
 
 /** The image -> wall mask on a grid ~640 px across, as the 3D builder expects. */
@@ -354,7 +400,9 @@ export function detectWalls(img) {
   const d = ctx.getImageData(0, 0, WW, HH).data
   const lum = new Uint8Array(WW * HH)
   for (let i = 0; i < WW * HH; i++) lum[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2])
-  const got = traceMask(lum, WW, HH)
+  let got = traceMask(lum, WW, HH)
+  // never a dead end: when no walls can be read, the drawing's own outline becomes the outer walls
+  if (!got || !bboxOf(got.walls, WW, HH)) got = outlineWalls(lum, WW, HH)
   if (!got) throw new Error('We could not find a floor plan in this picture. Try a straight-on photo or screenshot of the whole plan, or load the sample duplex.')
   // back to the builder's grid: a cell is wall if any of its pixels is
   const walls = new Uint8Array(W * H)
