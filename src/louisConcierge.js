@@ -540,7 +540,7 @@ const headOf = (n) => ` ${n.split(/\s(?:for|compatible|compatibility|fits|fit|wo
 // listings that name the kind but are something else, unless the member asked for exactly that
 const NOT_PIECE = {
   tv: /projector|streaming|\bstick\b|antenna|soundbar|frame tv kit/,
-  monitor: /\btv\b|television|projector/,
+  monitor: /\btv\b|television|projector|blood|pressure|baby|heart rate|glucose/,
   rug: /table runner|placemat|decoration|tablecloth|mouse pad|yoga|bath mat/,
   console: /\bgames?\b|amiibo|gift card|membership|subscription|\bcontroller|headset/,
 }
@@ -791,3 +791,119 @@ export const prepCatalogue = (products) =>
       if (b && b !== String(p.brand || '').toLowerCase()) q.brand = brandName(b)
       return q
     })
+
+// ------------------------------------------------------------------ exact Amazon pages for every studio piece (owner, Dec 11)
+// "It has to take you to the exact product, not a search on Amazon": each Étude piece opens the closest REAL listing from the
+// monthly Google research (amazon.com/dp/ASIN) — same kind of piece, the most words of its name and finish in common.
+const sing = (w) => w.replace(/(ies)$/, 'y').replace(/(ches|shes|xes|ses)$/, (m) => m.slice(0, -2)).replace(/([^s])s$/, '$1')
+const wordsOf = (t) => (t.match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !COMMON.has(w) && !/^\d+$/.test(w)).map(sing)
+let shelfIndex = null
+// words that name a type too loosely to decide it alone
+const CAT_SUB = {
+  chair: [{ id: 'office-chairs', when: /office|desk|task|ergonomic|executive/ }, { id: 'dining-chairs', when: /dining|wishbone|windsor|bistro/ }, { id: 'gaming-chairs', when: /gaming/ }, { id: 'accent-chairs', when: /^(?!.*(office|desk|task|dining|gaming))/ }],
+  recliner: [{ id: 'accent-chairs' }],
+  sofa: [{ id: 'sofas-and-couches' }],
+  bed: [{ id: 'bed-frames' }],
+  rug: [{ id: 'rugs' }],
+  mirror: [{ id: 'mirrors' }],
+  plant: [{ id: 'artificial-plants', when: /faux|artificial/ }, { id: 'indoor-plants', when: /^(?!.*(faux|artificial))/ }],
+  vase: [{ id: 'vases' }],
+  ottoman: [{ id: 'ottomans' }, { id: 'storage-ottomans' }],
+  bench: [{ id: 'benches' }],
+  table: [{ id: 'coffee-tables', when: /coffee/ }, { id: 'dining-tables', when: /dining/ }, { id: 'side-tables', when: /side|end|bedside|accent/ }, { id: 'console-tables', when: /console/ }],
+  sidetable: [{ id: 'side-tables' }],
+  desk: [{ id: 'desks' }, { id: 'computer-desks' }],
+  shelf: [{ id: 'cabinets', when: /cabinet/ }],
+  cabinet: [{ id: 'dressers', when: /dresser|drawer/ }, { id: 'tv-stands', when: /media|tv|console/ }, { id: 'cabinets', when: /cabinet|sideboard|credenza/ }],
+  lamp: [{ id: 'floor-lamps', when: /floor|arc|tripod|standing/ }, { id: 'table-lamps', when: /table|bedside|desk/ }],
+  tv: [{ id: 'tvs' }],
+  art: [{ id: 'wall-art' }],
+}
+const LOOSE = new Set(['set', 'pair', 'kit', 'collection', 'piece', 'large', 'small', 'tall', 'outdoor', 'indoor', 'modern', 'kids', 'gaming', 'smart', 'portable', 'electric', 'decor', 'decoration', 'storage', 'top'])
+function indexShelf(shelf) {
+  const subs = new Map()
+  shelf.forEach((x, i) => {
+    if (!subs.has(x.sub)) subs.set(x.sub, { id: x.sub, words: wordsOf(x.sub.replace(/^req-/, '').replace(/-/g, ' ')), items: [] })
+    subs.get(x.sub).items.push(i)
+  })
+  return { shelf, subs: [...subs.values()].filter((t) => t.words.length), head: shelf.map((x) => new Set(wordsOf(x.head))), all: shelf.map((x) => new Set(wordsOf(x.n))) }
+}
+/** The closest real Amazon listing for a studio piece, or null when the research has nothing of that kind. */
+export function exactMatch(product, shelf) {
+  if (!shelf?.length) return null
+  const n = ` ${String(product.q || product.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')} `
+  const main = String(product.name || product.q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s[—–-]\s|,|\(|·/)[0]
+  const mainWords = wordsOf(main)
+  const mainSet = new Set(mainWords)
+  const noun = mainWords.filter((w) => !LOOSE.has(w)).pop()
+  const all = new Set(wordsOf(n))
+  if (!noun) return null
+  if (!shelfIndex || shelfIndex.shelf !== shelf) shelfIndex = indexShelf(shelf)
+  // 1. which researched TYPE this piece is: every word of the type's name in the piece's own name, its last word the piece's noun
+  let types = []
+  let bestT = 0
+  for (const t of shelfIndex.subs) {
+    const core = t.words.filter((w) => !LOOSE.has(w))
+    if (!core.length || !core.every((w) => mainSet.has(w))) continue
+    if (t.words.some((w) => SPECIAL.includes(w) && !all.has(w))) continue // "gaming chairs" are not the twin of a wingback chair
+    if (!core.includes(noun)) continue
+    const s = core.length + (t.words.length - core.length) * 0.5 * t.words.filter((w) => mainSet.has(w)).length
+    if (s > bestT) (bestT = s), (types = [t])
+    else if (s === bestT) types.push(t)
+  }
+  const k = KINDS.find((kk) => kk.is({ ...product, n }))
+  // the studio's furniture names its style, not its type ("Wingback Chair"): its 3D kind says which researched type it is
+  if (!types.length && product.cat3d) {
+    const ids = (CAT_SUB[product.cat3d] || []).filter((x) => !x.when || x.when.test(n)).map((x) => x.id)
+    types = shelfIndex.subs.filter((t) => ids.includes(t.id))
+  }
+  if (!types.length) return nearestOfKind(product, shelf, n, mainWords, all, noun, k)
+  let best = null
+  let bestS = -Infinity
+  for (const t of types)
+    for (const i of t.items) {
+      const x = shelf[i]
+      if (k && !shelfIs(x, k)) continue
+      const head = shelfIndex.head[i]
+      if (!head.has(noun) && !t.words.some((w) => head.has(w))) continue
+      let s = head.has(noun) ? 2 : 0
+      for (const w of mainWords) if (head.has(w)) s += 1.5
+      for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
+      s -= offPiece(x, n, k)
+      s += (x.trend || 0) / 100
+      if (s > bestS) (bestS = s), (best = x)
+    }
+  return best && bestS > 2.5 ? best : nearestOfKind(product, shelf, n, mainWords, all, noun, k)
+}
+// a listing made for someone or somewhere else than the piece ("gaming", "kids", "outdoor", "dog"…) is not its twin
+const SPECIAL = ['gaming', 'gamer', 'kids', 'kid', 'toddler', 'baby', 'nursery', 'outdoor', 'patio', 'camping', 'portable', 'travel', 'loft', 'bunk', 'murphy', 'dog', 'cat', 'pet', 'car', 'personalized', 'custom', 'inflatable', 'doll', 'toy', 'mini', 'christmas', 'halloween', 'neon', 'soccer', 'football', 'ski']
+function offPiece(x, n, k) {
+  let pen = 0
+  for (const w of SPECIAL) if (wordIn(x.head, w) && !n.includes(w)) pen += 4
+  for (const w of UNLESS_ASKED[k?.id] || []) if (wordIn(x.n, w) && !n.includes(w)) pen += 4
+  return pen
+}
+/** No researched type named like the piece: the closest listing of the same kind whose own name carries the piece's noun. */
+function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
+  let best = null
+  let bestS = 2.5
+  for (let i = 0; i < shelf.length; i++) {
+    const x = shelf[i]
+    const head = shelfIndex.head[i]
+    if (!head.has(noun)) continue
+    if (k && !shelfIs(x, k)) continue
+    // and the research filed it as that kind of thing ("tapers" are not jeans, a yoga "mat" is not a play mat)
+    const sw = wordsOf(x.sub.replace(/^req-/, '').replace(/-/g, ' '))
+    if (sw[sw.length - 1] !== noun) continue
+    // the noun must be what the listing IS: among the last words of its main name, not a word in passing ("pendant necklace")
+    const hw = wordsOf(x.head)
+    if (hw.slice(-3).indexOf(noun) < 0 && !k) continue
+    let s = 2
+    for (const w of mainWords) if (head.has(w)) s += 1.5
+    for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
+    s -= offPiece(x, n, k)
+    s += (x.trend || 0) / 100
+    if (s > bestS) (bestS = s), (best = x)
+  }
+  return best
+}

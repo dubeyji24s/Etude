@@ -6,7 +6,8 @@
  * available (in Claude, or the site's capped Louis AI) Claude writes the final reply over the same in-budget candidates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { learnCatalogue, more, newChat, prepCatalogue, prepShelf, step } from './louisConcierge.js'
+import { learnCatalogue, more, newChat, prepCatalogue, step } from './louisConcierge.js'
+import { loadShelf, shelfNow } from './amazonShelf.js'
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -33,25 +34,22 @@ function Monogram({ size = 36 }) {
 }
 
 export default function LouisConcierge({ open, onClose, products, ai, siteAsk, onPlace, canPlace, seed }) {
-  // every live amazon.com product from the monthly Google research (site: members' endpoint; preview: a build-time copy)
-  const [shelfData, setShelfData] = useState(null)
+  // every live amazon.com product from the monthly Google research (loaded once for the whole app)
+  const [shelf, setShelf] = useState(shelfNow)
   useEffect(() => {
-    if (!open || shelfData) return
+    if (!open || shelf) return
     let gone = false
-    const load = import.meta.env.VITE_ARTIFACT
-      ? import('./data/louis-shelf.json').then((m) => m.default || m)
-      : fetch('/api/louis/shelf', { credentials: 'same-origin', headers: { 'X-Requested-With': 'Etude' } }).then((r) => (r.ok ? r.json() : null))
-    load.then((d) => !gone && d?.items?.length && setShelfData(d)).catch(() => {})
+    loadShelf().then((d) => !gone && d && setShelf(d))
     return () => {
       gone = true
     }
-  }, [open, shelfData])
+  }, [open, shelf])
   const catalogue = useMemo(() => {
     learnCatalogue(products)
     const c = prepCatalogue(products)
-    c.shelf = prepShelf(shelfData)
+    c.shelf = shelf || []
     return c
-  }, [products, shelfData])
+  }, [products, shelf])
   const [chat, setChat] = useState(newChat)
   const [turns, setTurns] = useState([])
   const [text, setText] = useState('')

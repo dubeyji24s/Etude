@@ -30,6 +30,7 @@ import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
 import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
+import { exactFor, loadShelf, onShelf } from './amazonShelf.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
@@ -47,7 +48,8 @@ import { RoundedBoxGeometry } from 'three-stdlib'
 
 /** Your Amazon Associates tag — applied to every generated link. */
 export const AMAZON_AFFILIATE_TAG = 'youraffiliate-20'
-const amazonSearch = (q) => `https://www.amazon.com/s?k=${encodeURIComponent(q)}&tag=${AMAZON_AFFILIATE_TAG}`
+// Never an Amazon search page (owner): the closest REAL listing from the monthly research, or null (the button is then hidden)
+const amazonSearch = (q, cat3d) => exactFor({ q, name: q, cat3d })?.amazonAffiliateUrl || null
 
 /**
  * Paste exact affiliate links here, keyed by product id. Ids follow
@@ -72,6 +74,25 @@ export const EXACT_ASINS = {
   // 'Double-Stem White Phalaenopsis Orchid in Celadon Pot': 'B0XXXXXXXX',
 }
 const amazonProduct = (asin) => `https://www.amazon.com/dp/${encodeURIComponent(asin)}?tag=${AMAZON_AFFILIATE_TAG}`
+
+/** An Amazon button that only exists when there is an exact product page to open. */
+const EXACT_URL = /^https:\/\/(www\.)?amazon\.com\/(dp|gp\/product)\//
+/** Any link we hold → an exact product page (an old saved search link is resolved to its closest real listing), or null. */
+export function exactUrl(href) {
+  if (!href) return null
+  if (EXACT_URL.test(href)) return href
+  const k = /amazon\.com\/s\?k=([^&]+)/.exec(href)
+  return k ? amazonSearch(decodeURIComponent(k[1].replace(/\+/g, ' '))) : null
+}
+function AmazonLink({ href: raw, children, ...rest }) {
+  const href = exactUrl(raw)
+  if (!href) return null
+  return (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  )
+}
 
 export const UI_FLAGS = {
   showSponsoredBadgesIn3D: true,
@@ -314,7 +335,7 @@ function paletteProduct(p) {
     q,
     swatch: hex,
     styleTag: p.tier === 'signature' ? 'Your Palette' : p.styleTag,
-    amazonAffiliateUrl: amazonSearch(q),
+    amazonAffiliateUrl: amazonSearch(q, p.cat3d) || p.amazonAffiliateUrl,
     googleUrl: googleShopping(q),
     keywords: `${p.keywords} ${name.toLowerCase()} palette`,
   }
@@ -329,7 +350,7 @@ function paletteFind(p) {
   const hex = stops[Math.floor(hashNum(p.id) * stops.length) % stops.length]
   const cn = paletteColorName(hex)
   const q = `${cn.toLowerCase()} ${p.q}`
-  const out = { ...p, id: `${p.id}@palette`, baseId: p.id, name: `${p.name} — in ${cn}`, color: hex, swatch: hex, q, amazonAffiliateUrl: amazonSearch(q), googleUrl: googleShopping(q), keywords: `${p.keywords} ${cn.toLowerCase()} palette` }
+  const out = { ...p, id: `${p.id}@palette`, baseId: p.id, name: `${p.name} — in ${cn}`, color: hex, swatch: hex, q, amazonAffiliateUrl: amazonSearch(q, p.cat3d) || p.amazonAffiliateUrl, googleUrl: googleShopping(q), keywords: `${p.keywords} ${cn.toLowerCase()} palette` }
   paletteCache.set(ck, out)
   return out
 }
@@ -998,7 +1019,7 @@ function finishProduct(p) {
     cat3d: p.cat3d || meta[2] || null,
     keywords: `${p.name} ${p.brand} ${p.category || ''} ${p.group || ''} ${meta[1] || ''} ${p.keywordsExtra || ''} ${p.badge || ''} ${p.room || ''}`.toLowerCase(),
     dims: p.dims || DIMS[`${p.room}.${p.slot}.${p.variant}`] || DIMS[`${p.room}.${p.slot}`] || '',
-    amazonAffiliateUrl: AFFILIATE_LINKS[p.id] || (EXACT_ASINS[p.id] || EXACT_ASINS[p.name] ? amazonProduct(EXACT_ASINS[p.id] || EXACT_ASINS[p.name]) : amazonSearch(q)),
+    amazonAffiliateUrl: AFFILIATE_LINKS[p.id] || (EXACT_ASINS[p.id] || EXACT_ASINS[p.name] ? amazonProduct(EXACT_ASINS[p.id] || EXACT_ASINS[p.name]) : null),
     exact: !!(AFFILIATE_LINKS[p.id] || EXACT_ASINS[p.id] || EXACT_ASINS[p.name]),
     googleUrl: googleShopping(q),
   }
@@ -1368,7 +1389,9 @@ export const FEATURED_PARTNER = {
   headline: 'The Linen Edit',
   body: 'Stonewashed Belgian flax, woven in Flanders and softened for a lived-in drape.',
   cta: 'Discover the collection',
-  url: amazonSearch('stonewashed linen bedding set'),
+  get url() {
+    return amazonSearch('stonewashed linen bedding set')
+  },
 }
 
 /* =============================================================================
@@ -8412,7 +8435,7 @@ function FeaturedPartnerAd() {
         <span className="font-serif text-[13px] italic text-white/60">{p.eyebrow}</span>
         <span className="uppercase tracking-[0.18em]">Sponsored</span>
       </div>
-      <a href={p.url} target="_blank" rel="noopener noreferrer sponsored" className="group block overflow-hidden rounded-2xl border border-white/10 transition hover:border-white/25">
+      <AmazonLink href={p.url} target="_blank" rel="noopener noreferrer sponsored" className="group block overflow-hidden rounded-2xl border border-white/10 transition hover:border-white/25">
         <div className="relative h-28 overflow-hidden" style={{ background: 'linear-gradient(160deg,#e9e1d3,#cbbca6)' }}>
           {[0, 1, 2, 3].map((i) => (
             <div
@@ -8430,7 +8453,7 @@ function FeaturedPartnerAd() {
             {p.cta} <Icon.arrow className="h-3 w-3" />
           </div>
         </div>
-      </a>
+      </AmazonLink>
     </div>
   )
 }
@@ -8444,9 +8467,9 @@ function BuyLinks({ p, compact = false }) {
           Your link <Icon.arrow className="h-3 w-3" />
         </a>
       )}
-      <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className={cls}>
+      <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className={cls}>
         Buy on Amazon <Icon.arrow className="h-3 w-3" />
-      </a>
+      </AmazonLink>
       <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" className={`${cls} justify-center border-transparent bg-transparent text-white/60`}>
         Google Shopping <Icon.arrow className="h-3 w-3" />
       </a>
@@ -8610,9 +8633,9 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
                       </>
                     )}
                   </button>
-                  <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/12 px-3 py-1 text-center text-[10.5px] text-white/75 transition hover:bg-white hover:text-black">
+                  <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/12 px-3 py-1 text-center text-[10.5px] text-white/75 transition hover:bg-white hover:text-black">
                     Amazon
-                  </a>
+                  </AmazonLink>
                   <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" className="rounded-full px-3 py-0.5 text-center text-[10.5px] text-white/50 transition hover:text-white">
                     Google
                   </a>
@@ -8910,7 +8933,8 @@ function BundleModal({ open, onClose, items, total, notify }) {
   const openAll = () => {
     let blocked = 0
     items.forEach((p) => {
-      if (!window.open(p.amazonAffiliateUrl, '_blank', 'noopener')) blocked++
+      const u = exactUrl(p.amazonAffiliateUrl)
+      if (u && !window.open(u, '_blank', 'noopener')) blocked++
     })
     setOpened(Object.fromEntries(items.map((p) => [p.id, true])))
     if (blocked) notify('Pop-ups were blocked. Use the links in the list instead.')
@@ -8943,9 +8967,9 @@ function BundleModal({ open, onClose, items, total, notify }) {
                 {opened[p.id] ? <Icon.check className="h-3.5 w-3.5" /> : i + 1}
               </span>
               <span className={`min-w-0 flex-1 truncate text-[13px] ${opened[p.id] ? 'text-white/45 line-through decoration-white/20' : 'text-white/90'}`}>{p.name}</span>
-              <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] text-white/80 hover:bg-white hover:text-black">
+              <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] text-white/80 hover:bg-white hover:text-black">
                 Amazon
-              </a>
+              </AmazonLink>
               <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="text-[10.5px] text-white/50 hover:text-white">
                 Google
               </a>
@@ -10000,9 +10024,9 @@ Do not guess a brand or model you cannot see. If the image does not show a home 
                   <a href={googleShopping(query)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
                     Find similar on Google
                   </a>
-                  <a href={amazonSearch(query)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
+                  <AmazonLink href={amazonSearch(query)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
                     Find on Amazon
-                  </a>
+                  </AmazonLink>
                 </div>
               </div>
             )}
@@ -10320,9 +10344,9 @@ How you work:
                           <a href={googleShopping(r.search)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
                             Google Shopping
                           </a>
-                          <a href={amazonSearch(r.search)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
+                          <AmazonLink href={amazonSearch(r.search)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
                             Amazon live price
-                          </a>
+                          </AmazonLink>
                         </div>
                       </div>
                     ))}
@@ -11652,9 +11676,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 <button onClick={() => setHouse((h) => ({ ...h, items: h.items.map((it) => (it.id === sel.id ? { ...it, rot: (it.rot || 0) + Math.PI / 4 } : it)) }))} className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
                   Rotate 45°
                 </button>
-                <a href={sel.url || amazonSearch(sel.q)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
+                <AmazonLink href={sel.url || amazonSearch(sel.q)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
                   Amazon live price
-                </a>
+                </AmazonLink>
                 <button
                   onClick={() => {
                     setHouse((h) => ({ ...h, items: h.items.filter((it) => it.id !== sel.id) }))
@@ -11842,10 +11866,10 @@ function ExactFinder({ item, accent }) {
     <div className="mt-4">
       <div className="text-[10.5px] uppercase tracking-[0.18em] text-white/40">Exact matches · lowest price first</div>
       {amazon && (
-        <a href={amazon} target="_blank" rel="noopener noreferrer sponsored" className="mt-2 flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold text-black" style={{ background: accent }}>
+        <AmazonLink href={amazon} target="_blank" rel="noopener noreferrer sponsored" className="mt-2 flex items-center justify-between rounded-2xl px-3.5 py-2.5 text-[12.5px] font-semibold text-black" style={{ background: accent }}>
           <span className="min-w-0 truncate">{state.amazon.title || 'Exact product on Amazon'}</span>
           <span className="shrink-0 pl-2 text-[11px] opacity-70">Amazon</span>
-        </a>
+        </AmazonLink>
       )}
       <div className="mt-2 space-y-1.5">
         {(state.matches || []).slice(0, 6).map((m, i) =>
@@ -11919,9 +11943,9 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
               ))}
             </ul>
             <div className="mt-5 flex gap-2">
-              <a href={item.amazonAffiliateUrl || amazonSearch(item.q || item.name)} target="_blank" rel="noopener noreferrer sponsored" className="flex-1 rounded-full bg-[#f4efe7] py-2.5 text-center text-[12.5px] font-semibold text-black hover:bg-white">
+              <AmazonLink href={item.amazonAffiliateUrl || amazonSearch(item.q || item.name)} target="_blank" rel="noopener noreferrer sponsored" className="flex-1 rounded-full bg-[#f4efe7] py-2.5 text-center text-[12.5px] font-semibold text-black hover:bg-white">
                 Buy · live price
-              </a>
+              </AmazonLink>
               <a href={item.googleUrl || googleShopping(item.q || item.name)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 px-4 py-2.5 text-[12.5px] text-white/80 hover:border-white/40 hover:text-white">
                 Compare
               </a>
@@ -12481,7 +12505,7 @@ function DesignBoard({ open, onClose, items, cfg, style, budget, total, snapshot
     }
     return out
   }, [items, cfg.wallColor, style])
-  const list = () => items.map((p, i) => `${i + 1}. ${p.name} (${p.brand || ''})  ${p.amazonAffiliateUrl || amazonSearch(p.q || p.name)}`).join('\n')
+  const list = () => items.map((p, i) => `${i + 1}. ${p.name} (${p.brand || ''})  ${p.amazonAffiliateUrl || amazonSearch(p.q || p.name, p.cat3d) || 'not on Amazon this month'}`).join('\n')
   const downloadPng = () => {
     const W = 1600
     const H = 1000
@@ -12573,9 +12597,9 @@ function DesignBoard({ open, onClose, items, cfg, style, budget, total, snapshot
                 <li key={p.id} className="flex items-center gap-2.5 py-2">
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: swatchOf(p, style) }} />
                   <span className="min-w-0 flex-1 truncate text-white/85">{p.name}</span>
-                  <a href={p.amazonAffiliateUrl || amazonSearch(p.q || p.name)} target="_blank" rel="noopener noreferrer sponsored" className="text-[11px] text-white/55 underline-offset-2 hover:text-white hover:underline">
+                  <AmazonLink href={p.amazonAffiliateUrl || amazonSearch(p.q || p.name, p.cat3d)} target="_blank" rel="noopener noreferrer sponsored" className="text-[11px] text-white/55 underline-offset-2 hover:text-white hover:underline">
                     Buy
-                  </a>
+                  </AmazonLink>
                 </li>
               ))}
             </ol>
@@ -13148,6 +13172,32 @@ export default function App() {
   const [homeOpen, setHomeOpen] = useState(false)
   const [homeMatch, setHomeMatch] = useState(null) // null | 'capture' | 'wish'
   const [member, setMember] = useState(undefined) // undefined = still checking
+  const [, setShelfTick] = useState(0)
+  useEffect(() => {
+    if (!member) return
+    let stop = false
+    loadShelf().then((shelf) => {
+      if (!shelf || stop) return
+      const list = GLOBAL_PRODUCT_CATALOG.filter((p) => !p.exact)
+      let i = 0
+      const step = () => {
+        if (stop) return
+        const end = Math.min(list.length, i + 60)
+        for (; i < end; i++) {
+          const p = list[i]
+          const m = exactFor(p)
+          p.amazonAffiliateUrl = m ? m.amazonAffiliateUrl : null
+          p.amazonTitle = m ? m.name : null
+        }
+        if (i < list.length) setTimeout(step, 16)
+        else setShelfTick((t) => t + 1)
+      }
+      step()
+    })
+    return () => {
+      stop = true
+    }
+  }, [member])
   const [entered, setEntered] = useState(null) // null = not decided yet
   const [slide, setSlide] = useState(0)
   useEffect(() => watchMember(setMember), [])
@@ -13408,7 +13458,7 @@ export default function App() {
 
   const placeUpload = useCallback(
     (u) => {
-      const up = { ...u, id: `up-${uid()}`, amazonAffiliateUrl: amazonSearch(u.q) }
+      const up = { ...u, id: `up-${uid()}`, amazonAffiliateUrl: amazonSearch(u.q, u.cat3d) }
       setUploads((l) => [up, ...l].slice(0, 12))
       if (homeOpenRef.current) {
         setModal(null)
@@ -13423,7 +13473,7 @@ export default function App() {
             brand: u.ownUrl ? 'Your Product' : 'AI Photo-to-3D',
             estimated: u.estimated ?? true,
             category: 'Your Photo Uploads',
-            amazonAffiliateUrl: amazonSearch(u.q),
+            amazonAffiliateUrl: amazonSearch(u.q, u.cat3d),
             googleUrl: googleShopping(u.q),
           },
           u.name
