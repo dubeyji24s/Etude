@@ -38,7 +38,7 @@ import { PRODUCT_FINDER_URL } from './firebase.config.js'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer, OrbitControls, PerformanceMonitor, RoundedBox } from '@react-three/drei'
-import { Bloom, EffectComposer, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { RoundedBoxGeometry } from 'three-stdlib'
 
@@ -7375,7 +7375,7 @@ function LedStrips({ led }) {
   )
 }
 
-function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra }) {
+function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false }) {
   const style = STYLE_BY_ID[cfg.style]
   const mats = useStyleMaterials(style)
   const fixed = useFixedMaterials()
@@ -7420,6 +7420,8 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
     [mats, fixed, live, style, cfg.room, rc, setHovered, onPick, registry, interactive, moveExtra]
   )
   const isOffice = cfg.room === 'office'
+  // soft floor shadows are baked for a moment after the room changes, not re-rendered on every one of 60 frames a second
+  const shadowKey = useMemo(() => `${cfg.room}|${cfg.style}|${JSON.stringify(rc)}`, [cfg.room, cfg.style, rc])
   return (
     <SceneCtx.Provider value={ctx}>
       <LightRig style={style} cove={rc.cove} shelf={isOffice && rc.bookshelf} />
@@ -7457,11 +7459,11 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
       <Extras items={rc.extras || []} room={cfg.room} />
       {cfg.led && cfg.room !== 'patio' && cfg.room !== 'balcony' && <LedStrips led={cfg.led} />}
 
-      <ContactShadows position={[0.6, 0.016, -1.2]} scale={[8, 6]} resolution={1024} blur={2.6} far={1.6} opacity={0.5} color="#000000" />
-      {isOffice && <ContactShadows position={[DESK.x, DESK.top + 0.0045, DESK.z]} scale={[DESK.w, DESK.d]} resolution={512} blur={1.6} far={0.35} opacity={0.55} color="#000000" />}
+      <ContactShadows key={`f${shadowKey}`} frames={90} position={[0.6, 0.016, -1.2]} scale={[8, 6]} resolution={1024} blur={2.6} far={1.6} opacity={0.5} color="#000000" />
+      {isOffice && <ContactShadows key={`d${shadowKey}`} frames={90} position={[DESK.x, DESK.top + 0.0045, DESK.z]} scale={[DESK.w, DESK.d]} resolution={512} blur={1.6} far={0.35} opacity={0.55} color="#000000" />}
 
-      <EffectComposer multisampling={4}>
-        <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.25} intensity={0.7} radius={0.72} />
+      <EffectComposer multisampling={lite ? 0 : 4}>
+        <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.25} intensity={0.7} radius={lite ? 0.6 : 0.72} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.28} darkness={0.5} />
       </EffectComposer>
@@ -10476,6 +10478,35 @@ const guessType = (name) => {
   return 'other'
 }
 
+/**
+ * The home's width when nobody typed it and nothing was read from the drawing.
+ * Rooms are found at the drawing's own scale (door gaps closed at about 1 m of a typical home's width),
+ * then sized so the middle-sized space (shrunk by the door closing) is about 6 m². Wall thickness alone misleads on plans
+ * drawn with heavy outer walls (a 15 m house read as 8 m and every room sealed shut).
+ */
+function guessWidthM(det) {
+  const { W, H, walls, bbox, tw } = det
+  const bw = bbox[2] - bbox[0] + 1
+  const bh = bbox[3] - bbox[1] + 1
+  const byWalls = Math.min(30, Math.max(7, bw * (0.18 / tw)))
+  try {
+    const closed = morph(walls, W, H, Math.max(2, Math.round(bw * 0.035)), true)
+    const open = new Uint8Array(W * H)
+    for (let i = 0; i < W * H; i++) open[i] = closed[i] ? 0 : 1
+    const { comps } = components(open, W, H)
+    const rooms = comps.filter((c) => c.minX > 0 && c.minY > 0 && c.maxX < W - 1 && c.maxY < H - 1 && c.n >= bw * bh * 0.008).map((c) => c.n)
+    if (rooms.length < 4) return byWalls
+    rooms.sort((a, b) => a - b)
+    const med = rooms[rooms.length >> 1]
+    const byRooms = bw * Math.sqrt(6 / med)
+    // hairline drawings hit the 30 m ceiling of the wall-thickness guess; the rooms are the better witness there
+    if (byWalls >= 30) return Math.min(40, Math.max(6, byRooms * 1.3))
+    return Math.min(40, Math.max(6, Math.max(byWalls, byRooms)))
+  } catch {
+    return byWalls
+  }
+}
+
 /** Step 3 — rooms, walkable area, and everything the 3D view needs, at a given scale. */
 function buildFloor(det, read, widthM, name) {
   const { W, H, walls, bbox } = det
@@ -10498,9 +10529,23 @@ function buildFloor(det, read, widthM, name) {
   const closedWalls = morph(walls, W, H, g, true)
   const open = new Uint8Array(W * H)
   for (let i = 0; i < W * H; i++) open[i] = closedWalls[i] || outsideM[i] ? 0 : 1
-  const { lab: clab, comps } = components(open, W, H)
+  let { lab: clab, comps } = components(open, W, H)
   const minArea = 1.0 / (mpp * mpp)
-  const roomComps = comps.filter((c) => c.n > minArea * 0.35)
+  // a space whose middle lies outside the walls' outline is a yard, margin or title strip, not a room
+  const inBox = (c) => {
+    const x = c.sx / c.n
+    const y = c.sy / c.n
+    return x >= bbox[0] && x <= bbox[2] && y >= bbox[1] && y <= bbox[3]
+  }
+  let roomComps = comps.filter((c) => c.n > minArea * 0.35 && inBox(c))
+  if (!roomComps.length) {
+    // a cropped or unusual drawing: the open space inside the walls' outline becomes one room, so every plan still opens
+    const inside = new Uint8Array(W * H)
+    for (let y = bbox[1]; y <= bbox[3]; y++) for (let x = bbox[0]; x <= bbox[2]; x++) inside[y * W + x] = closedWalls[y * W + x] ? 0 : 1
+    ;({ lab: clab, comps } = components(inside, W, H))
+    const big = comps.reduce((m, c) => (!m || c.n > m.n ? c : m), null)
+    roomComps = big && big.n > 50 ? [big] : []
+  }
   const roomOf = new Map()
   const rooms = roomComps.map((c, i) => {
     roomOf.set(c.id, i + 1)
@@ -10768,17 +10813,25 @@ function maskTexture(f, pick) {
 function HouseFloor({ f, level, wallColor, floorTone, showCeiling, onFloorClick, onFloorMove }) {
   const y0 = level * STOREY
   const wallsRef = useRef()
-  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.92 }), [wallColor])
+  const skirtRef = useRef()
+  // matt plaster walls with painted skirting boards, like a finished home rather than a model
+  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88, envMapIntensity: 0.6 }), [wallColor])
+  const skirtMat = useMemo(() => new THREE.MeshStandardMaterial({ color: new THREE.Color(wallColor).lerp(new THREE.Color('#ffffff'), 0.55), roughness: 0.45, envMapIntensity: 0.8 }), [wallColor])
   const geo = useMemo(() => new THREE.BoxGeometry(1, 1, 1), [])
   useLayoutEffect(() => {
     const m = new THREE.Matrix4()
+    const q = new THREE.Quaternion()
     f.boxes.forEach(([x, y, w, h], i) => {
       const [wx, wz] = toWorld(f, x + w / 2, y + h / 2)
-      m.compose(new THREE.Vector3(wx, y0 + CEIL / 2, wz), new THREE.Quaternion(), new THREE.Vector3(w * f.mpp, CEIL, h * f.mpp))
+      m.compose(new THREE.Vector3(wx, y0 + CEIL / 2, wz), q, new THREE.Vector3(w * f.mpp, CEIL, h * f.mpp))
       wallsRef.current.setMatrixAt(i, m)
+      m.compose(new THREE.Vector3(wx, y0 + 0.055, wz), q, new THREE.Vector3(w * f.mpp + 0.024, 0.11, h * f.mpp + 0.024))
+      skirtRef.current.setMatrixAt(i, m)
     })
-    wallsRef.current.instanceMatrix.needsUpdate = true
-    wallsRef.current.computeBoundingSphere()
+    for (const r of [wallsRef, skirtRef]) {
+      r.current.instanceMatrix.needsUpdate = true
+      r.current.computeBoundingSphere()
+    }
   }, [f, y0])
   const floors = useMemo(() => {
     const kinds = {}
@@ -10795,13 +10848,15 @@ function HouseFloor({ f, level, wallColor, floorTone, showCeiling, onFloorClick,
       map.wrapS = map.wrapT = THREE.RepeatWrapping
       const tile = k === 'wood' ? 2.4 : k === 'tile' ? 1.8 : 2.0
       map.repeat.set(sizeW / tile, sizeH / tile)
-      return { k, mat: new THREE.MeshStandardMaterial({ map, alphaMap: alpha, alphaTest: 0.5, roughness: k === 'tile' ? 0.3 : 0.62 }) }
+      return { k, mat: new THREE.MeshStandardMaterial({ map, alphaMap: alpha, alphaTest: 0.5, roughness: k === 'tile' ? 0.22 : 0.5, envMapIntensity: k === 'tile' ? 1.0 : 0.7 }) }
     })
   }, [f, floorTone])
-  const ceiling = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f6f3ee', alphaMap: maskTexture(f, (i) => f.labels[i] > 0), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }), [f])
+  // a ceiling is lit by the room below it: a soft self-glow stops it reading as a dark lid
+  const ceiling = useMemo(() => new THREE.MeshStandardMaterial({ color: '#f6f3ee', emissive: '#ece5da', emissiveIntensity: 0.55, alphaMap: maskTexture(f, (i) => f.labels[i] > 0), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }), [f])
   useEffect(
     () => () => {
       wallMat.dispose()
+      skirtMat.dispose()
       geo.dispose()
       floors.forEach((x) => {
         x.mat.map.dispose()
@@ -10811,7 +10866,7 @@ function HouseFloor({ f, level, wallColor, floorTone, showCeiling, onFloorClick,
       ceiling.alphaMap.dispose()
       ceiling.dispose()
     },
-    [wallMat, geo, floors, ceiling]
+    [wallMat, skirtMat, geo, floors, ceiling]
   )
   const cx = 0
   const W = f.W * f.mpp
@@ -10820,6 +10875,7 @@ function HouseFloor({ f, level, wallColor, floorTone, showCeiling, onFloorClick,
   return (
     <group>
       <instancedMesh ref={wallsRef} args={[geo, wallMat, f.boxes.length]} castShadow receiveShadow />
+      <instancedMesh ref={skirtRef} args={[geo, skirtMat, f.boxes.length]} receiveShadow />
       {floors.map(({ k, mat }) => (
         <mesh key={k} rotation-x={-Math.PI / 2} position={[center[0] + cx, y0 + 0.003, center[1]]} material={mat} receiveShadow onPointerUp={onFloorClick} onPointerMove={onFloorMove}>
           <planeGeometry args={[W, H]} />
@@ -10857,21 +10913,28 @@ function HouseItem({ it, level, selected, onSelect, onDragStart }) {
   )
 }
 
-/** The direction with the longest clear view from a spot (so you never start nose-to-wall). */
-function bestView(f, x, z) {
-  let best = 0
-  let yaw = 0
+/**
+ * Where to stand when you enter a room: back in its deepest corner, looking across it to the middle,
+ * the way a room is photographed, so the furniture you placed is in view instead of a blank wall.
+ */
+function roomShot(f, x, z) {
+  const [cx, cz] = nearestWalkable(f, x, z)
+  const home = roomAt(f, cx, cz)?.id
+  let best = -1
+  let bt = 0
   for (let a = 0; a < 32; a++) {
     const t = (a / 32) * Math.PI * 2
     let d = 0
     while (d < 30) {
-      const [px, py] = toPixel(f, x - Math.sin(t) * d, z - Math.cos(t) * d)
-      if (px < 0 || py < 0 || px >= f.W || py >= f.H || !f.labels[py * f.W + px]) break
+      const X = cx - Math.sin(t) * (d + 0.1)
+      const Z = cz - Math.cos(t) * (d + 0.1)
+      if (!walkableAt(f, X, Z) || (home != null && roomAt(f, X, Z)?.id !== home)) break
       d += 0.1
     }
-    if (d > best) (best = d), (yaw = t)
+    if (d > best) (best = d), (bt = t)
   }
-  return yaw
+  const back = Math.max(0, Math.min(best - 0.55, best * 0.8))
+  return [cx - Math.sin(bt) * back, cz - Math.cos(bt) * back, bt + Math.PI]
 }
 
 /** Walk + dollhouse camera. `nav` is filled with commands the HUD buttons call. */
@@ -10883,11 +10946,11 @@ function HouseCamera({ house, level, mode, nav, onRoom, dragging }) {
   useEffect(() => {
     const s = st.current
     const start = f.rooms.slice().sort((a, b) => b.area - a.area)[0]
-    const [x, z] = start ? toWorld(f, start.sx, start.sy) : [0, 0]
+    const [x, z, yaw] = start ? roomShot(f, ...toWorld(f, start.sx, start.sy)) : [0, 0, 0]
     if (!s.init || mode === 'walk') {
       s.pos.set(x, level * STOREY + 1.6, z)
       s.goal.copy(s.pos)
-      s.yaw = s.yawGoal = bestView(f, x, z)
+      s.yaw = s.yawGoal = yaw
       s.init = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -10918,10 +10981,12 @@ function HouseCamera({ house, level, mode, nav, onRoom, dragging }) {
       back: () => stepTo(-1.0),
       turn: (a) => (s.yawGoal += a),
       goto: (x, z, face) => {
-        const [X, Z] = nearestWalkable(f, x, z)
+        let [X, Z] = nearestWalkable(f, x, z)
         if (face) {
-          // turn the short way round to the room's best view
-          const t = bestView(f, X, Z)
+          // step back into the room's far corner and turn the short way round to look across it
+          const [sx, sz, t] = roomShot(f, x, z)
+          X = sx
+          Z = sz
           s.yawGoal = s.yaw + Math.atan2(Math.sin(t - s.yaw), Math.cos(t - s.yaw))
         }
         s.goal.x = X
@@ -11025,7 +11090,12 @@ function HouseCamera({ house, level, mode, nav, onRoom, dragging }) {
       s.pos.z = THREE.MathUtils.damp(s.pos.z, s.goal.z, 4, dt)
       s.pos.y = THREE.MathUtils.damp(s.pos.y, s.goal.y, 2.5, dt)
       s.yaw = THREE.MathUtils.damp(s.yaw, s.yawGoal, 6, dt)
+      // a faint, natural step rhythm while moving; perfectly still when you stop
+      const moving = Math.min(1, Math.hypot(s.goal.x - s.pos.x, s.goal.z - s.pos.z) * 2.5)
+      s.stride = (s.stride || 0) + dt * 7.5 * moving
+      s.bob = THREE.MathUtils.damp(s.bob || 0, moving, 6, dt)
       camera.position.copy(s.pos)
+      camera.position.y += Math.sin(s.stride * 2) * 0.012 * s.bob
       camera.rotation.set(0, 0, 0)
       camera.rotateY(s.yaw)
       camera.rotateX(s.pitch)
@@ -11050,7 +11120,56 @@ function HouseCamera({ house, level, mode, nav, onRoom, dragging }) {
   return mode === 'doll' ? <OrbitControls ref={orbit} makeDefault enableDamping maxPolarAngle={Math.PI / 2.15} minDistance={3} maxDistance={60} /> : null
 }
 
-function HouseScene({ house, level, mode, nav, style, onRoom, items, selected, setSelected, moveItem, dragging }) {
+/** Recessed ceiling lights, one per room: they glow softly (bloom) so a walk-through reads as a lit home at dusk. */
+function Downlights({ f, level }) {
+  const ref = useRef()
+  const spots = useMemo(() => {
+    const out = []
+    f.rooms.forEach((r) => {
+      const [x, z] = toWorld(f, r.sx, r.sy)
+      if (!walkableAt(f, x, z)) return
+      out.push([x, z])
+    })
+    return out
+  }, [f])
+  const geo = useMemo(() => new THREE.CircleGeometry(0.075, 24).rotateX(Math.PI / 2), [])
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2dc').multiplyScalar(3.2), toneMapped: false }), [])
+  useLayoutEffect(() => {
+    if (!ref.current) return
+    const m = new THREE.Matrix4()
+    spots.forEach(([x, z], i) => {
+      m.makeTranslation(x, level * STOREY + CEIL - 0.004, z)
+      ref.current.setMatrixAt(i, m)
+    })
+    ref.current.instanceMatrix.needsUpdate = true
+    ref.current.computeBoundingSphere()
+  }, [spots, level])
+  useEffect(() => () => (geo.dispose(), mat.dispose()), [geo, mat])
+  if (!spots.length) return null
+  return <instancedMesh ref={ref} args={[geo, mat, spots.length]} />
+}
+
+/** Shadows are drawn once when something changes, not again on every frame: walking stays smooth. */
+function StillShadows({ deps }) {
+  const gl = useThree((st) => st.gl)
+  useEffect(() => {
+    gl.shadowMap.autoUpdate = false
+    gl.shadowMap.needsUpdate = true
+    // a couple of extra passes once models and textures have arrived
+    const t = [setTimeout(() => (gl.shadowMap.needsUpdate = true), 300), setTimeout(() => (gl.shadowMap.needsUpdate = true), 1200)]
+    return () => t.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, ...deps])
+  useEffect(
+    () => () => {
+      gl.shadowMap.autoUpdate = true
+    },
+    [gl]
+  )
+  return null
+}
+
+function HouseScene({ house, level, mode, nav, style, onRoom, items, selected, setSelected, moveItem, dragging, lite = false }) {
   const mats = useStyleMaterials(style)
   const fixed = useFixedMaterials()
   const ctx = useMemo(
@@ -11084,18 +11203,25 @@ function HouseScene({ house, level, mode, nav, style, onRoom, items, selected, s
   return (
     <SceneCtx.Provider value={ctx}>
       <color attach="background" args={[style.ui.light ? '#e9e3d8' : '#14110f']} />
-      <hemisphereLight args={['#ffffff', '#b9a990', 0.9]} />
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[8, 18, 10]} intensity={1.6} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004} />
-      {mode === 'walk' &&
-        f.rooms
-          .slice()
-          .sort((a, b) => b.area - a.area)
-          .slice(0, 10)
-          .map((r) => {
-            const [x, z] = toWorld(f, r.sx, r.sy)
-            return <pointLight key={r.id} position={[x, level * STOREY + CEIL - 0.35, z]} intensity={Math.min(14, 3 + r.area * 0.35)} distance={Math.sqrt(r.area) * 2.2 + 2} decay={1.6} color="#fff1dc" />
-          })}
+      {/* soft daylight from every side (image-based, baked once) instead of ten live lamps: realistic and cheap */}
+      <Environment resolution={128} frames={1} environmentIntensity={mode === 'walk' ? 1.25 : 0.75}>
+        <Lightformer form="rect" intensity={2.4} color="#ffffff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[10, 10, 1]} />
+        <Lightformer form="rect" intensity={1.6} color="#fff6e8" position={[-6, 2.2, 2]} rotation-y={Math.PI / 2} scale={[6, 2.6, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#eef3ff" position={[6, 2.2, -2]} rotation-y={-Math.PI / 2} scale={[6, 2.6, 1]} />
+        <Lightformer form="rect" intensity={0.7} color="#ffe9cc" position={[0, 1.2, 6]} rotation-y={Math.PI} scale={[8, 1.6, 1]} />
+        <Lightformer form="rect" intensity={0.35} color="#d9c9b0" position={[0, -3, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
+      </Environment>
+      <hemisphereLight args={['#fffaf2', '#c9b89c', mode === 'walk' ? 0.75 : 0.45]} />
+      <directionalLight position={[8, 18, 10]} intensity={mode === 'walk' ? 1.25 : 1.5} color="#fff4e4" castShadow shadow-mapSize={lite ? [1024, 1024] : [2048, 2048]} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+      <StillShadows deps={[house, level, mode, items, lite]} />
+      {mode === 'walk' && <Downlights f={f} level={level} />}
+      {/* the house stands on a soft ground shadow in the dollhouse view, like an architect's model */}
+      {mode === 'doll' && (
+        <mesh rotation-x={-Math.PI / 2} position={[0, -0.002, 0]} receiveShadow>
+          <planeGeometry args={[120, 120]} />
+          <shadowMaterial transparent opacity={0.16} />
+        </mesh>
+      )}
       {house.floors.map((fl, i) =>
         i === level || (mode === 'doll' && i < level) ? (
           <HouseFloor
@@ -11146,6 +11272,12 @@ function HouseScene({ house, level, mode, nav, style, onRoom, items, selected, s
         <meshBasicMaterial color="#ffffff" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
       </mesh>
       <HouseCamera house={house} level={level} mode={mode} nav={nav} onRoom={onRoom} dragging={dragging} />
+      <EffectComposer multisampling={lite ? 0 : 4} enableNormalPass={false}>
+        {!lite && <N8AO halfRes quality="performance" aoRadius={mode === 'walk' ? 0.7 : 1.6} distanceFalloff={1} intensity={mode === 'walk' ? 2.2 : 2.8} color="#1a140e" />}
+        <Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={0.3} intensity={0.6} radius={0.6} />
+        <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+        <Vignette offset={0.3} darkness={mode === 'walk' ? 0.5 : 0.32} />
+      </EffectComposer>
     </SceneCtx.Provider>
   )
 }
@@ -11303,7 +11435,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
           }
         }
         const typed = Number(widthM)
-        const wM = typed > 3 && typed < 120 ? typed : read?.widthM || Math.min(30, Math.max(7, (det.bbox[2] - det.bbox[0]) * (0.18 / det.tw)))
+        const wM = typed > 3 && typed < 120 ? typed : read?.widthM || guessWidthM(det)
         say(`${p.name}: building rooms at ${wM.toFixed(1)} m wide…`)
         await yieldUI()
         const f = buildFloor(det, read, wM, read?.label || p.name)
@@ -11374,6 +11506,8 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
     const list = t ? pool.filter((p) => t.split(/\s+/).every((w) => p.keywords.includes(w))) : pool.filter((p) => p.badge)
     return list.slice(0, 40)
   }, [q])
+  // sharp and fully lit where the device has room; lighter (no ambient-occlusion pass) the moment it struggles
+  const [houseQ, setHouseQ] = useState(() => ({ dpr: Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), lite: false }))
   const sel = house?.items.find((it) => it.id === selected)
   const total = house ? house.items.reduce((s, it) => s + (it.price || 0), 0) : 0
 
@@ -11382,8 +11516,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
     <div className="fixed inset-0 z-[65] bg-[#0b0a09] text-white" role="dialog" aria-label="My Home in 3D">
       {phase === 'view' && house && (
         <div className="absolute inset-0">
-          <Canvas shadows dpr={[1, 1.5]} camera={{ position: [6, 12, 10], fov: mode === 'walk' ? 70 : 45, near: 0.05, far: 200 }} gl={{ antialias: true }}>
-            <HouseScene house={house} level={level} mode={mode} nav={nav} style={style} onRoom={setRoom} items={house.items} selected={selected} setSelected={setSelected} moveItem={moveItem} dragging={dragging} />
+          <Canvas shadows="soft" dpr={houseQ.dpr} camera={{ position: [6, 12, 10], fov: mode === 'walk' ? 70 : 45, near: 0.05, far: 200 }} gl={{ antialias: false, powerPreference: 'high-performance' }}>
+            <PerformanceMonitor onDecline={() => setHouseQ({ dpr: 1, lite: true })} onIncline={() => setHouseQ({ dpr: Math.min(1.5, window.devicePixelRatio || 1), lite: false })} flipflops={3} onFallback={() => setHouseQ({ dpr: 1, lite: true })} />
+            <HouseScene house={house} level={level} mode={mode} nav={nav} style={style} onRoom={setRoom} items={house.items} selected={selected} setSelected={setSelected} moveItem={moveItem} dragging={dragging} lite={houseQ.lite} />
           </Canvas>
         </div>
       )}
@@ -13779,7 +13914,7 @@ export default function App() {
         >
           {/* slower devices get a lighter render instead of a stutter; it sharpens again when there is room */}
           <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(1.75, window.devicePixelRatio || 1))} flipflops={3} onFallback={() => setDpr(1)} />
-          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} />
+          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} lite={dpr <= 1} />
         </Canvas>
       </div>
       {hud && <SceneLabels registry={registry} hovered={hovered} items={items} lookup={lookup} />}
