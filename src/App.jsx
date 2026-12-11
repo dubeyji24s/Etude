@@ -7618,8 +7618,8 @@ function RatingUnused({ p }) {
 function Wordmark({ onClick, small = false }) {
   return (
     <button onClick={onClick} className="group flex items-baseline gap-3 text-left">
-      <span className={`font-serif font-medium tracking-[0.34em] text-[#f4efe7] ${small ? 'text-[22px]' : 'text-[26px]'}`}>ÉTUDE</span>
-      <span className="hidden text-[10px] uppercase tracking-[0.42em] text-white/40 transition duration-700 group-hover:text-[#d8c3a0] sm:inline">Maison d'intérieurs</span>
+      <span className={`font-serif font-medium text-[#f4efe7] ${small ? 'text-[22px] tracking-[0.34em]' : 'text-[22px] tracking-[0.2em] min-[360px]:tracking-[0.34em] sm:text-[26px]'}`}>ÉTUDE</span>
+      <span className={`hidden text-[10px] uppercase tracking-[0.42em] text-white/40 transition duration-700 group-hover:text-[#d8c3a0] ${small ? 'sm:inline' : 'xl:inline'}`}>Maison d'intérieurs</span>
     </button>
   )
 }
@@ -7646,23 +7646,24 @@ function MagneticButton({ children, onClick, className = '', style, disabled }) 
 }
 
 /** Louis: a thin monogram, no glow; the same in the top bar and the studio. */
-function LouisButton({ onClick, glassy }) {
+function LouisButton({ onClick, glassy, compact }) {
+  // compact (top bar on phones): just the monogram, so every button fits on a 360-px screen
   return (
-    <button onClick={onClick} aria-label="Louis, design my room" className={`group flex h-11 items-center gap-2.5 rounded-full border pl-1.5 pr-4 text-[12.5px] text-white/90 transition hover:text-white ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
+    <button onClick={onClick} aria-label="Louis, design my room" className={`group flex items-center rounded-full border text-[12.5px] text-white/90 transition hover:text-white ${compact ? 'h-10 w-10 shrink-0 justify-center sm:h-11 sm:w-auto sm:justify-start sm:gap-2.5 sm:pl-1.5 sm:pr-4' : 'h-11 gap-2.5 pl-1.5 pr-4'} ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
       <span className="grid h-8 w-8 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[16px] italic text-[#efe8dc] transition-colors duration-500 group-hover:border-[#c8a96a]">L</span>
-      <span className="tracking-[0.18em] uppercase text-[10.5px]">Louis</span>
+      <span className={`tracking-[0.18em] uppercase text-[10.5px] ${compact ? 'hidden sm:inline' : ''}`}>Louis</span>
     </button>
   )
 }
 
 function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, onLouis, budget, total, count, member, onSignOut }) {
   return (
-    <nav className="pointer-events-auto flex items-center justify-between px-6 py-5 md:px-12 md:py-7">
+    <nav className="pointer-events-auto flex items-center justify-between gap-3 px-3 py-4 min-[360px]:px-4 sm:px-6 sm:py-5 md:px-12 md:py-7">
       <Wordmark onClick={onHome} />
-      <div className="flex items-center gap-1 sm:gap-2">
+      <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
         {ON_SITE && (
           <>
-            <a href="/edit#shorts" className="group relative hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+            <a href="/edit#shorts" className="group relative hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white xl:block">
               Shorts
               <span className="absolute right-2 top-2 h-1.5 w-1.5 animate-pulse rounded-full bg-[#c8a96a]" />
             </a>
@@ -7679,21 +7680,21 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
             White-Glove Setup
           </button>
         )}
-        {onLouis && <LouisButton onClick={onLouis} />}
-        <button onClick={onHome3d} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
-          <Icon.home className="h-4 w-4" /> <span className="hidden sm:inline">My Home 3D</span>
+        {onLouis && <LouisButton onClick={onLouis} compact />}
+        <button onClick={onHome3d} className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
+          <Icon.home className="h-4 w-4" /> <span className="hidden lg:inline">My Home 3D</span>
         </button>
         {onAi && (
           <button onClick={onAi} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="Ask Étude AI">
             <Icon.spark className="h-4 w-4" /> <span className="hidden xl:inline">Ask Étude</span>
           </button>
         )}
-        <button onClick={onUpload} className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white/80 transition hover:border-white/35 hover:text-white" aria-label="Add your own product" title="Add your own product">
+        <button onClick={onUpload} className="hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-white/80 sm:grid transition hover:border-white/35 hover:text-white" aria-label="Add your own product" title="Add your own product">
           <Icon.upload className="h-4 w-4" />
         </button>
-        <button onClick={onCart} className="relative flex items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-4 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white">
-          <Icon.wallet className="h-4 w-4" />
-          <span className="hidden sm:inline">
+        <button onClick={onCart} aria-label={`Budget ${fmt(budget)}, ${count} pieces`} className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-1.5 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:pl-4">
+          <Icon.wallet className="hidden h-4 w-4 sm:block" />
+          <span className="hidden whitespace-nowrap lg:inline">
             Budget <span className="tabular-nums text-white">{fmt(budget)}</span>
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-[#efe8dc] px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-black">
@@ -13175,7 +13176,7 @@ function MemberChip({ member, onSignOut }) {
   if (!member) return null
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-label="Your membership" className="grid h-10 w-10 place-items-center rounded-full border border-[#d8c3a0]/35 font-serif text-[16px] text-[#f4efe7] transition hover:border-[#d8c3a0]/80">
+      <button onClick={() => setOpen((o) => !o)} aria-label="Your membership" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#d8c3a0]/35 font-serif text-[16px] text-[#f4efe7] transition hover:border-[#d8c3a0]/80">
         {(member.name || '?').slice(0, 1).toUpperCase()}
       </button>
       {open && (
