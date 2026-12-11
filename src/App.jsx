@@ -3054,6 +3054,7 @@ function KeyboardMouse() {
   )
   const count = layout.flat().length
   useLayoutEffect(() => {
+    if (!keysRef.current) return // switched off by a designed room type
     const m = new THREE.Matrix4()
     const c = new THREE.Color()
     const accent = new THREE.Color(style.ui.accent)
@@ -3200,6 +3201,7 @@ function Bookshelf() {
   const bookList = books.filter((b) => b.kind === 'book')
   const ref = useRef()
   useLayoutEffect(() => {
+    if (!ref.current) return // switched off by a designed room type
     const m = new THREE.Matrix4()
     const c = new THREE.Color()
     bookList.forEach((b, i) => {
@@ -3268,7 +3270,7 @@ function DeskLamp() {
     []
   )
   const coneRef = useRef()
-  useLayoutEffect(() => coneRef.current.layers.set(1), [])
+  useLayoutEffect(() => coneRef.current?.layers.set(1), [])
   useFrame(() => {
     coneMat.opacity = live.lampCone
     if (spot.current) spot.current.intensity = 2.4 + live.lampI
