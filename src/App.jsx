@@ -871,7 +871,7 @@ const FLOOR_GADGETS = ['tower', 'robotvac', 'fan', 'karaoke', 'piano']
 function placeKind(cat, shape) {
   if (cat === 'appliance') return shape === 'minifridge' ? 'wall' : 'surface'
   if (cat === 'gadget') return FLOOR_GADGETS.includes(shape) ? 'floor' : 'surface'
-  if (cat === 'tv' && shape === 'wall') return 'hang'
+  if (cat === 'tv' && (shape === 'wall' || shape === 'cinema')) return 'hang'
   if (['books', 'candle', 'tray', 'bowl', 'sculpture', 'tablelamp', 'globe', 'frame'].includes(cat) || SURFACE_SHAPES[cat]?.includes(shape)) return 'surface'
   if (['wallart', 'clock', 'wallmirror', 'wallshelf', 'curtain'].includes(cat)) return 'hang'
   if (['pillow', 'throw'].includes(cat)) return 'seat'
@@ -1059,15 +1059,23 @@ export const PRODUCT_CATALOG = GLOBAL_PRODUCT_CATALOG
 const PRODUCT_INDEX = Object.fromEntries(GLOBAL_PRODUCT_CATALOG.map((p) => [p.id, p]))
 
 /** A room type's defining piece -> a real catalogue product of the same 3D kind (name words first), else a plain room piece. */
+/** A model's shape name -> the 3D kind that draws it (a 'wing' is a chair, a 'firepit' is outdoor, a 'soundbar' a gadget). */
+const SHAPE_CAT = FIND_PRODUCTS.reduce((o, p) => (p.shape && !o[p.shape] ? { ...o, [p.shape]: p.cat3d } : o), {})
+const GENERIC_CATS = new Set('riser bathtub bathvanity toilet crib treadmill washer pool sofa chair recliner ottoman bench stool table sidetable desk lamp tablelamp candle bookcase cube shelf cabinet basket wallshelf books vase sculpture tray bowl globe frame wallart wallmirror clock curtain pillow throw rug plant tech mirror bed flower outdoor tv gadget appliance'.split(' '))
 const pieceFor = (x, used) => {
   const words = x.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3)
-  const same = FIND_PRODUCTS.filter((p) => p.cat3d === x.cat3d && !used.has(p.id))
-  const best = same.find((p) => words.some((w) => p.name.toLowerCase().includes(w))) || same[0]
+  // a room piece may name a 3D kind ('recliner') or a model shape ('wing', 'soundbar'); a layout may ask for a shape too
+  const want = x.shape || (SHAPE_CAT[x.cat3d] ? x.cat3d : null)
+  const cat = SHAPE_CAT[x.cat3d] && !GENERIC_CATS.has(x.cat3d) ? SHAPE_CAT[x.cat3d] : x.cat3d
+  const same = FIND_PRODUCTS.filter((p) => p.cat3d === cat && !used.has(p.id))
+  const shaped = want ? same.filter((p) => p.shape === want) : same
+  const pool = shaped.length ? shaped : x.shape ? same : []
+  const best = pool.find((p) => words.some((w) => p.name.toLowerCase().includes(w))) || pool[0]
   if (best) {
     used.add(best.id)
     return best
   }
-  return finishProduct({ id: `room.${x.cat3d}.${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: x.name, brand: 'Étude Edit', price: 0, tier: 'find', category: 'Room piece', group: 'Decor', cat3d: x.cat3d, color: x.color, size: x.size, styleTag: 'Room piece', styles: STYLE_IDS, placement: PLACE_NOTE[placeKind(x.cat3d)] })
+  return finishProduct({ id: `room.${x.cat3d}.${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: x.name, brand: 'Étude Edit', price: 0, tier: 'find', category: 'Room piece', group: 'Decor', cat3d: cat, shape: want || undefined, color: x.color, size: x.size, styleTag: 'Room piece', styles: STYLE_IDS, placement: PLACE_NOTE[placeKind(cat, want)] })
 }
 const roomTitle = (cfg, key = 'name') => cfg[cfg.room]?.label || ROOM_BY_ID[cfg.room][key]
 
@@ -1414,7 +1422,12 @@ function PriceTag({ className = '' }) {
   return <span className={`inline-flex items-center rounded-full border border-white/12 px-2 py-px text-[9.5px] uppercase tracking-[0.14em] text-white/50 ${className}`}>Price on Amazon</span>
 }
 
+/** Slots in the room, minus the ones a designed room type switches off (a home cinema has no coffee table). */
 function activeSlots(room, rc) {
+  const all = activeSlotsAll(room, rc)
+  return rc?.off?.length ? all.filter(([s]) => !rc.off.includes(s)) : all
+}
+function activeSlotsAll(room, rc) {
   if (room === 'bedroom') {
     return [
       ['bed', rc.bed], ['bedding', 'set'], ['nightstand', rc.nightstand], ['lighting', rc.nightstand],
@@ -1481,10 +1494,11 @@ const sumPrice = (items) => items.reduce((s, p) => s + (p.price || 0), 0)
  */
 /** Per-slot tier options, cached across planner runs (independent of budget). */
 const SLOT_OPTS = new Map()
-function planRoom(room, style, budget) {
+function planRoom(room, style, budget, off = [], on = {}) {
   const swaps = DOCKS[room].flatMap((t) => t.swaps || [])
-  const toggles = DOCKS[room].flatMap((t) => t.toggles || []).map((t) => t.key)
-  const def = DEFAULT_ROOM_CONFIG[room]
+  // a designed room type fixes some switches (a gazebo always has its pergola) and turns some pieces off
+  const toggles = DOCKS[room].flatMap((t) => t.toggles || []).map((t) => t.key).filter((k) => !(k in on))
+  const def = { ...DEFAULT_ROOM_CONFIG[room], ...on, ...(off.length ? { off } : {}) }
   const PRESENCE = 6
   let best = null
   let cheapest = null
@@ -1542,6 +1556,7 @@ function planRoom(room, style, budget) {
   }
   rec(0, { ...def })
   const r = best || cheapest
+  if (!off.length) delete r.rc.off
   return { ...r, fits: !!best }
 }
 
@@ -2258,7 +2273,7 @@ const Cy = ({ a, p, r, m, c = true }) => (
 
 function Product({ slots, anchor = [0, 0.4, 0], children, ...props }) {
   const { setHovered, onPick, registry, interactive, pick, rc } = useScene()
-  const gone = !!rc?.hidden?.length && slots.every(([s]) => rc.hidden.includes(s))
+  const gone = (!!rc?.hidden?.length && slots.every(([s]) => rc.hidden.includes(s))) || (!!rc?.off?.length && slots.every(([s]) => rc.off.includes(s)))
   const ids = slots.map(([s, v]) => pick(s, v)?.id).filter(Boolean)
   const key = ids[0]
   const idsKey = ids.join('|')
@@ -4830,7 +4845,22 @@ const hangPlacement = (room, i, size) => {
   return { ...(s.wall === 'left' ? { pos: [LEFT_X + 0.02, s.z], rot: Math.PI / 2 } : { pos: [s.x, WALL_Z + 0.02], rot: 0 }), y: Math.max(0, s.y - size[1] / 2) }
 }
 /** Furniture tops that small pieces (books, candles, lamps…) can be styled on, given the room's current set-up. */
+/** Tops a small piece can stand on, minus pieces a designed room type switched off (no lamp floating where a nightstand was). */
 function surfaceSpots(room, rc) {
+  const off = rc?.off || []
+  if (!off.length) return surfaceSpotsAll(room, rc)
+  const drop = {
+    living: (p) => (off.includes('coffeetable') && Math.abs(p.z - LIV.tz) < 0.5) || (off.includes('console') && p.x < -2.5),
+    bedroom: (p) => (off.includes('nightstand') && p.x < 3) || (off.includes('console') && p.x >= 3),
+    kitchen: (p) => (off.includes('cabinets') && p.z < -2.5) || (off.includes('island') && p.z > -2),
+    office: (p) => (off.includes('desk') && p.z < -2.5 && p.x < 1.5) || (off.includes('credenza') && p.x > 2.5),
+    kids: (p) => (off.includes('kidsdesk') && p.x > 1) || (off.includes('toystorage') && p.x < -2.5),
+    patio: (p) => off.includes('patioseating') && !(rc.firepit && !off.includes('firepit') && p.x > 1.5),
+    balcony: () => off.includes('balseating'),
+  }[room]
+  return surfaceSpotsAll(room, rc).filter((p) => !drop?.(p))
+}
+function surfaceSpotsAll(room, rc) {
   if (room === 'living') {
     const t = { travertine: [0.345, [[-0.3, 0.12], [0.35, -0.1]]], pedestal: [0.37, [[-0.25, 0.1], [0.2, -0.15]]], nesting: [0.39, [[-0.38, 0.05], [-0.1, 0.25]]], sculptural: [0.425, [[-0.3, -0.05], [0.0, 0.2]]] }[rc.table] || [0.36, [[-0.25, 0.1], [0.2, -0.12]]]
     const out = t[1].map(([dx, dz]) => ({ x: LIV.x + dx, y: t[0], z: LIV.tz + dz }))
@@ -4876,6 +4906,11 @@ function surfaceSpots(room, rc) {
 }
 /** Seats/beds that pillows and throws can be styled on. */
 function seatSpots(room, rc) {
+  const off = rc?.off || []
+  if ((room === 'living' && off.includes('sofa')) || (room === 'bedroom' && off.includes('bed')) || (room === 'kids' && off.includes('kidsbed'))) return []
+  if (room === 'patio' && off.includes('patioseating')) return []
+  if (room === 'balcony' && off.includes('balseating')) return []
+  if (room === 'office' && off.includes('accentchair')) return []
   if (room === 'living') return [{ x: LIV.x - 0.25, y: 0.46, z: -2.25, rot: 0 }, { x: LIV.x + 0.45, y: 0.46, z: -2.25, rot: 0 }]
   if (room === 'bedroom') {
     const out = [{ x: BED.x - 0.38, y: 0.6, z: BED.zHead + 0.62, rot: 0 }, { x: BED.x + 0.38, y: 0.6, z: BED.zHead + 0.62, rot: 0 }]
@@ -5032,6 +5067,22 @@ const hideGeometry = () => {
   return hideShape
 }
 
+/** A wall-mounted cinema screen: thin black frame, the film still glowing, a soft spill of its light on the wall. */
+function CinemaScreen({ w, h }) {
+  const { fixed, style } = useScene()
+  const tex = useMemo(() => tvTexture(style.scene.accent), [style])
+  return (
+    <group position={[0, h / 2, 0]}>
+      <Halo textureKey="tv-glow" rect={[0.2, 0.2, 0.6, 0.6]} blur={60} size={[w * 1.5, h * 1.7]} position={[0, 0, 0.002]} intensity={0.9} />
+      <B s={[w + 0.08, h + 0.08, 0.05]} p={[0, 0, 0.025]} m={fixed.spaceBlack} />
+      <mesh position={[0, 0, 0.052]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={tex} toneMapped={false} color={[0.95, 0.95, 0.95]} />
+      </mesh>
+    </group>
+  )
+}
+
 function GenericModel({ cat, color, size, shape, finish }) {
   const { fixed } = useScene()
   const [w, h, d] = size
@@ -5077,6 +5128,123 @@ function GenericModel({ cat, color, size, shape, finish }) {
   const bookMats = color === '#7a5ea8' ? m.rainbow : m.family
 
   switch (cat) {
+    /* ------------------- ROOM-DEFINING PIECES (designed room types) ------------------- */
+    case 'riser': {
+      // a carpeted cinema step for the back row, with a soft LED strip along its front edge
+      return (
+        <group>
+          <B s={[w, h, d]} p={[0, h / 2, 0]} m={m.soft} />
+          <B s={[w - 0.02, 0.012, 0.012]} p={[0, h - 0.03, d / 2 + 0.004]} m={m.neon} c={false} />
+        </group>
+      )
+    }
+    case 'bathtub': {
+      // freestanding oval soaking tub with a floor-standing brass filler
+      return (
+        <group>
+          <mesh position={[0, h / 2, 0]} scale={[w / 2, h / 2, d / 2]} castShadow receiveShadow>
+            <sphereGeometry args={[1, 40, 20, 0, Math.PI * 2, Math.PI / 2 - 0.05, Math.PI / 2 + 0.05]} />
+            <meshPhysicalMaterial color="#f7f5f0" roughness={0.18} clearcoat={0.8} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh position={[0, h - 0.002, 0]} rotation-x={-Math.PI / 2} scale={[w / 2 - 0.05, d / 2 - 0.05, 1]}>
+            <circleGeometry args={[1, 40]} />
+            <meshPhysicalMaterial color="#cfe0e6" roughness={0.05} transmission={0} transparent opacity={0.75} />
+          </mesh>
+          <mesh position={[0, h - 0.004, 0]} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[Math.min(w, d) / 2 - 0.06, Math.min(w, d) / 2, 40]} />
+            <meshPhysicalMaterial color="#ffffff" roughness={0.2} />
+          </mesh>
+          <Cy a={[0.018, 0.018, h + 0.25, 12]} p={[w / 2 + 0.12, (h + 0.25) / 2, 0]} m={m.brass} />
+          <B s={[0.16, 0.025, 0.03]} p={[w / 2 + 0.05, h + 0.24, 0]} m={m.brass} />
+        </group>
+      )
+    }
+    case 'bathvanity': {
+      // wall-hung vanity: wood drawers, stone top, vessel basin, brass tap, mirror above
+      const top = 0.86
+      return (
+        <group>
+          <B s={[w, 0.42, d]} p={[0, top - 0.25, 0]} m={m.wood} />
+          <B s={[w + 0.02, 0.035, d + 0.02]} p={[0, top - 0.02, 0.005]} m={m.hard} />
+          <B s={[w - 0.04, 0.004, 0.004]} p={[0, top - 0.25, d / 2 + 0.002]} m={fixed.shadow} c={false} />
+          <Cy a={[0.2, 0.15, 0.13, 32]} p={[0, top + 0.065, 0.02]} m={m.white} />
+          <Cy a={[0.012, 0.012, 0.22, 10]} p={[0, top + 0.11, -d / 2 + 0.07]} m={m.brass} />
+          <B s={[0.02, 0.02, 0.14]} p={[0, top + 0.21, -d / 2 + 0.13]} m={m.brass} />
+          <B s={[Math.min(w * 0.7, 0.9), 0.85, 0.025]} p={[0, top + 0.82, -d / 2 + 0.013]} m={fixed.mirror} />
+        </group>
+      )
+    }
+    case 'toilet': {
+      return (
+        <group>
+          <B s={[w * 0.9, 0.36, 0.17]} p={[0, 0.58, -d / 2 + 0.085]} m={m.white} />
+          <Cy a={[w * 0.3, w * 0.24, 0.38, 28]} p={[0, 0.19, 0.04]} m={m.white} />
+          <mesh position={[0, 0.4, 0.06]} scale={[w * 0.46, 0.03, d * 0.38]}>
+            <cylinderGeometry args={[1, 1, 1, 28]} />
+            <meshPhysicalMaterial color="#f7f5f0" roughness={0.2} clearcoat={0.7} />
+          </mesh>
+        </group>
+      )
+    }
+    case 'crib': {
+      // slatted wooden crib with a fitted mattress
+      const slats = Math.max(8, Math.round(w / 0.07))
+      return (
+        <group>
+          {[-1, 1].flatMap((sx) => [-1, 1].map((sz) => <B key={`${sx}${sz}`} s={[0.05, h, 0.05]} p={[sx * (w / 2 - 0.025), h / 2, sz * (d / 2 - 0.025)]} m={m.hard} />))}
+          {[-1, 1].map((sz) => (
+            <group key={sz}>
+              <B s={[w, 0.04, 0.035]} p={[0, h - 0.02, sz * (d / 2 - 0.025)]} m={m.hard} />
+              <B s={[w, 0.04, 0.035]} p={[0, 0.28, sz * (d / 2 - 0.025)]} m={m.hard} />
+              {Array.from({ length: slats }, (_, i) => <B key={i} s={[0.022, h - 0.32, 0.022]} p={[-w / 2 + (w / slats) * (i + 0.5), 0.28 + (h - 0.32) / 2, sz * (d / 2 - 0.025)]} m={m.hard} />)}
+            </group>
+          ))}
+          {[-1, 1].map((sx) => <B key={sx} s={[0.035, h - 0.3, d]} p={[sx * (w / 2 - 0.025), 0.28 + (h - 0.3) / 2, 0]} m={m.hard} />)}
+          <RB s={[w - 0.1, 0.12, d - 0.1]} p={[0, 0.36, 0]} m={m.white} rad={0.03} />
+        </group>
+      )
+    }
+    case 'treadmill': {
+      // the runner faces +z: console at the front (+z), belt behind it
+      return (
+        <group>
+          <RB s={[w, 0.18, d]} p={[0, 0.09, 0]} m={fixed.matteBlack} rad={0.04} />
+          <B s={[w - 0.2, 0.012, d - 0.25]} p={[0, 0.186, -0.05]} m={fixed.spaceBlack} />
+          {[-1, 1].map((sx) => <B key={sx} s={[0.05, 1.1, 0.05]} p={[sx * (w / 2 - 0.06), 0.72, d / 2 - 0.12]} r={[-0.18, 0, 0]} m={fixed.alu} />)}
+          <B s={[w - 0.08, 0.05, 0.05]} p={[0, 1.15, d / 2 - 0.02]} m={fixed.alu} />
+          <B s={[0.5, 0.3, 0.04]} p={[0, 1.3, d / 2 - 0.01]} r={[-0.5, 0, 0]} m={fixed.spaceBlack} />
+          <mesh position={[0, 1.31, d / 2 + 0.012]} rotation-x={-0.5}>
+            <planeGeometry args={[0.44, 0.24]} />
+            <ScreenMaterial kind="h" />
+          </mesh>
+        </group>
+      )
+    }
+    case 'washer': {
+      // front-load washer and dryer, stacked side by side
+      const unit = (x) => (
+        <group key={x} position={[x, 0, 0]}>
+          <RB s={[w / 2 - 0.02, h, d]} p={[0, h / 2, 0]} m={m.hard} rad={0.02} />
+          <Cy a={[0.2, 0.2, 0.02, 40]} p={[0, h * 0.45, d / 2 + 0.01]} r={[Math.PI / 2, 0, 0]} m={fixed.chrome} />
+          <Cy a={[0.165, 0.165, 0.024, 40]} p={[0, h * 0.45, d / 2 + 0.014]} r={[Math.PI / 2, 0, 0]} m={fixed.glass} />
+          <B s={[w / 2 - 0.08, 0.06, 0.01]} p={[0, h - 0.07, d / 2 + 0.005]} m={fixed.spaceBlack} />
+        </group>
+      )
+      return <group>{[-w / 4, w / 4].map(unit)}</group>
+    }
+    case 'pool': {
+      // a plunge pool set into the deck: stone coping and lit water
+      return (
+        <group>
+          {[-1, 1].map((sz) => <B key={`z${sz}`} s={[w, 0.06, 0.3]} p={[0, 0.03, sz * (d / 2 - 0.15)]} m={fixed.concrete} />)}
+          {[-1, 1].map((sx) => <B key={`x${sx}`} s={[0.3, 0.06, d - 0.6]} p={[sx * (w / 2 - 0.15), 0.03, 0]} m={fixed.concrete} />)}
+          <mesh position={[0, 0.02, 0]} rotation-x={-Math.PI / 2}>
+            <planeGeometry args={[w - 0.6, d - 0.6]} />
+            <meshPhysicalMaterial color="#3fa7c4" emissive="#1d6f88" emissiveIntensity={0.35} roughness={0.05} clearcoat={1} />
+          </mesh>
+        </group>
+      )
+    }
     /* ------------------------------ SOFAS ------------------------------ */
     case 'sofa': {
       if (shape === 'chesterfield') {
@@ -5417,7 +5585,7 @@ function GenericModel({ cat, color, size, shape, finish }) {
           <group>
             {[-1, 1].map((sx) => (
               <group key={sx} position={[sx * (uw / 2 + 0.15), 0, 0]}>
-                <GenericModel cat="recliner" shape="power" color={color} finish={finish} size={[uw, h, d]} />
+                <GenericModel cat="recliner" shape="classic" color={color} finish={finish} size={[uw, h, d]} />
               </group>
             ))}
             <RB s={[0.3, 0.62, d * 0.85]} p={[0, 0.31, -0.03]} m={m.soft} rad={0.05} />
@@ -6642,6 +6810,7 @@ function GenericModel({ cat, color, size, shape, finish }) {
         </group>
       )
       if (shape === 'wall') return screen(h / 2, 0.02)
+      if (shape === 'cinema') return <CinemaScreen w={w} h={h} />
       if (shape === 'easel')
         return (
           <group>
@@ -8391,11 +8560,32 @@ function StudioMore({ items }) {
   )
 }
 
+/** True when every piece a dock control changes is switched off by the designed room type (no sofa picker in a home cinema). */
+function controlIsOff(room, rc, key, options) {
+  if (!rc?.off?.length) return false
+  const vals = options ? options.map((o) => o.id) : [false, true]
+  let lists
+  try {
+    lists = vals.map((v) => activeSlotsAll(room, { ...rc, [key]: v }).map(([s, v2]) => `${s}:${v2}`))
+  } catch {
+    return false
+  }
+  const changing = [...new Set(lists.flat())].filter((x) => !lists.every((l) => l.includes(x))).map((x) => x.split(':')[0])
+  return changing.length > 0 && changing.every((sl) => rc.off.includes(sl))
+}
+
 function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType }) {
-  const tabs = DOCKS[cfg.room]
-  const [tab, setTab] = useState(0)
-  useEffect(() => setTab(0), [cfg.room])
   const rc = cfg[cfg.room]
+  const tabs = useMemo(() => {
+    const all = DOCKS[cfg.room]
+    if (!rc?.off?.length) return all
+    const kept = all
+      .map((x) => ({ ...x, swaps: (x.swaps || []).filter((sw) => !controlIsOff(cfg.room, rc, sw.key, sw.options)), toggles: (x.toggles || []).filter((tg) => !controlIsOff(cfg.room, rc, tg.key)) }))
+      .filter((x) => x.swaps.length || x.toggles.length)
+    return kept.length ? kept : all
+  }, [cfg.room, rc])
+  const [tab, setTab] = useState(0)
+  useEffect(() => setTab(0), [cfg.room, rc?.label])
   const t = tabs[Math.min(tab, tabs.length - 1)]
   return (
     <div className={`${glass} pointer-events-auto w-full rounded-[26px] p-2`}>
@@ -13292,7 +13482,7 @@ function loadInitial() {
   const m = /^#([a-z]+)-([a-z]+)$/.exec(window.location.hash || '')
   if (m && STYLE_BY_ID[m[1]] && ROOM_BY_ID[m[2]]) {
     cfg = { ...cfg, style: m[1], room: m[2] }
-    if (!cfg[m[2]].planned) cfg[m[2]] = { ...planRoom(m[2], m[1], budget).rc, extras: cfg[m[2]].extras || [], planned: true }
+    if (!cfg[m[2]].planned) cfg[m[2]] = { ...planRoom(m[2], m[1], budget, cfg[m[2]].off, cfg[m[2]].on).rc, extras: cfg[m[2]].extras || [], label: cfg[m[2]].label, on: cfg[m[2]].on, planned: true }
     stage = 'studio'
   }
   return { cfg, stage, budget, hadSaved }
@@ -13483,12 +13673,14 @@ export default function App() {
     [veil]
   )
 
-  const planRoomFor = (c, room, b) => ({ ...planRoom(room, c.style, b).rc, extras: c[room].extras || [], label: c[room].label, planned: true })
+  const planRoomFor = (c, room, b) => ({ ...planRoom(room, c.style, b, c[room].off, c[room].on).rc, extras: c[room].extras || [], label: c[room].label, on: c[room].on, planned: true })
 
   const enterStudio = (roomId) =>
     go('studio', () => {
       const c = typeof roomId === 'string' ? { ...cfgRef.current, room: roomId } : cfgRef.current
-      setCfg({ ...c, [c.room]: { ...planRoomFor(c, c.room, budgetRef.current), label: undefined } })
+      // the plain room: a designed room type's switched-off pieces and signature extras do not carry over
+      const plain = c[c.room].label ? { ...c, [c.room]: { ...c[c.room], off: undefined, on: undefined, extras: [] } } : c
+      setCfg({ ...plain, [c.room]: { ...planRoomFor(plain, c.room, budgetRef.current), label: undefined } })
       setPreset('full')
       setDrawer((d) => ({ ...d, open: false }))
     })
@@ -13610,7 +13802,9 @@ export default function App() {
     (t) => {
       const build = () => {
         const c0 = { ...cfgRef.current, room: t.base }
-        setCfg({ ...c0, [t.base]: { ...planRoom(t.base, c0.style, budgetRef.current).rc, extras: [], label: t.name, planned: true } })
+        const off = t.off || []
+        const on = t.on || {}
+        setCfg({ ...c0, [t.base]: { ...planRoom(t.base, c0.style, budgetRef.current, off, on).rc, extras: [], label: t.name, on, planned: true } })
         setPreset('full')
         setDrawer((d) => ({ ...d, open: false }))
         const used = new Set()
@@ -13618,7 +13812,10 @@ export default function App() {
         budgetRef.current = Infinity // the room's own signature pieces never trigger the budget pop-up; the guardian bar still shows the total
         t.extras.forEach((x) => {
           const p = pieceFor(x, used)
-          dropExtra({ ...p, baseId: p.id }, `${t.name} · ${p.name}`)
+          // designed rooms place each signature piece where it works (facing the screen, against the right wall),
+          // at the size and form the layout was drawn for
+          const placed = x.at ? { forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: x.color } : {}
+          dropExtra({ ...p, baseId: p.id, ...placed }, `${t.name} · ${p.name}`)
         })
         budgetRef.current = lim
         notify(t.custom ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.` : `Your ${t.name} · ${t.extras.length} signature pieces placed.`)
