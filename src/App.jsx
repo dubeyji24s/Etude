@@ -27,6 +27,7 @@ import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import LouisAtelier from './LouisAtelier.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
+import { matchRooms, layoutRoom } from './homeLayout.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
@@ -11273,13 +11274,13 @@ const FLOOR_TONES = [
   { id: '#e8e3da', label: 'White oak' },
 ]
 
-function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, accent, onWallColour, notify, onUpload }) {
+function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, accent, onWallColour, notify, onUpload, studioWall, designed = [] }) {
   const [camOpen, setCamOpen] = useState(false)
   const [house, setHouse] = useState(() => loadHouse())
   const [phase, setPhase] = useState(() => (loadHouse() ? 'view' : 'setup'))
   const [plans, setPlans] = useState([{ src: null, name: 'Floor 1' }])
   const [widthM, setWidthM] = useState('')
-  const [wall, setWall] = useState({ color: '#ece7df', photo: null })
+  const [wall, setWall] = useState({ color: studioWall || '#ece7df', photo: null })
   const [floorTone, setFloorTone] = useState('#c9a77c')
   const [log, setLog] = useState([])
   const [err, setErr] = useState('')
@@ -11301,6 +11302,36 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       /* too large to save — the home still works this session */
     }
   }, [house])
+
+  // The blueprint follows the studio: the member's wall colour, and the rooms they designed, placed in their real rooms.
+  const placeDesigned = (h, quiet) => {
+    if (!h || !designed.length) return h
+    const hits = matchRooms(h.floors, designed)
+    const keep = h.items.filter((it) => !it.from)
+    const add = []
+    for (const m of hits) {
+      const fl = h.floors[m.level]
+      for (const { piece, px, py, yaw } of layoutRoom(fl, m.houseRoom, m.items, m.room)) {
+        const [x, z] = toWorld(fl, px, py)
+        add.push({ id: `d-${m.room}-${add.length}`, from: m.room, level: m.level, x, z, rot: yaw, name: piece.name, q: piece.q || piece.name, price: piece.price || 0, cat3d: piece.cat3d, shape: piece.shape, finish: piece.finish, color: piece.color, size: piece.size, photo: piece.photo, url: piece.amazonAffiliateUrl })
+      }
+    }
+    if (!quiet) {
+      const said = hits.map((m) => `${m.short} → ${m.houseRoom.name}`).join(' · ')
+      const missing = designed.filter((d) => !hits.some((m) => m.room === d.room)).map((d) => d.short)
+      notify?.(said ? `Placed as designed: ${said}${missing.length ? `. No matching room for ${missing.join(', ')}` : ''}` : 'None of your designed rooms has a matching room in this plan yet.')
+    }
+    return { ...h, items: [...keep, ...add] }
+  }
+  const wallTouched = useRef(false)
+  useEffect(() => {
+    if (studioWall && !wallTouched.current) setWall((w) => (w.color === studioWall ? w : { ...w, color: studioWall }))
+  }, [studioWall, open])
+  useEffect(() => {
+    if (!open || !house || !studioWall || house.wallManual || house.wallColor === studioWall) return
+    setHouse((h) => ({ ...h, wallColor: studioWall }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, studioWall])
 
   const readFile = (file) =>
     new Promise((res, rej) => {
@@ -11358,7 +11389,8 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       }
       say('Raising walls, laying floors and lighting your home…')
       await yieldUI()
-      const h = { floors, wallColor: wall.color, floorTone, items: house?.items?.filter((it) => it.level < floors.length) || [], builtAt: Date.now() }
+      say(designed.length ? `Placing the rooms you designed: ${designed.map((d) => d.short).join(', ')}…` : 'Ready for furniture.')
+      const h = placeDesigned({ floors, wallColor: wall.color, wallManual: wall.color !== studioWall, floorTone, items: house?.items?.filter((it) => it.level < floors.length && !it.from) || [], builtAt: Date.now() }, true)
       setHouse(h)
       setLevel(0)
       setMode('walk')
@@ -11466,6 +11498,16 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 </button>
               ))}
             </div>
+            {designed.length > 0 && (
+              <button onClick={() => setHouse((h) => placeDesigned(h))} className={`${glass} rounded-full px-3.5 py-2 text-[12.5px] text-white/85 hover:text-white`}>
+                Place my designed rooms
+              </button>
+            )}
+            {studioWall && house.wallColor !== studioWall && (
+              <button onClick={() => setHouse((h) => ({ ...h, wallColor: studioWall, wallManual: false }))} className={`${glass} flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] text-white/85 hover:text-white`}>
+                <span className="h-3 w-3 rounded-full ring-1 ring-white/40" style={{ background: studioWall }} /> Use my studio colour
+              </button>
+            )}
             <button onClick={() => setPanel((p) => !p)} className="rounded-full bg-[#f4efe7] px-4 py-2 text-[12.5px] font-semibold text-black">
               Furnish · {house.items.length}
             </button>
@@ -11555,6 +11597,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                     onClick={(e) => {
                       const r = e.currentTarget.getBoundingClientRect()
                       // object-cover: approximate by relative click position
+                      wallTouched.current = true
                       setWall((w) => ({ ...w, color: pickWallColour(wallImg.current, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height) }))
                     }}
                   />
@@ -11569,6 +11612,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                         try {
                           const src = await readFile(e.target.files?.[0])
                           const im = await loadImg(src)
+                          wallTouched.current = true
                           setWall({ photo: src, color: pickWallColour(im) })
                         } catch (er) {
                           setErr(er.message)
@@ -11580,9 +11624,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 <button onClick={() => setCamOpen(true)} className="mt-2 w-full rounded-xl border border-white/15 px-3 py-2 text-[12px] text-white/75 hover:border-white/40 hover:text-white">
                   Camera, video or listing screenshot
                 </button>
-                <RoomColourModal open={camOpen} onClose={() => setCamOpen(false)} onApply={(c, photo) => setWall({ color: c, photo: photo || wall.photo })} accent={accent} />
+                <RoomColourModal open={camOpen} onClose={() => setCamOpen(false)} onApply={(c, photo) => { wallTouched.current = true; setWall({ color: c, photo: photo || wall.photo }) }} accent={accent} />
                 <div className="mt-2 flex items-center gap-2">
-                  <input type="color" value={wall.color} onChange={(e) => setWall((w) => ({ ...w, color: e.target.value }))} aria-label="Wall colour" className="h-8 w-10 cursor-pointer rounded border border-white/20 bg-transparent" />
+                  <input type="color" value={wall.color} onChange={(e) => { wallTouched.current = true; setWall((w) => ({ ...w, color: e.target.value })) }} aria-label="Wall colour" className="h-8 w-10 cursor-pointer rounded border border-white/20 bg-transparent" />
                   <span className="font-mono text-[12px] text-white/70">{wall.color.toUpperCase()}</span>
                 </div>
               </div>
@@ -13203,6 +13247,20 @@ export default function App() {
   const homeOpenRef = useRef(false)
   homeOpenRef.current = homeOpen
   const total = useMemo(() => sumPrice(items), [items])
+  // Rooms the member designed in the studio, with the same pieces, colours and sizes, for the My Home blueprint.
+  const designedRooms = useMemo(
+    () =>
+      ['bedroom', 'living', 'kitchen', 'office', 'kids']
+        .filter((r) => cfg[r]?.planned)
+        .map((r) => ({
+          room: r,
+          short: ROOM_BY_ID[r].short,
+          items: activeProducts({ ...cfg, room: r })
+            .filter((p) => p.cat3d)
+            .map((p) => ({ ...p, color: swatchOf(p, style), size: p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8] })),
+        })),
+    [cfg, style]
+  )
   const lookup = useCallback((id) => PRODUCT_INDEX[id] || items.find((p) => p.id === id), [items])
 
   const toastTimer = useRef()
@@ -13964,6 +14022,8 @@ export default function App() {
         notify={notify}
         onUpload={() => setModal('upload')}
         onWallColour={(c) => mutate((x) => ({ ...x, wallColor: c }))}
+        studioWall={cfg.wallColor || style.scene.wall}
+        designed={designedRooms}
         onDesignRoom={(room) => {
           setHomeOpen(false)
           enterStudio(room)
