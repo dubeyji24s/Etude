@@ -63,6 +63,26 @@ const STYLE_WORDS = {
   milanese: /\b(milan(ese)?|quiet luxury|old money|italian|marble|elegant)\b/,
 }
 
+/** Which room the member is talking about ("our home office…", "a nursery…"); the earliest mention wins. */
+const ROOM_WORDS = [
+  ['office', /\b(home office|office|study room|workspace|work room|workroom)\b/],
+  ['kitchen', /\b(kitchen|kitchenette|breakfast nook)\b/],
+  ['kids', /\b(kids'? ?room|nursery|child'?s room|children'?s room|playroom|toddler'?s room|baby'?s room)\b/],
+  ['living', /\b(living room|lounge|family room|sitting room|drawing room|tv room|den)\b/],
+  ['bedroom', /\b(bedroom|master suite|guest room|sleeping room)\b/],
+  ['balcony', /\b(balcony|veranda|verandah)\b/],
+  ['patio', /\b(patio|terrace|backyard|deck|garden room)\b/],
+]
+export function roomFromText(text) {
+  const t = String(text || '').toLowerCase()
+  let best = null
+  for (const [id, re] of ROOM_WORDS) {
+    const m = t.match(re)
+    if (m && (best === null || m.index < best.at)) best = { id, at: m.index }
+  }
+  return best?.id || ''
+}
+
 // ------------------------------------------------------------------ traditions
 
 export const DIRS = ['N', 'E', 'S', 'W']
@@ -138,7 +158,7 @@ export function readBrief(text, extra = {}) {
   if (/\b(dog|cat|pets?|puppy|kitten)\b/.test(t)) traditions.add('pets')
   if (/\b(wheelchair|elderly|grandparents?|accessib|walker)\b/.test(t)) traditions.add('access')
   const words = t.split(' ').filter((w) => w.length > 3)
-  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, traditions: [...traditions], words }
+  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, room: roomFromText(text), traditions: [...traditions], words }
 }
 
 /** Adds what the site's AI understood (if anything) to the rules' brief. */

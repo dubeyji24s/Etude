@@ -6,7 +6,7 @@
  * Design: ink and ivory, one hairline gold, serif questions, no gradients, no emoji, no glow.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DIRS, DIR_NAME, QIBLA, TRADITIONS, mergeAi, planRoom, readBrief, sidesOf } from './louis.js'
+import { DIRS, DIR_NAME, QIBLA, TRADITIONS, mergeAi, planRoom, readBrief, roomFromText, sidesOf } from './louis.js'
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -72,7 +72,7 @@ function RoomCompass({ back, setBack }) {
   )
 }
 
-export default function LouisAtelier({ open, onClose, onCompose, products, room, roomName, style, styleName, budget, total, owned, siteBrief }) {
+export default function LouisAtelier({ open, onClose, onCompose, products, room: current, roomName: currentName, roomNameOf, style, styleName, budget, totalFor, ownedFor, siteBrief }) {
   const [step, setStep] = useState(0)
   const [text, setText] = useState('')
   const [trads, setTrads] = useState([])
@@ -97,9 +97,25 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room,
   const needCompass = chosen.some((t) => TRADITIONS.find((x) => x.id === t)?.needsCompass)
   const needCountry = chosen.includes('islam')
   const steps = needCompass ? 4 : 3
+  // the room the member is describing ("our home office…") — the studio walks there before Louis arranges it
+  const room = brief?.room || roomFromText(text) || current
+  const roomName = room === current ? currentName : roomNameOf(room)
+  const total = useMemo(() => totalFor(room), [totalFor, room])
+  const owned = useMemo(() => ownedFor(room), [ownedFor, room])
   const left = budget === Infinity ? Infinity : budget - total
 
-  const plan = useMemo(() => (brief ? planRoom({ brief, products, room, style, budgetLeft: left, back: back || null, country, owned }) : null), [brief, products, room, style, left, back, country, owned])
+  // A room already planned to the edge of the budget still deserves Louis: he keeps a styling allowance (about an eighth of
+  // the budget) and rebalances the room's main pieces around it, so the whole room still fits the budget.
+  const allowance = budget === Infinity ? Infinity : Math.round(budget * 0.12)
+  const rebalance = left !== Infinity && left < allowance
+  const plan = useMemo(() => {
+    if (!brief) return null
+    const p = planRoom({ brief, products, room, style, budgetLeft: rebalance ? allowance : left, back: back || null, country, owned })
+    if (!rebalance || !p.pieces.length) return p
+    const spent = p.pieces.reduce((s, x) => s + (x.product.price || 0), 0)
+    const notes = p.notes.filter((n) => !/uses (most of )?your (whole )?budget/.test(n))
+    return { ...p, spent, notes: ['I rebalanced the room’s main pieces to make space for these, so the whole room still fits your budget.', ...notes] }
+  }, [brief, products, room, style, left, back, country, owned, rebalance, allowance])
 
   const read = async () => {
     setReading(true)
@@ -191,7 +207,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room,
                 rows={4}
                 placeholder="A calm bedroom in walnut and ivory linen, with a corner to read and a small pooja shelf facing east…"
                 aria-label="Describe the room you imagine"
-                className="w-full resize-none border-0 border-b bg-transparent pb-4 font-serif text-[22px] leading-snug outline-none placeholder:text-white/25"
+                className="lux-field w-full resize-none border-0 border-b bg-transparent pb-4 font-serif text-[22px] leading-snug outline-none placeholder:text-white/25"
                 style={{ borderColor: 'rgba(239,232,220,.22)', color: IVORY }}
               />
               <div className="mt-6 text-[10.5px] uppercase tracking-[0.3em] text-white/35">Or begin from</div>
@@ -275,7 +291,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room,
                     } catch {
                       /* notifications blocked: the in-studio card still tells them */
                     }
-                    onCompose({ plan, brief, back: back || null })
+                    onCompose({ plan, brief, room, back: back || null, rebalance: rebalance ? plan.spent : null })
                   }}
                   className="ml-auto px-8 py-4 text-[11px] font-medium uppercase tracking-[0.32em] text-black transition hover:opacity-90 disabled:opacity-30"
                   style={{ background: IVORY }}

@@ -78,6 +78,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 :root { --ink: #0a0908; --ivory: #f4efe7; --champagne: #d8c3a0; --ease-lux: cubic-bezier(.19, 1, .22, 1); }
 ::selection { background: rgba(216, 195, 160, .32); color: #fff; }
 :focus-visible { outline: 1px solid rgba(216, 195, 160, .8); outline-offset: 3px; }
+.lux-field:focus-visible { outline: none; border-color: rgba(200, 169, 106, .75) !important; transition: border-color .4s ease; }
 
 @keyframes lux-rise { from { opacity: 0; transform: translateY(0.9em) rotate(2deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: blur(0) } }
 @keyframes lux-line { from { transform: translateY(105%) } to { transform: none } }

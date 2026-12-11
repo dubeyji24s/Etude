@@ -7558,11 +7558,11 @@ const Icon = {
 
 const glass = 'border border-[#d8c3a0]/[0.13] bg-[#0c0b0a]/55 backdrop-blur-2xl backdrop-saturate-150 shadow-[0_18px_60px_-20px_rgba(0,0,0,0.75)]'
 const BADGE_STYLE = {
-  '#1 Viral': 'border-rose-300/30 bg-rose-300/10 text-rose-100',
-  "Editor's Pick": 'border-amber-200/30 bg-amber-200/10 text-amber-100',
-  Trending: 'border-sky-300/30 bg-sky-300/10 text-sky-100',
-  'Best Seller': 'border-emerald-300/30 bg-emerald-300/10 text-emerald-100',
-  'Smart Buy': 'border-lime-200/25 bg-lime-200/10 text-lime-100',
+  '#1 Viral': 'border-[#c8a96a]/40 text-[#e6d3a8]',
+  "Editor's Pick": 'border-[#c8a96a]/40 text-[#e6d3a8]',
+  Trending: 'border-white/15 text-white/70',
+  'Best Seller': 'border-white/15 text-white/70',
+  'Smart Buy': 'border-white/15 text-white/70',
 }
 function Badge({ label }) {
   if (!label) return null
@@ -7656,19 +7656,19 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
         </button>
         {onAi && (
           <button onClick={onAi} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="Ask Étude AI">
-            <Icon.spark className="h-4 w-4" /> <span className="hidden sm:inline">Ask Étude AI</span>
+            <Icon.spark className="h-4 w-4" /> <span className="hidden xl:inline">Ask Étude</span>
           </button>
         )}
-        <button onClick={onUpload} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="Add your own product">
-          <Icon.upload className="h-4 w-4" /> <span className="hidden sm:inline">Add Your Product</span>
+        <button onClick={onUpload} className="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-white/80 transition hover:border-white/35 hover:text-white" aria-label="Add your own product" title="Add your own product">
+          <Icon.upload className="h-4 w-4" />
         </button>
         <button onClick={onCart} className="relative flex items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-4 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white">
           <Icon.wallet className="h-4 w-4" />
           <span className="hidden sm:inline">
             Budget <span className="tabular-nums text-white">{fmt(budget)}</span>
           </span>
-          <span className="flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[11.5px] font-semibold tabular-nums text-black">
-            <Icon.bag className="h-3.5 w-3.5" /> {SHOW_PRICES ? `${fmt(total)} · ` : ''}{count} pieces
+          <span className="flex items-center gap-1.5 rounded-full bg-[#efe8dc] px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-black">
+            <Icon.bag className="h-3.5 w-3.5" /> {SHOW_PRICES ? `${fmt(total)} · ` : ''}{count}
           </span>
         </button>
         <MemberChip member={member} onSignOut={onSignOut} />
@@ -7714,8 +7714,8 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
               </div>
             </div>
             <div className="relative mt-5">
-              <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-white/10" />
-              <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full" style={{ width: `${pos / 10}%`, background: 'linear-gradient(90deg, #34d399, #e8c46b, #f4efe7)' }} />
+              <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-white/10" />
+              <div className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full" style={{ width: `${pos / 10}%`, background: 'linear-gradient(90deg, rgba(200,169,106,.55), #c8a96a)' }} />
               <input type="range" min={0} max={1000} step={1} value={pos} onChange={(e) => setBudget(sliderToBudget(+e.target.value))} aria-label="Budget" className="budget-range relative w-full" />
               <div className="mt-1.5 flex justify-between text-[10.5px] tabular-nums text-white/35">
                 <span>{fmt(BUDGET_MIN)}</span>
@@ -7771,9 +7771,9 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
                     </div>
                     <div className="mt-1 flex gap-2 text-[10.5px] text-white/45">
                       {c.signature ? <span>{c.signature} Atelier</span> : null}
-                      {c.trending ? <span className="text-sky-200/80">{c.trending} Trending</span> : null}
-                      {c.value ? <span className="text-lime-200/80">{c.value} Smart Buy</span> : null}
-                      {!plan.fits && <span className="text-amber-200/80">essentials only</span>}
+                      {c.trending ? <span>{c.trending} Trending</span> : null}
+                      {c.value ? <span>{c.value} Smart Buy</span> : null}
+                      {!plan.fits && <span className="italic text-[#d9c59a]/80">essentials only</span>}
                     </div>
                   </li>
                 )
@@ -8182,10 +8182,10 @@ function StylePill({ styleId, setStyle, onCustomize }) {
 }
 
 function meterColor(ratio) {
-  if (ratio > 1) return { bar: 'linear-gradient(90deg,#f59e0b,#ef4444)', glow: '0 0 24px rgba(239,68,68,.65)', text: 'text-rose-200', label: 'Over limit' }
-  if (ratio > 0.92) return { bar: 'linear-gradient(90deg,#e8c46b,#f59e0b)', glow: '0 0 18px rgba(245,158,11,.55)', text: 'text-amber-200', label: 'Near limit' }
-  if (ratio > 0.7) return { bar: 'linear-gradient(90deg,#34d399,#e8c46b)', glow: '0 0 12px rgba(232,196,107,.35)', text: 'text-amber-100/90', label: 'On track' }
-  return { bar: 'linear-gradient(90deg,#10b981,#34d399)', glow: '0 0 12px rgba(52,211,153,.35)', text: 'text-emerald-200', label: 'Comfortable' }
+  if (ratio > 1) return { bar: '#d9a48f', glow: 'none', text: 'text-[#e7b9a6]', label: 'Above budget' }
+  if (ratio > 0.92) return { bar: '#c8a96a', glow: 'none', text: 'text-[#d9c59a]', label: 'At budget' }
+  if (ratio > 0.7) return { bar: '#c8a96a', glow: 'none', text: 'text-white/60', label: 'On track' }
+  return { bar: '#efe8dc', glow: 'none', text: 'text-white/60', label: 'Comfortable' }
 }
 
 function BudgetMeter({ total, budget, setBudget, onReplan }) {
@@ -8195,9 +8195,9 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
   const c = meterColor(ratio)
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} className={`${glass} block w-[300px] rounded-2xl px-4 py-2.5 text-left transition hover:border-white/25`} aria-label="Budget meter">
+      <button onClick={() => setOpen((o) => !o)} className={`${glass} block w-[240px] rounded-2xl px-4 py-2.5 text-left transition hover:border-white/25`} aria-label="Budget meter">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-white/45">Budget Guardian</span>
+          <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-white/40">Budget</span>
           <span className={`text-[10.5px] font-medium ${unlimited ? 'text-white/50' : c.text}`}>{unlimited ? 'No limit' : c.label}</span>
         </div>
         <div className="mt-1 flex items-baseline gap-1.5 tabular-nums">
@@ -8208,13 +8208,13 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
             </>
           ) : (
             <>
-              <span className="font-serif text-[22px] leading-none text-white">{unlimited ? 'Unlimited' : `≈ ${pctOf(total, budget)}%`}</span>
+              <span className="font-serif text-[19px] leading-none text-white">{unlimited ? 'Unlimited' : `${pctOf(total, budget)}%`}</span>
               <span className="text-[12px] text-white/45">{unlimited ? 'budget' : `of your ${fmt(budget)} budget`}</span>
             </>
           )}
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full transition-all duration-700" style={{ width: unlimited ? '100%' : `${Math.min(100, ratio * 100)}%`, background: unlimited ? 'linear-gradient(90deg,rgba(255,255,255,.15),rgba(255,255,255,.35))' : c.bar, boxShadow: unlimited ? 'none' : c.glow }} />
+        <div className="mt-2 h-px overflow-hidden bg-white/10">
+          <div className="h-full transition-all duration-700 ease-out" style={{ width: unlimited ? '100%' : `${Math.min(100, ratio * 100)}%`, background: unlimited ? 'rgba(255,255,255,.3)' : c.bar }} />
         </div>
       </button>
       {open && (
@@ -8261,6 +8261,53 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
   )
 }
 
+/** The studio's quieter actions, folded into one menu so the room stays the hero. */
+function StudioMore({ items }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const off = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    const esc = (e) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', off)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', off)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="More" className={`${glass} grid h-11 w-11 place-items-center rounded-full text-white/80 transition hover:text-white`}>
+        <span className="flex gap-[3px]">
+          <i className="h-[3px] w-[3px] rounded-full bg-current" />
+          <i className="h-[3px] w-[3px] rounded-full bg-current" />
+          <i className="h-[3px] w-[3px] rounded-full bg-current" />
+        </span>
+      </button>
+      <div
+        className={`absolute right-0 top-[calc(100%+8px)] z-30 w-[236px] origin-top-right rounded-2xl border border-white/10 p-1.5 shadow-2xl backdrop-blur-xl transition duration-300 ease-out ${open ? 'scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0'}`}
+        style={{ background: 'rgba(14,13,12,0.9)' }}
+      >
+        {items.map((it) => (
+          <button
+            key={it.label}
+            tabIndex={open ? 0 : -1}
+            onClick={() => {
+              setOpen(false)
+              it.run()
+            }}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] text-white/80 transition hover:bg-white/[0.06] hover:text-white"
+          >
+            <it.icon className="h-4 w-4 text-[#c8a96a]" />
+            {it.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType }) {
   const tabs = DOCKS[cfg.room]
   const [tab, setTab] = useState(0)
@@ -8274,7 +8321,7 @@ function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType })
           {tabs.map((x, i) => (
             <button key={x.tab} onClick={() => setTab(i)} className={`relative whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-medium transition ${i === tab ? 'text-white' : 'text-white/45 hover:text-white/80'}`}>
               {x.tab}
-              {i === tab && <span className="absolute inset-x-3 -bottom-0.5 h-px" style={{ background: accent }} />}
+              {i === tab && <span className="absolute inset-x-3 -bottom-0.5 h-px bg-[#c8a96a]" />}
             </button>
           ))}
         </div>
@@ -8304,7 +8351,7 @@ function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType })
                   className={`flex min-w-[148px] shrink-0 flex-col items-start rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-300 ${on ? 'border-white/40 bg-white/12' : 'border-white/[0.06] bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.07]'}`}
                 >
                   <span className="flex items-center gap-2 text-[12.5px] font-medium text-white">
-                    <span className={`h-1.5 w-1.5 rounded-full transition ${on ? '' : 'bg-white/20'}`} style={on ? { background: accent, boxShadow: `0 0 8px ${accent}` } : undefined} />
+                    <span className={`h-1.5 w-1.5 rounded-full transition ${on ? '' : 'bg-white/20'}`} style={on ? { background: '#c8a96a' } : undefined} />
                     {o.label}
                   </span>
                   <span className="mt-0.5 pl-3.5 text-[11px] text-white/45">{o.sub}</span>
@@ -8321,7 +8368,7 @@ function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType })
                 aria-pressed={!!on}
                 className={`flex min-w-[168px] shrink-0 items-center gap-3 rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-300 ${on ? 'border-white/30 bg-white/[0.09]' : 'border-white/[0.06] bg-white/[0.03] hover:border-white/20'}`}
               >
-                <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? '' : 'bg-white/15'}`} style={on ? { background: accent } : undefined}>
+                <span className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-300 ${on ? '' : 'bg-white/15'}`} style={on ? { background: '#c8a96a' } : undefined}>
                   <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all duration-300 ${on ? 'left-[18px]' : 'left-0.5'}`} />
                 </span>
                 <span className="leading-tight">
@@ -8333,17 +8380,12 @@ function Dock({ cfg, setRoomCfg, setRoom, accent, onUpload, onCatalog, onType })
           })}
         </div>
         <div className="flex shrink-0 flex-col gap-1.5 pb-1 pr-1">
-          <button
-            onClick={onUpload}
-            className="group relative flex flex-1 items-center gap-2 overflow-hidden rounded-2xl px-3.5 text-[12px] font-semibold text-black transition"
-            style={{ background: `linear-gradient(120deg, #f4efe7, ${accent})` }}
-          >
-            <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
-            <Icon.spark className="relative h-4 w-4" />
-            <span className="relative whitespace-nowrap">Upload Photo → 3D Item</span>
+          <button onClick={onUpload} className="flex flex-1 items-center gap-2 rounded-2xl border border-[#c8a96a]/40 px-3.5 text-[12px] font-medium text-[#efe8dc] transition duration-300 hover:border-[#c8a96a] hover:bg-white/[0.04]">
+            <Icon.upload className="h-4 w-4 text-[#c8a96a]" />
+            <span className="whitespace-nowrap">Add from a photo</span>
           </button>
-          <button onClick={onCatalog} className="flex flex-1 items-center gap-2 rounded-2xl border border-white/15 px-3.5 text-[12px] font-medium text-white/85 transition hover:border-white/35 hover:text-white">
-            <Icon.search className="h-4 w-4" /> Browse Global Catalog
+          <button onClick={onCatalog} className="flex flex-1 items-center gap-2 rounded-2xl border border-white/10 px-3.5 text-[12px] font-medium text-white/75 transition duration-300 hover:border-white/30 hover:text-white">
+            <Icon.search className="h-4 w-4" /> Catalogue
           </button>
         </div>
       </div>
@@ -8789,19 +8831,18 @@ function BudgetAlert({ alert, budget, onRevert, onContinue }) {
       <div
         role="alertdialog"
         aria-modal="true"
-        className="relative w-full max-w-[480px] animate-[rise_.45s_cubic-bezier(.22,1,.36,1)] overflow-hidden rounded-[28px] border border-rose-200/20 p-7 text-center shadow-[0_30px_120px_-20px_rgba(239,68,68,.45)] backdrop-blur-2xl"
-        style={{ background: 'linear-gradient(160deg, rgba(40,16,16,.82), rgba(14,12,12,.88))' }}
+        className="relative w-full max-w-[480px] animate-[rise_.45s_cubic-bezier(.22,1,.36,1)] overflow-hidden rounded-[28px] border border-[#c8a96a]/25 p-7 text-center shadow-[0_30px_120px_-20px_rgba(0,0,0,.8)] backdrop-blur-2xl"
+        style={{ background: 'linear-gradient(160deg, rgba(26,23,20,.9), rgba(12,11,10,.92))' }}
       >
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-80 -translate-x-1/2 rounded-full bg-rose-500/25 blur-3xl" />
-        <div className="relative mx-auto grid h-12 w-12 place-items-center rounded-full border border-rose-200/30 bg-rose-400/15 text-rose-100">
+        <div className="relative mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#c8a96a]/50 text-[#e6d3a8]">
           <Icon.alert className="h-6 w-6" />
         </div>
-        <div className="relative mt-4 text-[11px] font-medium uppercase tracking-[0.2em] text-rose-100/60">Budget Guardian</div>
+        <div className="relative mt-4 text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">Your budget</div>
         <h3 className="relative mt-2 font-serif text-[30px] font-light leading-[1.05] text-white">
           {SHOW_PRICES ? (
-            <>You exceeded your {fmt(budget)} limit by <span className="text-rose-200">{fmt(alert.over)}</span>.</>
+            <>You exceeded your {fmt(budget)} limit by <span className="text-[#e6d3a8]">{fmt(alert.over)}</span>.</>
           ) : (
-            <>This would take you past your {fmt(budget)} budget <span className="text-rose-200">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
+            <>This would take you past your {fmt(budget)} budget <span className="text-[#e6d3a8]">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
           )}
         </h3>
         <p className="relative mt-3 text-[13px] text-white/55">
@@ -9864,7 +9905,7 @@ Do not guess a brand or model you cannot see. If the image does not show a home 
                   <span className="tabular-nums">{Math.round((Math.min(step, SCAN_STEPS.length) / SCAN_STEPS.length) * 100)}%</span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(Math.min(step, SCAN_STEPS.length) / SCAN_STEPS.length) * 100}%`, background: `linear-gradient(90deg, #7dd3fc, ${accent})` }} />
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(Math.min(step, SCAN_STEPS.length) / SCAN_STEPS.length) * 100}%`, background: '#c8a96a' }} />
                 </div>
                 <ol className="mt-4 space-y-2">
                   {SCAN_STEPS.map((s, i) => (
@@ -13634,14 +13675,41 @@ export default function App() {
     }
     return null
   }
-  const composeLouis = ({ plan, brief }) => {
+  // what Louis needs to know about a room before he walks into it
+  const louisTotalFor = useCallback(
+    (r) => (r === cfg.room ? total : sumPrice(activeProducts({ ...cfg, room: r, [r]: cfg[r].planned ? cfg[r] : planRoomFor(cfg, r, budget) }))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cfg, total, budget]
+  )
+  const louisOwnedFor = useCallback((r) => (cfg[r].extras || []).flatMap((e) => [e.cat3d, e.shape]), [cfg])
+  const louisRoomName = useCallback((r) => roomTitle({ ...cfg, room: r }), [cfg])
+  const composeLouis = ({ plan, brief, room: target, rebalance }) => {
     setLouisOpen(false)
     setLouisDone(null)
     const run = ++louisRan.current
     const before = cfgRef.current
-    const room = before.room
+    const room = target || before.room
+    const switching = room !== before.room
+    // the member described another room ("our home office…"): walk there first, then arrange it
+    if (switching) setRoom(room)
+    const lead = switching ? 1500 : 0
+    // "LED strips behind the desk" → the studio's own LED lighting, exactly as Match my home does it
+    const wish = /\b(led|leds|light ?strips?|strip lights?|neon|rgb|backlit|backlight(ing)?|cove light(ing|s)?)\b/i.test(brief.text || '') ? readWish(brief.text) : null
     louisPlace.corner = 0
-    if (brief.wallColor) setCfg({ ...cfgRef.current, wallColor: brief.wallColor })
+    setTimeout(() => {
+      if (louisRan.current !== run) return
+      let next = cfgRef.current
+      if (brief.wallColor) next = { ...next, wallColor: brief.wallColor }
+      if (wish?.led) next = { ...next, led: wish.led }
+      if (rebalance != null && budgetRef.current !== Infinity) {
+        // make room in the budget for Louis's pieces: the main pieces are re-planned for what is left
+        const extras = next[room].extras || []
+        const b = budgetRef.current - rebalance - extras.reduce((s, e) => s + (e.price || 0), 0)
+        next = { ...next, [room]: { ...planRoomFor(next, room, Math.max(0, b)), label: next[room].label } }
+      }
+      if (next !== cfgRef.current) setCfg(next)
+    }, lead)
+    const notes = wish?.said?.length ? [...wish.said.map((x) => `${x}.`), ...plan.notes] : plan.notes
     setPreset('full')
     let altar = null
     const placed = []
@@ -13665,7 +13733,7 @@ export default function App() {
             if (louisRan.current !== run) return
             setLouisRun(null)
             setHighlight(null)
-            setLouisDone({ summary: plan.summary, notes: plan.notes, count: total, before })
+            setLouisDone({ summary: plan.summary, notes, count: total, before })
             const body = `${total} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits your budget.`
             try {
               if ('Notification' in window && Notification.permission === 'granted') new Notification('Louis · Your room is ready', { body, icon: '/favicon.svg', tag: 'louis-room' })
@@ -13683,7 +13751,7 @@ export default function App() {
             }
           }, 900)
         }
-      }, 700 + i * 850)
+      }, 700 + lead + i * 850)
     })
   }
   const siteBrief = ON_SITE
@@ -13860,23 +13928,18 @@ export default function App() {
               <StylePill styleId={cfg.style} setStyle={setStyle} onCustomize={() => setModal('palette')} />
               <LouisButton glassy onClick={() => setLouisOpen(true)} />
               <button onClick={() => setHomeMatch('wish')} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Lighting and wall colour">
-                <span className="h-3.5 w-3.5 rounded-full" style={{ background: cfg.led ? (cfg.led.color === 'rainbow' ? RAINBOW : cfg.led.color) : cfg.wallColor || style.scene.wall, boxShadow: cfg.led ? `0 0 12px 2px ${cfg.led.color === 'rainbow' ? '#b66bff' : cfg.led.color}` : undefined }} />
+                <span className="h-3.5 w-3.5 rounded-full ring-1 ring-white/30" style={{ background: cfg.led ? (cfg.led.color === 'rainbow' ? RAINBOW : cfg.led.color) : cfg.wallColor || style.scene.wall }} />
                 <span className="hidden sm:inline">Glow</span>
               </button>
-              {ai && (
-                <button onClick={() => setAiOpen((o) => !o)} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Ask Étude AI">
-                  <Icon.spark className="h-4 w-4" style={{ color: accent }} /> <span className="hidden sm:inline">Ask Étude AI</span>
-                </button>
-              )}
-              <button onClick={() => setHomeOpen(true)} className={`${glass} hidden h-11 items-center gap-2 rounded-full px-4 text-[12.5px] text-white/85 transition hover:text-white md:flex`} title="Walk through your own home in 3D">
-                <Icon.home className="h-4 w-4" /> My Home
-              </button>
-              <button onClick={openBoard} className={`${glass} hidden h-11 items-center gap-2 rounded-full px-4 text-[12.5px] text-white/85 transition hover:text-white md:flex`} title="Mood board and proposal">
-                <Icon.grid className="h-4 w-4" /> Board
-              </button>
-              <button onClick={save} className={`${glass} grid h-11 w-11 place-items-center rounded-full text-white/80 transition hover:text-white`} title="Save room" aria-label="Save room">
-                <Icon.heart className="h-[18px] w-[18px]" />
-              </button>
+              <StudioMore
+                items={[
+                  ai && { label: 'Ask Étude', icon: Icon.spark, run: () => setAiOpen((o) => !o) },
+                  { label: 'My Home in 3D', icon: Icon.home, run: () => setHomeOpen(true) },
+                  { label: 'Mood board & proposal', icon: Icon.grid, run: openBoard },
+                  { label: 'Save this room', icon: Icon.heart, run: save },
+                  { label: 'Add a piece from a photo', icon: Icon.upload, run: () => setModal('upload') },
+                ].filter(Boolean)}
+              />
               <button onClick={() => setDrawer((d) => ({ open: !d.open, tab: 'room' }))} className="flex h-11 items-center gap-2 rounded-full bg-[#f4efe7] pl-4 pr-1.5 text-[13px] font-semibold text-black shadow-lg transition hover:bg-white">
                 <Icon.bag className="h-4 w-4 shrink-0" />
                 <span className="whitespace-nowrap">
@@ -14063,11 +14126,12 @@ export default function App() {
         products={FIND_PRODUCTS}
         room={cfg.room}
         roomName={roomTitle(cfg)}
+        roomNameOf={louisRoomName}
         style={cfg.style}
         styleName={style.name}
         budget={budget}
-        total={total}
-        owned={(cfg[cfg.room].extras || []).flatMap((e) => [e.cat3d, e.shape])}
+        totalFor={louisTotalFor}
+        ownedFor={louisOwnedFor}
         siteBrief={siteBrief}
       />
       {louisRun && (
