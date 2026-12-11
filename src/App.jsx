@@ -7717,7 +7717,11 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
   const tier = [...BUDGET_TIERS].reverse().find((t) => budget >= t.id) || BUDGET_TIERS[0]
   const fade = (d) => `transition-all duration-1000 ${active ? 'opacity-100' : 'translate-y-3 opacity-0'}` + ` delay-[${d}ms]`
   return (
-    <div className="thin-scroll flex h-full flex-col overflow-y-auto px-6 pb-10 pt-24 transition-[background] duration-1000 md:px-12 md:pb-14 md:pt-28" style={wallColor ? { background: `radial-gradient(120% 95% at 85% 0%, ${wallColor}55 0%, ${wallColor}22 38%, transparent 70%)` } : undefined}>
+    <div
+      className="thin-scroll flex h-full flex-col overflow-y-auto px-6 pb-10 pt-24 transition-[background] duration-1000 md:px-12 md:pb-14 md:pt-28"
+      // text scrolling up fades out before it reaches the logo and menu, instead of running underneath them
+      style={{ ...(wallColor ? { background: `radial-gradient(120% 95% at 85% 0%, ${wallColor}55 0%, ${wallColor}22 38%, transparent 70%)` } : {}), WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, transparent 56px, #000 96px)', maskImage: 'linear-gradient(to bottom, transparent 0, transparent 56px, #000 96px)' }}
+    >
       <div className="grid items-end gap-8 lg:mt-auto lg:grid-cols-[1.25fr_1fr]">
         <div>
           <div className={`mb-4 flex items-center gap-3 text-[12px] text-white/55 ${fade(200)}`}>
@@ -7744,13 +7748,24 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
             </div>
             <div className="relative mt-5">
               <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full bg-white/10" />
-              <div className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full" style={{ width: `${pos / 10}%`, background: 'linear-gradient(90deg, rgba(200,169,106,.55), #c8a96a)' }} />
-              <input type="range" min={0} max={1000} step={1} value={pos} onChange={(e) => setBudget(sliderToBudget(+e.target.value))} aria-label="Budget" className="budget-range relative w-full" />
-              <div className="mt-1.5 flex justify-between text-[10.5px] tabular-nums text-white/35">
-                <span>{fmt(BUDGET_MIN)}</span>
-                <span>{fmt(5000)}</span>
-                <span>{fmt(15000)}</span>
-                <span>Unlimited</span>
+              {/* the gold line ends exactly under the knob's centre */}
+              <div className="absolute left-0 top-1/2 h-[2px] -translate-y-1/2 rounded-full" style={{ width: trackAt(pos), background: 'linear-gradient(90deg, rgba(200,169,106,.55), #c8a96a)' }} />
+              {BUDGET_MARKS.map(([v]) => (
+                <span key={v} className={`pointer-events-none absolute top-1/2 h-[6px] w-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-500 ${pos >= v - 0.5 ? 'bg-[#c8a96a]' : 'bg-white/25'}`} style={{ left: trackAt(v) }} />
+              ))}
+              <input type="range" min={0} max={1000} step="any" value={pos} onChange={(e) => setBudget(sliderToBudget(+e.target.value))} aria-label="Budget" aria-valuetext={budget === Infinity ? 'Unlimited' : fmt(budget)} className="budget-range relative w-full" />
+              <div className="relative mt-1.5 h-4 text-[10.5px] tabular-nums">
+                {BUDGET_MARKS.map(([v, b]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setBudget(b)}
+                    className={`absolute top-0 -translate-x-1/2 whitespace-nowrap transition-colors duration-500 hover:text-white ${budget === b ? 'text-[#d8c3a0]' : 'text-white/35'}`}
+                    style={{ left: trackAt(v) }}
+                  >
+                    {b === Infinity ? 'Unlimited' : fmt(b)}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
@@ -8136,8 +8151,46 @@ function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d, onType 
   )
 }
 
-const sliderToBudget = (v) => (v >= 1000 ? Infinity : Math.round((BUDGET_MIN * Math.pow(BUDGET_MAX / BUDGET_MIN, v / 1000)) / 100) * 100)
-const budgetToSlider = (b) => (b === Infinity ? 1000 : Math.round((Math.log(b / BUDGET_MIN) / Math.log(BUDGET_MAX / BUDGET_MIN)) * 1000))
+/*
+ * The budget line has evenly spaced marks ($1,000 · $5,000 · $15,000 · Unlimited) and the knob sits exactly on a mark
+ * when the number says that amount: each third of the line is its own smooth (logarithmic) stretch between two marks.
+ * Amounts land on clean steps ($100 under $5k, $250 to $15k, $500 above), so the number never reads like $7,437.
+ */
+const BUDGET_KNOTS = [
+  [0, BUDGET_MIN],
+  [1000 / 3, 5000],
+  [2000 / 3, 15000],
+  [999, BUDGET_MAX],
+]
+const BUDGET_MARKS = [
+  [0, BUDGET_MIN],
+  [1000 / 3, 5000],
+  [2000 / 3, 15000],
+  [1000, Infinity],
+]
+const budgetStep = (b) => (b < 5000 ? 100 : b < 15000 ? 250 : 500)
+const sliderToBudget = (v) => {
+  if (v >= 1000) return Infinity
+  if (v >= 999) return BUDGET_MAX
+  let i = 0
+  while (i < BUDGET_KNOTS.length - 2 && v > BUDGET_KNOTS[i + 1][0]) i++
+  const [v0, b0] = BUDGET_KNOTS[i]
+  const [v1, b1] = BUDGET_KNOTS[i + 1]
+  const raw = b0 * Math.pow(b1 / b0, (v - v0) / (v1 - v0))
+  const st = budgetStep(raw)
+  return Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, Math.round(raw / st) * st))
+}
+const budgetToSlider = (b) => {
+  if (b === Infinity) return 1000
+  const x = Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, b))
+  let i = 0
+  while (i < BUDGET_KNOTS.length - 2 && x > BUDGET_KNOTS[i + 1][1]) i++
+  const [v0, b0] = BUDGET_KNOTS[i]
+  const [v1, b1] = BUDGET_KNOTS[i + 1]
+  return v0 + ((v1 - v0) * Math.log(x / b0)) / Math.log(b1 / b0)
+}
+/** Where on the track (CSS) a slider value sits: the knob's centre travels 13px in from each end (26px knob). */
+const trackAt = (v) => `calc(13px + (100% - 26px) * ${Math.min(1000, Math.max(0, v)) / 1000})`
 
 /** A slow ink veil between scenes (owner, Dec 11: transitions must be smooth). It fades in, the new scene is built while
  *  the screen is covered, and it only lifts once that scene has drawn, so no half-loaded frame or hitch is ever seen. */
