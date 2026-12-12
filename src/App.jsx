@@ -1587,13 +1587,40 @@ function planRoom(room, style, budget, off = [], on = {}) {
  * room's first, defining piece. A riser with no raised seat left goes too. The base room is then planned with what is left.
  */
 const CORE_SLOTS = { bedroom: ['bed'], living: ['sofa'], kitchen: ['cabinets', 'sink', 'range'], office: ['desk', 'chair'], kids: ['kidsbed'] }
+/** Every kind of seat (sofas, recliners, armchairs, dining and bar chairs, benches, stools, bean bags). */
+const isSeatKind = (c) => UPHOLSTERED.has(c) || SHAPE_CAT[c] === 'chair' || ['chair', 'banquette', 'bench', 'stool', 'barstool', 'sofa', 'recliner'].includes(c)
+const ACCESSORY_CATS = new Set(['speaker', 'soundbar', 'wallart', 'art', 'frame', 'neon', 'sign', 'clock', 'vr', 'gadget'])
 const DECOR_CATS = new Set(['rug', 'wallart', 'plant', 'lantern', 'tablelamp', 'minifridge', 'basket', 'topiary', 'peony', 'vase', 'sculpture', 'orchid', 'lavender', 'candle', 'globe', 'tulips', 'flower', 'wallshelf', 'wallmirror', 'mirror', 'curtain', 'bowl', 'books', 'shell', 'nightlight', 'camera', 'planterbox', 'headphones', 'gadget', 'vr', 'turntable', 'cart', 'lamp', 'pedestal', 'cabinet'])
 // Owner, Dec 12, 2026: "give them decent quality couches and a less quality TV so everything still fits, or less costly decorating
 // items" — a piece may also become a cheaper piece of a related kind (a sofa or a single recliner instead of theatre recliners, a
 // 55" TV instead of a 120" cinema screen). Kinds that can stand in for each other, and listings that are not a decent stand-in.
 const SUB_KINDS = { recliner: ['recliner', 'sofa'], sofa: ['sofa', 'recliner'], tv: ['tv'], rug: ['rug'], curtain: ['curtain'], bed: ['bed'], desk: ['desk'], bookcase: ['bookcase'], tablelamp: ['tablelamp'], lamp: ['lamp'], wallart: ['wallart'], plant: ['plant'] }
 const NOT_A_STAND_IN = /\b(easel|floor stand|mount|futon|daybed|outdoor|wicker|teak|rope|nursery|lift|kids?|toddler|value)\b/i
+// Owner, Dec 12 (2nd): "add some more chairs but less costly chairs — at least 3 chairs in a home theatre, even if they are less
+// costly, rather than cutting things; downgrade the quality or include less accessories (decoration, speakers, artwork) — for
+// everything". Seats may become cheaper LOUNGE seats (bean bags, slipper, barrel, club chairs…), never plastic shell, dining,
+// office or bar seats.
+const LOUNGE_SEATS = new Set(['beanbag', 'slipper', 'barrel', 'club', 'swivel', 'lounge', 'wing', 'papasan', 'pedegg', 'cane', 'sling'])
+const LOUNGE_PIECES = new Set(['recliner', 'sofa', 'club', 'wing', 'lounge', 'barrel', 'slipper', 'swivel', 'beanbag', 'chaise', 'egg', 'rocker'])
+const isLoungeSeat = (p) => (p.cat3d === 'chair' && LOUNGE_SEATS.has(p.shape) && !/\b(dining|desk|office|bar)\b/i.test(p.name)) || (p.cat3d === 'recliner' && p.shape !== 'glider')
+/** How many people a seat holds (a theatre pair 2, a loveseat 2, a 3-seat sofa 3, a set of 4 chairs 4). */
+const seatsOf = (p, size) => {
+  if (!p) return 0
+  const n = p.name || ''
+  if (/set of 4/i.test(n)) return 4
+  if (/\(pair\)|row of 2|set of 2|loveseat|2-seat/i.test(n) || p.shape === 'theater') return 2
+  if (p.cat3d === 'sofa') {
+    const w = (size || p.size || [2])[0]
+    return w < 1.7 ? 2 : w < 2.5 ? 3 : 4
+  }
+  if (p.cat3d === 'bench' || p.cat3d === 'banquette') return 2
+  return 1
+}
 const substitutesFor = (x, cat) => {
+  if (LOUNGE_PIECES.has(x.cat3d)) {
+    const sofaOk = x.cat3d === 'recliner' || x.cat3d === 'sofa'
+    return FIND_PRODUCTS.filter((p) => p.price > 0 && !NOT_A_STAND_IN.test(p.name) && (isLoungeSeat(p) || (sofaOk && p.cat3d === 'sofa')))
+  }
   const kinds = SUB_KINDS[cat] || SUB_KINDS[x.cat3d]
   if (!kinds) return []
   // a floor covering stands in only at a similar size (a small sheepskin is not a cinema carpet)
@@ -1633,31 +1660,33 @@ function fitRoomType(t, style, budget) {
   let baseMin = unlimited ? 0 : planRoom(t.base, style, 0, baseOff, on).total
   const over = () => !unlimited && baseMin + cost() > budget
   const dropped = []
-  // what each piece is: decor and accessories give way first, then the screen, speakers and storage, the seats last
-  const isSeat = (p) => UPHOLSTERED.has(p.x.cat3d)
+  // what each piece is: decor and accessories (speakers, artwork) give way first, then the screen and storage, the seats last
+  const isSeat = (p) => isSeatKind(p.x.cat3d)
+  const isAccessory = (p) => DECOR_CATS.has(p.x.cat3d) || ACCESSORY_CATS.has(p.x.cat3d)
   const phase = (p) => (DECOR_CATS.has(p.x.cat3d) ? 0 : isSeat(p) ? 2 : 1)
   const groups = (f) => [...new Set(kept().filter(f).map((p) => p.o))]
   const copies = (o) => kept().filter((p) => p.o === o).length
-  // 1. cheaper versions, one step at a time (the next cheaper option, biggest saving first), decor -> screen/storage -> seats
-  for (const ph of [0, 1, 2])
-    while (over()) {
-      let pick = null
-      for (const o of groups((p) => phase(p) === ph)) {
-        let j = o.at - 1
-        while (j >= 0 && priceOf(o, j) >= priceOf(o)) j--
-        if (j < 0) continue
-        const save = (priceOf(o) - priceOf(o, j)) * copies(o)
-        if (!pick || save > pick.save) pick = { o, j, save }
-      }
-      if (!pick) break
-      pick.o.at = pick.j
+  // seats: a same-kind option holds as many as the layout drew, a stand-in as many as it really holds
+  const seatsAt = (p, j = p.o.at) => (p.o.opts[j].sub ? seatsOf(p.o.opts[j].p) : seatsOf({ ...p.o.opts[j].p, name: p.x.name, shape: p.x.shape || p.o.opts[j].p.shape }, p.x.size))
+  const seatsKept = (o, j) => kept().filter(isSeat).reduce((s, p) => s + (p.o === o ? seatsAt(p, j) : seatsAt(p)), 0)
+  // every room keeps its seats: never fewer than it was designed with, up to 3 (a home cinema always seats at least 3)
+  const minSeats = Math.min(3, pieces.filter(isSeat).reduce((s, p) => s + seatsAt(p, p.o.best), 0))
+  const allSeats = pieces.filter(isSeat).reduce((s, p) => s + seatsAt(p, p.o.best), 0)
+  let floor = minSeats
+  const okSeats = (o, j) => seatsKept(o, j) >= floor
+  // one cheaper step for a group: the next cheaper option that still seats enough people
+  const stepDown = (ph) => {
+    let pick = null
+    for (const o of groups((p) => phase(p) === ph)) {
+      let j = o.at - 1
+      while (j >= 0 && (priceOf(o, j) >= priceOf(o) || (ph === 2 && !okSeats(o, j)))) j--
+      if (j < 0) continue
+      const save = (priceOf(o) - priceOf(o, j)) * copies(o)
+      if (!pick || save > pick.save) pick = { o, j, save }
     }
-  // 2. still over at the cheapest versions: leave optional pieces out: decor, then repeats (last first), then anything but the
-  // first piece; seats are kept longest; the room's first piece and its first seat (a cinema without a seat is not a cinema)
-  // are never left out
-  const firstSeat = pieces.find((p) => UPHOLSTERED.has(p.x.cat3d))
-  const rank = (p) => (p.i === 0 || p === firstSeat ? -1 : DECOR_CATS.has(p.x.cat3d) ? 4 : p.repeat ? 3 : UPHOLSTERED.has(p.x.cat3d) || p.x.cat3d === 'riser' ? 1 : 2)
-  const order = [...pieces].filter((p) => rank(p) >= 0).sort((a, b) => rank(b) - rank(a) || b.i - a.i)
+    if (pick) pick.o.at = pick.j
+    return !!pick
+  }
   const dropOne = (p) => {
     p.dropped = true
     dropped.push(p.x.name)
@@ -1668,27 +1697,54 @@ function fitRoomType(t, style, budget) {
       dropped.push(riser.x.name)
     }
   }
-  for (const p of order) {
-    if (!over()) break
-    if (!p.dropped && priceOf(p.o) > 0) dropOne(p)
-  }
-  // 3. still over: the base room's optional pieces go too (never its defining ones: the bed, the sofa, the kitchen run…)
-  const leftBase = []
-  while (over()) {
-    const rc0 = planRoom(t.base, style, 0, baseOff, on).rc
-    const core = CORE_SLOTS[t.base] || [activeSlots(t.base, rc0)[0]?.[0]]
-    let pick = null
-    for (const [slot] of activeSlots(t.base, rc0)) {
-      if (core.includes(slot) || baseOff.includes(slot)) continue
-      const m = planRoom(t.base, style, 0, [...baseOff, slot], on).total
-      if (m < baseMin && (!pick || m < pick.m)) pick = { slot, m }
+  const dropWhile = (list) => {
+    for (const p of list) {
+      if (!over()) return
+      if (p.dropped || p.i === 0 || priceOf(p.o) <= 0) continue
+      if (isSeat(p) && kept().filter(isSeat).reduce((s, q) => s + (q === p ? 0 : seatsAt(q)), 0) < minSeats) continue
+      dropOne(p)
     }
-    if (!pick) break
-    baseOff = [...baseOff, pick.slot]
-    baseMin = pick.m
-    leftBase.push(pick.slot)
   }
-  // 4. room left over: the pieces left out come back (at their cheapest), most important first, while they still fit
+  const lastFirst = (f) => pieces.filter(f).sort((a, b) => b.i - a.i)
+  // the room's own optional pieces (its base slots): accessories first, its seats only at the very end
+  const BASE_SEAT_SLOTS = new Set(['sofa', 'chair', 'accentchair', 'balseating', 'beanbag', 'bench', 'kidschair', 'nookchair', 'patioseating', 'pouf', 'stools', 'bed', 'kidsbed'])
+  const leftBase = []
+  const dropBase = (seats) => {
+    while (over()) {
+      const rc0 = planRoom(t.base, style, 0, baseOff, on).rc
+      const core = CORE_SLOTS[t.base] || [activeSlots(t.base, rc0)[0]?.[0]]
+      let pick = null
+      for (const [slot] of activeSlots(t.base, rc0)) {
+        if (core.includes(slot) || baseOff.includes(slot) || BASE_SEAT_SLOTS.has(slot) !== seats) continue
+        const m = planRoom(t.base, style, 0, [...baseOff, slot], on).total
+        if (m < baseMin && (!pick || m < pick.m)) pick = { slot, m }
+      }
+      if (!pick) return
+      baseOff = [...baseOff, pick.slot]
+      baseMin = pick.m
+      leftBase.push(pick.slot)
+    }
+  }
+  // 1. cheaper decor, then a cheaper screen, speakers and storage
+  while (over() && stepDown(0));
+  while (over() && stepDown(1));
+  // 2. cheaper seats that still seat everyone the room was designed for (more, less costly seats rather than fewer)
+  floor = allSeats
+  while (over() && stepDown(2));
+  // 3. fewer accessories: decor first, then speakers and artwork; then the room's own optional accessories
+  dropWhile(lastFirst((p) => DECOR_CATS.has(p.x.cat3d)))
+  dropWhile(lastFirst((p) => isAccessory(p)))
+  dropBase(false)
+  // 3b. still over: cheaper seats that hold fewer people each, never below the room's seat count (at least 3 where it has 3)
+  floor = minSeats
+  while (over() && stepDown(2));
+  // 4. other optional pieces; seats are the very last thing left out, and never below the room's seat count
+  dropWhile(lastFirst((p) => !isSeat(p)))
+  dropWhile(lastFirst((p) => isSeat(p) && p.repeat))
+  dropWhile(lastFirst((p) => isSeat(p)))
+  dropBase(true)
+  const rank = (p) => (p.i === 0 ? -1 : isSeat(p) || p.x.cat3d === 'riser' ? 1 : DECOR_CATS.has(p.x.cat3d) ? 4 : isAccessory(p) ? 3 : 2)
+  // 5. room left over: the pieces left out come back (at their cheapest) — seats first — while they still fit
   if (!unlimited)
     for (const p of [...pieces].filter((q) => q.dropped).sort((a, b) => rank(a) - rank(b) || a.i - b.i)) {
       if (p.x.cat3d === 'riser') continue
@@ -1707,7 +1763,7 @@ function fitRoomType(t, style, budget) {
         if (needsRiser) dropped.splice(dropped.indexOf(riser.x.name), 1)
       }
     }
-  // 5. money left: better versions, one step at a time — seats first (decent couches), then the screen and storage, then decor.
+  // 6. money left: better versions, one step at a time — seats first (decent couches), then the screen and storage, then decor.
   // Back up to the designed piece first; past it only to pricier pieces of the same kind, with at most half of what is left (the
   // rest is for the room's own pieces)
   if (!unlimited) {
@@ -1719,7 +1775,8 @@ function fitRoomType(t, style, budget) {
         moved = false
         for (const o of groups((p) => phase(p) === ph)) {
           let j = o.at + 1
-          while (j < o.opts.length && ((o.opts[j].sub && j > o.best) || priceOf(o, j) <= priceOf(o))) j++
+          const seatsNow = ph === 2 ? seatsKept(o) : 0
+          while (j < o.opts.length && ((o.opts[j].sub && j > o.best) || priceOf(o, j) <= priceOf(o) || (ph === 2 && seatsKept(o, j) < seatsNow))) j++
           if (j >= o.opts.length) continue
           const extra = (priceOf(o, j) - priceOf(o)) * copies(o)
           const pastBest = j > o.best
@@ -1744,6 +1801,8 @@ function fitRoomType(t, style, budget) {
     swapped: cheaper,
     cheaper,
     better,
+    seats: seatsKept(),
+    minSeats,
     total: plan.total + cost(),
     fits: unlimited || plan.total + cost() <= budget,
   }
@@ -14396,9 +14455,9 @@ export default function App() {
             t.custom
               ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.`
               : left.length
-                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget${fit.cheaper.length ? ` with value versions of ${fit.cheaper.slice(0, 2).join(', ').toLowerCase()}${fit.cheaper.length > 2 ? ` +${fit.cheaper.length - 2} more` : ''}` : ''}. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
+                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget, ${fit.seats} seat${fit.seats === 1 ? '' : 's'} kept${fit.cheaper.length ? ` with value versions of ${fit.cheaper.slice(0, 2).join(', ').toLowerCase()}${fit.cheaper.length > 2 ? ` +${fit.cheaper.length - 2} more` : ''}` : ''}. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
                 : fit.cheaper.length
-                  ? `Your ${t.name} · all ${fit.pieces.length} pieces fit your ${fmt(lim)} budget — the seats stay comfortable, with value versions of ${fit.cheaper.slice(0, 3).join(', ').toLowerCase()}${fit.cheaper.length > 3 ? ` +${fit.cheaper.length - 3} more` : ''}.`
+                  ? `Your ${t.name} · all ${fit.pieces.length} pieces fit your ${fmt(lim)} budget — every seat stays, with value versions of ${fit.cheaper.slice(0, 3).join(', ').toLowerCase()}${fit.cheaper.length > 3 ? ` +${fit.cheaper.length - 3} more` : ''}.`
                   : fit.better.length
                     ? `Your ${t.name} · ${fit.pieces.length} signature pieces, stepped up to better ${fit.better.slice(0, 2).join(', ').toLowerCase()} for your ${fmt(lim)} budget.`
                     : `Your ${t.name} · ${fit.pieces.length} signature pieces placed${Number.isFinite(lim) ? `, within your ${fmt(lim)} budget` : ''}.`
