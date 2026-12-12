@@ -1588,6 +1588,19 @@ function planRoom(room, style, budget, off = [], on = {}) {
  */
 const CORE_SLOTS = { bedroom: ['bed'], living: ['sofa'], kitchen: ['cabinets', 'sink', 'range'], office: ['desk', 'chair'], kids: ['kidsbed'] }
 const DECOR_CATS = new Set(['rug', 'wallart', 'plant', 'lantern', 'tablelamp', 'minifridge', 'basket', 'topiary', 'peony', 'vase', 'sculpture', 'orchid', 'lavender', 'candle', 'globe', 'tulips', 'flower', 'wallshelf', 'wallmirror', 'mirror', 'curtain', 'bowl', 'books', 'shell', 'nightlight', 'camera', 'planterbox', 'headphones', 'gadget', 'vr', 'turntable', 'cart', 'lamp', 'pedestal', 'cabinet'])
+// Owner, Dec 12, 2026: "give them decent quality couches and a less quality TV so everything still fits, or less costly decorating
+// items" — a piece may also become a cheaper piece of a related kind (a sofa or a single recliner instead of theatre recliners, a
+// 55" TV instead of a 120" cinema screen). Kinds that can stand in for each other, and listings that are not a decent stand-in.
+const SUB_KINDS = { recliner: ['recliner', 'sofa'], sofa: ['sofa', 'recliner'], tv: ['tv'], rug: ['rug'], curtain: ['curtain'], bed: ['bed'], desk: ['desk'], bookcase: ['bookcase'], tablelamp: ['tablelamp'], lamp: ['lamp'], wallart: ['wallart'], plant: ['plant'] }
+const NOT_A_STAND_IN = /\b(easel|floor stand|mount|futon|daybed|outdoor|wicker|teak|rope|nursery|lift|kids?|toddler|value)\b/i
+const substitutesFor = (x, cat) => {
+  const kinds = SUB_KINDS[cat] || SUB_KINDS[x.cat3d]
+  if (!kinds) return []
+  // a floor covering stands in only at a similar size (a small sheepskin is not a cinema carpet)
+  const area = (z) => (z ? z[0] * z[2] : 0)
+  const big = cat === 'rug' && area(x.size) > 0 ? area(x.size) * 0.4 : 0
+  return FIND_PRODUCTS.filter((p) => kinds.includes(p.cat3d) && p.price > 0 && !NOT_A_STAND_IN.test(p.name) && (!big || area(p.size) >= big))
+}
 function fitRoomType(t, style, budget) {
   const off = t.off || []
   const on = t.on || {}
@@ -1599,36 +1612,49 @@ function fitRoomType(t, style, budget) {
     if (!o) {
       const { pool, best, want, cat, price } = piecePool(x, used)
       if (best) used.add(best.id)
-      const opts = best ? [best, ...pool.filter((p) => p !== best).sort((a, b) => (a.price || 0) - (b.price || 0))] : [roomPiece(x, want, cat, price)]
-      o = { opts, at: 0 }
+      const top = best || roomPiece(x, want, cat, price)
+      // every option, cheapest first: the same kind of piece (sub false: drawn at the layout's size and form), then cheaper
+      // pieces of a related kind (sub true: drawn at their own size, only ever chosen to save money)
+      const same = [top, ...pool.filter((p) => p !== top && (p.price >= (top.price || 0) || !NOT_A_STAND_IN.test(p.name)))]
+      const ids = new Set(same.map((p) => p.id))
+      const subs = substitutesFor(x, cat).filter((p) => !ids.has(p.id) && p.price < (top.price || Infinity))
+      const opts = [...same.map((p) => ({ p, sub: false })), ...subs.map((p) => ({ p, sub: true }))].sort((a, b) => (a.p.price || 0) - (b.p.price || 0))
+      o = { opts, at: opts.findIndex((q) => q.p === top) }
+      o.best = o.at
       byName.set(x.name, o)
     }
     return { x, i, o, repeat: t.extras.findIndex((y) => y.name === x.name) !== i }
   })
+  const priceOf = (o, j = o.at) => o.opts[j].p.price || 0
   const kept = () => pieces.filter((p) => !p.dropped)
-  const cost = () => kept().reduce((s, p) => s + (p.o.opts[p.o.at].price || 0), 0)
+  const cost = () => kept().reduce((s, p) => s + priceOf(p.o), 0)
   const unlimited = !Number.isFinite(budget)
   let baseOff = [...off]
   let baseMin = unlimited ? 0 : planRoom(t.base, style, 0, baseOff, on).total
   const over = () => !unlimited && baseMin + cost() > budget
-  const swapped = []
   const dropped = []
-  // 1. cheaper twins, biggest saving first (a saving counts every copy of a repeated piece)
-  while (over()) {
-    let pick = null
-    for (const o of new Set(kept().map((p) => p.o))) {
-      const cheapest = o.opts.reduce((m, q, j) => ((q.price || 0) < (o.opts[m].price || 0) ? j : m), o.at)
-      const n = kept().filter((p) => p.o === o).length
-      const save = ((o.opts[o.at].price || 0) - (o.opts[cheapest].price || 0)) * n
-      if (save > 0 && (!pick || save > pick.save)) pick = { o, j: cheapest, save }
+  // what each piece is: decor and accessories give way first, then the screen, speakers and storage, the seats last
+  const isSeat = (p) => UPHOLSTERED.has(p.x.cat3d)
+  const phase = (p) => (DECOR_CATS.has(p.x.cat3d) ? 0 : isSeat(p) ? 2 : 1)
+  const groups = (f) => [...new Set(kept().filter(f).map((p) => p.o))]
+  const copies = (o) => kept().filter((p) => p.o === o).length
+  // 1. cheaper versions, one step at a time (the next cheaper option, biggest saving first), decor -> screen/storage -> seats
+  for (const ph of [0, 1, 2])
+    while (over()) {
+      let pick = null
+      for (const o of groups((p) => phase(p) === ph)) {
+        let j = o.at - 1
+        while (j >= 0 && priceOf(o, j) >= priceOf(o)) j--
+        if (j < 0) continue
+        const save = (priceOf(o) - priceOf(o, j)) * copies(o)
+        if (!pick || save > pick.save) pick = { o, j, save }
+      }
+      if (!pick) break
+      pick.o.at = pick.j
     }
-    if (!pick) break
-    pick.o.at = pick.j
-    swapped.push(pick.o.opts[pick.j].name)
-  }
-  // 2. leave optional pieces out: decor, then repeats (last first), then anything but the first piece
-  // seats are kept longest (a cinema keeps its screen and one row before its speakers)
-  // the room's first piece and its first seat (a cinema without a recliner is not a cinema) are never left out
+  // 2. still over at the cheapest versions: leave optional pieces out: decor, then repeats (last first), then anything but the
+  // first piece; seats are kept longest; the room's first piece and its first seat (a cinema without a seat is not a cinema)
+  // are never left out
   const firstSeat = pieces.find((p) => UPHOLSTERED.has(p.x.cat3d))
   const rank = (p) => (p.i === 0 || p === firstSeat ? -1 : DECOR_CATS.has(p.x.cat3d) ? 4 : p.repeat ? 3 : UPHOLSTERED.has(p.x.cat3d) || p.x.cat3d === 'riser' ? 1 : 2)
   const order = [...pieces].filter((p) => rank(p) >= 0).sort((a, b) => rank(b) - rank(a) || b.i - a.i)
@@ -1644,7 +1670,7 @@ function fitRoomType(t, style, budget) {
   }
   for (const p of order) {
     if (!over()) break
-    if (!p.dropped && (p.o.opts[p.o.at].price || 0) > 0) dropOne(p)
+    if (!p.dropped && priceOf(p.o) > 0) dropOne(p)
   }
   // 3. still over: the base room's optional pieces go too (never its defining ones: the bed, the sofa, the kitchen run…)
   const leftBase = []
@@ -1662,7 +1688,7 @@ function fitRoomType(t, style, budget) {
     baseMin = pick.m
     leftBase.push(pick.slot)
   }
-  // 4. room left over: the pieces left out come back, most important first, while they still fit
+  // 4. room left over: the pieces left out come back (at their cheapest), most important first, while they still fit
   if (!unlimited)
     for (const p of [...pieces].filter((q) => q.dropped).sort((a, b) => rank(a) - rank(b) || a.i - b.i)) {
       if (p.x.cat3d === 'riser') continue
@@ -1670,20 +1696,54 @@ function fitRoomType(t, style, budget) {
       const riser = pieces.find((q) => q.x.cat3d === 'riser' && q.dropped)
       const needsRiser = riser && (p.x.at?.[3] || 0) > 0
       if (needsRiser) riser.dropped = false
+      const at = p.o.at
+      if (copies(p.o) === 1) p.o.at = 0 // a piece coming back alone may come back at its cheapest
       if (over()) {
         p.dropped = true
+        p.o.at = at
         if (needsRiser) riser.dropped = true
       } else {
         dropped.splice(dropped.indexOf(p.x.name), 1)
         if (needsRiser) dropped.splice(dropped.indexOf(riser.x.name), 1)
       }
     }
+  // 5. money left: better versions, one step at a time — seats first (decent couches), then the screen and storage, then decor.
+  // Back up to the designed piece first; past it only to pricier pieces of the same kind, with at most half of what is left (the
+  // rest is for the room's own pieces)
+  if (!unlimited) {
+    const spare = () => budget - baseMin - cost()
+    const cap = Math.max(0, spare() / 2)
+    let spentUp = 0
+    for (const ph of [2, 1, 0])
+      for (let moved = true; moved; ) {
+        moved = false
+        for (const o of groups((p) => phase(p) === ph)) {
+          let j = o.at + 1
+          while (j < o.opts.length && ((o.opts[j].sub && j > o.best) || priceOf(o, j) <= priceOf(o))) j++
+          if (j >= o.opts.length) continue
+          const extra = (priceOf(o, j) - priceOf(o)) * copies(o)
+          const pastBest = j > o.best
+          if (extra > spare() || (pastBest && spentUp + extra > cap)) continue
+          if (pastBest) spentUp += extra
+          o.at = j
+          moved = true
+        }
+      }
+  }
   const plan = planRoom(t.base, style, unlimited ? budget : budget - cost(), baseOff, on)
+  const chosen = kept().map((p) => ({ x: p.x, p: p.o.opts[p.o.at].p, sub: p.o.opts[p.o.at].sub }))
+  const seen = new Set()
+  const delta = (f) => kept().filter((p) => f(p.o) && !seen.has(p.o) && seen.add(p.o)).map((p) => p.x.name)
+  const cheaper = delta((o) => priceOf(o) < priceOf(o, o.best))
+  seen.clear()
+  const better = delta((o) => priceOf(o) > priceOf(o, o.best))
   return {
     rc: plan.rc,
-    pieces: kept().map((p) => ({ x: p.x, p: p.o.opts[p.o.at] })),
+    pieces: chosen,
     dropped,
-    swapped,
+    swapped: cheaper,
+    cheaper,
+    better,
     total: plan.total + cost(),
     fits: unlimited || plan.total + cost() <= budget,
   }
@@ -14316,13 +14376,13 @@ export default function App() {
         setPreset('full')
         setDrawer((d) => ({ ...d, open: false }))
         budgetRef.current = Infinity // already fitted above; the guardian bar still shows the total
-        fit.pieces.forEach(({ x, p }) => {
+        fit.pieces.forEach(({ x, p, sub }) => {
           // designed rooms place each signature piece where it works (facing the screen, against the right wall),
           // at the size and form the layout was drawn for; its colour is the real Amazon listing's when we know it
           const twin = exactFor({ ...p, want: styleWant(x.cat3d, STYLE_BY_ID[c0.style], x.color) })
           const real = twin ? colorOfListing(twin.name, twin.brand)?.hex || null : null
           const link = twin ? { amazonAffiliateUrl: twin.amazonAffiliateUrl, amazonTitle: twin.name, amazonColor: real } : {}
-          const placed = x.at ? { designed: true, forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: real || x.color } : real ? { color: real } : {}
+          const placed = x.at ? { designed: true, forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, ...(sub ? {} : { size: x.size, ...(x.shape ? { shape: x.shape } : {}) }), color: real || (sub ? p.color : x.color) } : real ? { color: real } : {}
           dropExtra({ ...p, baseId: p.id, ...link, ...placed }, `${t.name} · ${p.name}`)
         })
         budgetRef.current = lim
@@ -14336,8 +14396,12 @@ export default function App() {
             t.custom
               ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.`
               : left.length
-                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
-                : `Your ${t.name} · ${fit.pieces.length} signature pieces placed${Number.isFinite(lim) ? `, within your ${fmt(lim)} budget` : ''}.`
+                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget${fit.cheaper.length ? ` with value versions of ${fit.cheaper.slice(0, 2).join(', ').toLowerCase()}${fit.cheaper.length > 2 ? ` +${fit.cheaper.length - 2} more` : ''}` : ''}. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
+                : fit.cheaper.length
+                  ? `Your ${t.name} · all ${fit.pieces.length} pieces fit your ${fmt(lim)} budget — the seats stay comfortable, with value versions of ${fit.cheaper.slice(0, 3).join(', ').toLowerCase()}${fit.cheaper.length > 3 ? ` +${fit.cheaper.length - 3} more` : ''}.`
+                  : fit.better.length
+                    ? `Your ${t.name} · ${fit.pieces.length} signature pieces, stepped up to better ${fit.better.slice(0, 2).join(', ').toLowerCase()} for your ${fmt(lim)} budget.`
+                    : `Your ${t.name} · ${fit.pieces.length} signature pieces placed${Number.isFinite(lim) ? `, within your ${fmt(lim)} budget` : ''}.`
           )
       }
       if (stageRef.current === 'studio') build()
