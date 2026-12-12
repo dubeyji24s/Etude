@@ -32,6 +32,7 @@ import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
 import { exactFor, loadShelf, onShelf } from './amazonShelf.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
+import { fmtInr, toUsd, toInr, ceilInr } from './currency.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
@@ -1377,19 +1378,22 @@ const CAMERA_LABELS = [
   { id: 'overhead', label: 'Top-Down Blueprint' },
 ]
 
-/** Bulk white-glove package: scales with the number of pieces, $349 – $699. */
+/** Bulk white-glove package: scales with the number of pieces, $349 – $699 internal (shown in rupees). */
 export const WHITE_GLOVE = { min: 349, max: 699, perPieceOver: 6, perPiece: 26 }
 const whiteGloveFee = (n) => Math.min(WHITE_GLOVE.max, Math.max(WHITE_GLOVE.min, WHITE_GLOVE.min + Math.max(0, n - WHITE_GLOVE.perPieceOver) * WHITE_GLOVE.perPiece))
 
+// Budgets are chosen in RUPEES (owner, Dec 12, 2026); ids are the studio's internal unit (src/currency.js).
 export const BUDGET_TIERS = [
-  { id: 1500, label: '$1,500', name: 'Essentials', note: 'Smart Buy picks, the must-have pieces' },
-  { id: 3500, label: '$3,500', name: 'Comfortable', note: 'Best sellers, a few trending upgrades' },
-  { id: 7500, label: '$7,500', name: 'Elevated', note: 'Global trending pieces + decor & lighting' },
-  { id: 15000, label: '$15,000+', name: 'Signature', note: 'Atelier pieces, every room option on' },
+  { id: toUsd(150000), label: '₹1,50,000', name: 'Essentials', note: 'Smart Buy picks, the must-have pieces' },
+  { id: toUsd(300000), label: '₹3,00,000', name: 'Comfortable', note: 'Best sellers, a few trending upgrades' },
+  { id: toUsd(750000), label: '₹7,50,000', name: 'Elevated', note: 'Global trending pieces + decor & lighting' },
+  { id: toUsd(1500000), label: '₹15,00,000+', name: 'Signature', note: 'Atelier pieces, every room option on' },
   { id: Infinity, label: 'Unlimited', name: 'No limit', note: 'The best of everything' },
 ]
-const BUDGET_MIN = 1000
-const BUDGET_MAX = 40000
+const BUDGET_MIN_INR = 100000
+const BUDGET_MAX_INR = 4000000
+const BUDGET_MIN = toUsd(BUDGET_MIN_INR)
+const BUDGET_MAX = toUsd(BUDGET_MAX_INR)
 
 /** Native ad slot. Swap for AdSense / Carbon (see <FeaturedPartnerAd/>). */
 export const FEATURED_PARTNER = {
@@ -1407,14 +1411,14 @@ export const FEATURED_PARTNER = {
  * 2. COMMERCE HELPERS + BUDGET PLANNER
  * ========================================================================== */
 
-const fmt = (n) => (n === Infinity ? 'Unlimited' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n))
+const fmt = fmtInr // every amount the member sees is in rupees (₹1,50,000)
 /**
  * Fixed prices are hidden on purpose: what a customer pays is Amazon's LIVE price for each exact product
  * plus their setup crew's quote (delivery, packing, shipping & setup). Internal estimates only steer the
  * budget planner. Flip to true to show estimated dollar figures again.
  */
 export const SHOW_PRICES = false
-const priceBand = (n) => (n < 100 ? '$' : n < 400 ? '$$' : n < 1200 ? '$$$' : '$$$$')
+const priceBand = (n) => (n < 100 ? '₹' : n < 400 ? '₹₹' : n < 1200 ? '₹₹₹' : '₹₹₹₹')
 /** Amazon Associates: no product prices or price tiers are shown until they come live from Amazon's own API. */
 const money = (n) => (SHOW_PRICES ? fmt(n) : 'Price on Amazon')
 const pctOf = (t, b) => (b === Infinity ? 0 : Math.round((t / b) * 100))
@@ -8047,7 +8051,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
                 </button>
               ))}
               <label className="flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-[12.5px] text-white/60 focus-within:border-white/40">
-                $
+                ₹
                 <input
                   inputMode="numeric"
                   placeholder="Type amount"
@@ -8055,7 +8059,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
                   className="w-[92px] bg-transparent text-white placeholder-white/35 outline-none"
                   onChange={(e) => {
                     const v = Number(e.target.value.replace(/[^0-9]/g, ''))
-                    if (v >= 300) setBudget(Math.min(500000, v))
+                    if (v >= 25000) setBudget(toUsd(Math.min(50000000, v))) // rupees: ₹25,000 to ₹5 crore
                   }}
                 />
               </label>
@@ -8420,37 +8424,39 @@ function RoomStage({ active, style, onPick, onPreview, onBack, onHome3d, onType 
 }
 
 /*
- * The budget line has evenly spaced marks ($1,000 · $5,000 · $15,000 · Unlimited) and the knob sits exactly on a mark
+ * The budget line has evenly spaced marks (₹1,00,000 · ₹5,00,000 · ₹15,00,000 · Unlimited) and the knob sits exactly on a mark
  * when the number says that amount: each third of the line is its own smooth (logarithmic) stretch between two marks.
- * Amounts land on clean steps ($100 under $5k, $250 to $15k, $500 above), so the number never reads like $7,437.
+ * Amounts land on clean rupee steps (₹10,000 under ₹5 lakh, ₹25,000 to ₹15 lakh, ₹50,000 above), never ₹7,43,712.
+ * The line works in rupees; the budget it returns is in the studio's internal unit (toUsd).
  */
 const BUDGET_KNOTS = [
-  [0, BUDGET_MIN],
-  [1000 / 3, 5000],
-  [2000 / 3, 15000],
-  [999, BUDGET_MAX],
+  [0, BUDGET_MIN_INR],
+  [1000 / 3, 500000],
+  [2000 / 3, 1500000],
+  [999, BUDGET_MAX_INR],
 ]
 const BUDGET_MARKS = [
-  [0, BUDGET_MIN],
-  [1000 / 3, 5000],
-  [2000 / 3, 15000],
+  [0, toUsd(BUDGET_MIN_INR)],
+  [1000 / 3, toUsd(500000)],
+  [2000 / 3, toUsd(1500000)],
   [1000, Infinity],
 ]
-const budgetStep = (b) => (b < 5000 ? 100 : b < 15000 ? 250 : 500)
-const sliderToBudget = (v) => {
+const budgetStep = (b) => (b < 500000 ? 10000 : b < 1500000 ? 25000 : 50000)
+const sliderToBudget = (v) => toUsd(sliderToInr(v))
+const sliderToInr = (v) => {
   if (v >= 1000) return Infinity
-  if (v >= 999) return BUDGET_MAX
+  if (v >= 999) return BUDGET_MAX_INR
   let i = 0
   while (i < BUDGET_KNOTS.length - 2 && v > BUDGET_KNOTS[i + 1][0]) i++
   const [v0, b0] = BUDGET_KNOTS[i]
   const [v1, b1] = BUDGET_KNOTS[i + 1]
   const raw = b0 * Math.pow(b1 / b0, (v - v0) / (v1 - v0))
   const st = budgetStep(raw)
-  return Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, Math.round(raw / st) * st))
+  return Math.min(BUDGET_MAX_INR, Math.max(BUDGET_MIN_INR, Math.round(raw / st) * st))
 }
 const budgetToSlider = (b) => {
   if (b === Infinity) return 1000
-  const x = Math.min(BUDGET_MAX, Math.max(BUDGET_MIN, b))
+  const x = Math.min(BUDGET_MAX_INR, Math.max(BUDGET_MIN_INR, toInr(b)))
   let i = 0
   while (i < BUDGET_KNOTS.length - 2 && x > BUDGET_KNOTS[i + 1][1]) i++
   const [v0, b0] = BUDGET_KNOTS[i]
@@ -8585,7 +8591,7 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
             ))}
             <button
               onClick={() => {
-                setBudget(Math.ceil(total / 500) * 500)
+                setBudget(ceilInr(total))
                 setOpen(false)
               }}
               className="rounded-full border border-white/15 px-3 py-1.5 text-[12px] text-white/75 transition hover:border-white/40"
@@ -9234,7 +9240,7 @@ function BudgetAlert({ alert, budget, onRevert, onContinue }) {
             Continue Building Above Limit
           </button>
         </div>
-        <div className="relative mt-3 text-[11px] text-white/35">Continuing raises your budget to {fmt(Math.ceil(alert.total / 100) * 100)}.</div>
+        <div className="relative mt-3 text-[11px] text-white/35">Continuing raises your budget to {fmt(ceilInr(alert.total))}.</div>
       </div>
     </div>
   )
@@ -13565,7 +13571,7 @@ const LS_KEY = 'etude.global.room'
 function loadInitial() {
   const blank = { style: 'obsidian', room: 'bedroom', ...Object.fromEntries(ROOMS.map((r) => [r.id, freshRoom(r.id)])) }
   let cfg = blank
-  let budget = 7500
+  let budget = toUsd(750000) // ₹7,50,000 (Elevated)
   let hadSaved = false
   try {
     const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null')
@@ -13577,7 +13583,9 @@ function loadInitial() {
         cfg.palette = STYLE_BY_ID.custom.stops
       }
       ROOMS.forEach((r) => (cfg[r.id] = { ...blank[r.id], ...saved.cfg[r.id] }))
-      budget = saved.budget === 'inf' ? Infinity : +saved.budget || 7500
+      budget = saved.budget === 'inf' ? Infinity : +saved.budget || toUsd(750000)
+      // a budget saved before rupees (Dec 12, 2026) snaps to the nearest clean ₹10,000
+      if (budget !== Infinity) budget = toUsd(Math.max(10000, Math.round(toInr(budget) / 10000) * 10000))
     }
   } catch {
     /* storage unavailable */
@@ -14542,9 +14550,9 @@ export default function App() {
           notify('Reverted · you are back within budget')
         }}
         onContinue={() => {
-          setBudget(Math.ceil(alert.total / 100) * 100)
+          setBudget(ceilInr(alert.total))
           setAlert(null)
-          notify(`Budget raised to ${fmt(Math.ceil(alert.total / 100) * 100)}`)
+          notify(`Budget raised to ${fmt(ceilInr(alert.total))}`)
         }}
       />
       <Toast message={toast} />

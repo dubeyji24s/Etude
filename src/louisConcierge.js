@@ -10,6 +10,7 @@
  * the member's own budget filters the picks and Louis only says a piece is "within your budget". On the website the server's
  * Louis AI may write the final reply over the same candidates (hard monthly cap); everything here works without it.
  */
+import { toUsd } from './currency.js'
 
 // ------------------------------------------------------------------ words
 
@@ -82,7 +83,7 @@ const BRANDS = new Set(['apple', 'dell', 'lg', 'samsung', 'sony', 'asus', 'lenov
 const VOCAB = new Set([...COMMON, ...COLOURS, ...MATERIALS])
 for (const k of KINDS) for (const w of k.words) w.split(' ').forEach((x) => VOCAB.add(x))
 for (const p of Object.values(PURPOSES)) for (const w of p.words) w.split(' ').forEach((x) => VOCAB.add(x))
-for (const w of ['inch', 'inches', 'seater', 'seats', 'people', 'twin', 'full', 'queen', 'king', 'standing', 'compact', 'classic', 'ultrawide', 'curved', '4k', '1440p', '120hz', '144hz', 'wireless', 'quiet', 'ergonomic', 'adjustable', 'modern', 'vintage', 'minimal', 'minimalist', 'colourful', 'colorful', 'bright', 'dark', 'soft', 'cozy', 'warm', 'cool', 'sleek', 'elegant', 'durable', 'portable', 'light', 'heavy', 'outdoor', 'indoor', 'colour', 'color', 'storage', 'dining', 'coffee', 'side', 'laptop', 'desktop']) VOCAB.add(w)
+for (const w of ['lakh', 'lakhs', 'lac', 'lacs', 'crore', 'crores', 'rupee', 'rupees', 'thousand', 'inch', 'inches', 'seater', 'seats', 'people', 'twin', 'full', 'queen', 'king', 'standing', 'compact', 'classic', 'ultrawide', 'curved', '4k', '1440p', '120hz', '144hz', 'wireless', 'quiet', 'ergonomic', 'adjustable', 'modern', 'vintage', 'minimal', 'minimalist', 'colourful', 'colorful', 'bright', 'dark', 'soft', 'cozy', 'warm', 'cool', 'sleek', 'elegant', 'durable', 'portable', 'light', 'heavy', 'outdoor', 'indoor', 'colour', 'color', 'storage', 'dining', 'coffee', 'side', 'laptop', 'desktop']) VOCAB.add(w)
 
 /** Teach the vocabulary the catalogue's brands and name words, so "samsng" and "travertne" are understood too. */
 export function learnCatalogue(products) {
@@ -182,16 +183,26 @@ function purposeOf(t, allowed, kindWord) {
   return best?.id || null
 }
 
-/** "$500", "under 800", "around 1.2k", "no budget". Returns a number of dollars, Infinity, or null. */
+/** "₹50,000", "under 80k", "1.5 lakh", "rs 20000", "no budget" (rupees, owner Dec 12, 2026; "$500" still understood).
+ *  Returns the amount in the studio's internal unit (src/currency.js), Infinity, or null. */
+const MULT = { k: 1e3, thousand: 1e3, grand: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, cr: 1e7, crore: 1e7, crores: 1e7 }
+const NUM = '(\\d+(?:\\.\\d+)?)\\s*(k|thousand|grand|lakhs?|lacs?|l|crores?|cr)?\\b'
+const RUPEE_PATTERNS = [
+  new RegExp(`(?:₹|\\brs\\.?|\\binr)\\s*${NUM}`),
+  new RegExp(`${NUM}\\s*(?:₹|rupees?|rs\\b|inr\\b)`),
+  new RegExp('(\\d+(?:\\.\\d+)?)\\s*(lakhs?|lacs?|crores?|cr)\\b'),
+]
+const DOLLAR_PATTERNS = [new RegExp(`\\$\\s*${NUM}`), new RegExp(`${NUM}\\s*(?:dollars?|bucks|usd)`)]
+const TRIGGER = new RegExp(`(?:under|below|less than|max(?:imum)?|up ?to|within|around|about|budget(?: is| of)?|spend|afford|at most|no more than)\\s+${NUM}`)
+const amountOf = (m) => Number(m[1]) * (MULT[m[2]] || 1)
+const fromInr = (v) => (v >= 500 ? toUsd(v) : null)
 export function budgetOf(raw) {
   const t = ` ${String(raw || '').toLowerCase().replace(/,/g, '')} `
   if (/\b(no (budget|limit)|money is no object|unlimited|any price|whatever it costs|price doesn'?t matter|sky'?s the limit)\b/.test(t)) return Infinity
-  const m = t.match(/(?:\$\s*(\d+(?:\.\d+)?)\s*(k|grand)?)|(?:(\d+(?:\.\d+)?)\s*(k|grand)?\s*(?:\$|dollars?|bucks|usd))|(?:(?:under|below|less than|max(?:imum)?|up ?to|within|around|about|budget(?: is| of)?|spend|afford|at most|no more than)\s+\$?\s*(\d+(?:\.\d+)?)\s*(k|grand)?)/)
-  if (!m) return null
-  const n = Number(m[1] || m[3] || m[5])
-  const k = m[2] || m[4] || m[6]
-  const v = k ? n * 1000 : n
-  return v >= 10 ? v : null
+  for (const re of RUPEE_PATTERNS) { const m = t.match(re); if (m) return fromInr(amountOf(m)) }
+  for (const re of DOLLAR_PATTERNS) { const m = t.match(re); if (m) { const v = amountOf(m); return v >= 10 ? v : null } }
+  const m = t.match(TRIGGER)
+  return m ? fromInr(amountOf(m)) : null
 }
 
 function sizeOf(t, kind) {
@@ -274,7 +285,7 @@ export function readMessage(text, kindNow) {
 export const newChat = () => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [] })
 
 const OPTIONS = {
-  budget: [['300', 'Up to $300'], ['600', 'Up to $600'], ['1000', 'Up to $1,000'], ['2000', 'Up to $2,000'], ['inf', 'No set budget']],
+  budget: [['25000', 'Up to ₹25,000'], ['50000', 'Up to ₹50,000'], ['100000', 'Up to ₹1,00,000'], ['200000', 'Up to ₹2,00,000'], ['inf', 'No set budget']], // rupees
 }
 
 const QUESTION_TEXT = {
@@ -317,17 +328,20 @@ export function step(chat, input, catalogue) {
 
   // a chip answers the pending question exactly
   if (typeof input === 'object' && input.key) {
-    c.a[input.key] = input.key === 'budget' ? (input.id === 'inf' ? Infinity : Number(input.id)) : input.id
+    c.a[input.key] = input.key === 'budget' ? (input.id === 'inf' ? Infinity : toUsd(Number(input.id))) : input.id
     c.pending = null
     c.fixed = []
   } else {
     const kindNow = KINDS.find((k) => k.id === c.kind) || null
     const r = readMessage(said, kindNow)
     if (r.budget == null && (c.pending === 'budget' || c.done || c.a.purpose || c.a.size)) {
-      const m = said.replace(/,/g, '').match(/^\s*(?:about|around|~|maybe|max|up to)?\s*\$?\s*(\d+(?:\.\d+)?)\s*(k|grand)?\s*(?:\$|dollars?|bucks|usd)?\s*(?:max|tops|or less|or so)?\s*[.!]?\s*$/i)
+      // a bare amount answers the budget question in rupees ("40000", "40k", "1.2 lakh"); "$500" is still dollars
+      const m = said.toLowerCase().replace(/,/g, '').match(/^\s*(?:about|around|~|maybe|max|up to)?\s*(₹|rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)\s*(k|thousand|grand|lakhs?|lacs?|l|crores?|cr)?\s*(rupees?|rs|inr|dollars?|bucks|usd)?\s*(?:max|tops|or less|or so)?\s*[.!]?\s*$/i)
       if (m) {
-        const v = Number(m[1]) * (m[2] ? 1000 : 1)
-        if (v >= 10 && !(kindNow && (kindNow.id === 'monitor' || kindNow.id === 'tv') && c.pending === 'size' && v < 100)) r.budget = v
+        const v = Number(m[2]) * (MULT[m[3]] || 1)
+        const dollars = m[1] === '$' || /dollar|buck|usd/.test(m[4] || '')
+        const sizeAnswer = kindNow && (kindNow.id === 'monitor' || kindNow.id === 'tv') && c.pending === 'size' && v < 100
+        if (!sizeAnswer) r.budget = dollars ? (v >= 10 ? v : undefined) : fromInr(v) ?? undefined
       }
     }
     const t = understandWords(said).text
