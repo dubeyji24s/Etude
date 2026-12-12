@@ -172,7 +172,7 @@ export async function resetPassword(email) {
   }
 }
 
-/* On the Étude website: the same Firebase sign-in also opens the site's own member session, so Shorts, The Edit and
+/* On the Étude website: the same Firebase sign-in also opens the site's own member session, so The Edit and
  * Louis (served by the site's server) know the member too. Silent when there is no server (artifact / local preview). */
 const SITE_HEADERS = { 'Content-Type': 'application/json', 'X-Requested-With': 'Etude' }
 let sessionFor = ''

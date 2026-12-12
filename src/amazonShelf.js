@@ -1,7 +1,7 @@
 /*
  * The Amazon shelf, loaded once for the whole app (owner, Dec 11, 2026: "it has to take you to the exact product, not a search").
- * Every live amazon.com listing from the monthly Google research. Site: members' endpoint; preview: a build-time copy.
- * exactFor(piece) = that piece's closest real listing (amazon.com/dp/ASIN) or null — never an Amazon search page.
+ * Every live amazon.in listing from the monthly Google research. Site: members' endpoint; preview: a build-time copy.
+ * exactFor(piece) = that piece's closest real listing (amazon.in/dp/ASIN) or null — never an Amazon search page.
  */
 import { exactMatch, prepShelf } from './louisConcierge.js'
 

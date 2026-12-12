@@ -530,7 +530,7 @@ function matchByName(catalogue, words) {
 }
 
 // ------------------------------------------------------------------ the Amazon shelf (owner, Dec 11)
-// Every live product the monthly Google research found on amazon.com (site: /api/louis/shelf; preview: a build-time copy).
+// Every live product the monthly Google research found on amazon.in (site: /api/louis/shelf; preview: a build-time copy).
 // No prices exist for these (we may not read Amazon's), so the member's budget sets a TIER from what pieces of that kind
 // cost in the Étude collection, and Louis never claims a price: Amazon shows today's price.
 
@@ -567,7 +567,7 @@ const titleCase = (s) => s.replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperC
 /** The shelf as Louis's products: lower-case name for matching, a brand when the name starts with one, the tagged Amazon link. */
 export function prepShelf(data) {
   if (!data?.items?.length) return []
-  const host = data.host || 'www.amazon.com'
+  const host = data.host || 'www.amazon.in'
   const tag = data.tag ? `?tag=${encodeURIComponent(data.tag)}` : ''
   const seenWord = new Map()
   for (const [t] of data.items) for (const w of new Set(t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/))) if (w.length > 3) seenWord.set(w, (seenWord.get(w) || 0) + 1)
@@ -794,7 +794,7 @@ export const prepCatalogue = (products) =>
 
 // ------------------------------------------------------------------ exact Amazon pages for every studio piece (owner, Dec 11)
 // "It has to take you to the exact product, not a search on Amazon": each Étude piece opens the closest REAL listing from the
-// monthly Google research (amazon.com/dp/ASIN) — same kind of piece, the most words of its name and finish in common.
+// monthly Google research (amazon.in/dp/ASIN) — same kind of piece, the most words of its name and finish in common.
 const sing = (w) => w.replace(/(ies)$/, 'y').replace(/(ches|shes|xes|ses)$/, (m) => m.slice(0, -2)).replace(/([^s])s$/, '$1')
 const wordsOf = (t) => (t.match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !COMMON.has(w) && !/^\d+$/.test(w)).map(sing)
 let shelfIndex = null
@@ -832,7 +832,7 @@ function indexShelf(shelf) {
 export function exactMatch(product, shelf) {
   if (!shelf?.length) return null
   const n = ` ${String(product.q || product.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')} `
-  const main = String(product.name || product.q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s[—–-]\s|,|\(|·/)[0]
+  const main = String(product.name || product.q || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s[—–-]\s|,|\(|·|\s\+\s|\swith\s|\sin\s|\s&\s(?=\d)/)[0]
   const mainWords = wordsOf(main)
   const mainSet = new Set(mainWords)
   const noun = mainWords.filter((w) => !LOOSE.has(w)).pop()
@@ -853,7 +853,8 @@ export function exactMatch(product, shelf) {
   }
   const k = KINDS.find((kk) => kk.is({ ...product, n }))
   // the studio's furniture names its style, not its type ("Wingback Chair"): its 3D kind says which researched type it is
-  if (!types.length && product.cat3d) {
+  // a bundle ("3-Piece Bistro Set") is never matched by its 3D kind alone
+  if (!types.length && product.cat3d && !/\bset$/.test(main.trim())) {
     const ids = (CAT_SUB[product.cat3d] || []).filter((x) => !x.when || x.when.test(n)).map((x) => x.id)
     types = shelfIndex.subs.filter((t) => ids.includes(t.id))
   }
@@ -866,6 +867,7 @@ export function exactMatch(product, shelf) {
       if (k && !shelfIs(x, k)) continue
       const head = shelfIndex.head[i]
       if (!head.has(noun) && !t.words.some((w) => head.has(w))) continue
+      if (!isWhat(x.head, [noun, ...t.words.filter((w) => !LOOSE.has(w))], n)) continue
       let s = head.has(noun) ? 2 : 0
       for (const w of mainWords) if (head.has(w)) s += 1.5
       for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
@@ -876,12 +878,39 @@ export function exactMatch(product, shelf) {
   return best && bestS > 2.5 ? best : nearestOfKind(product, shelf, n, mainWords, all, noun, k)
 }
 // a listing made for someone or somewhere else than the piece ("gaming", "kids", "outdoor", "dog"…) is not its twin
-const SPECIAL = ['gaming', 'gamer', 'kids', 'kid', 'toddler', 'baby', 'nursery', 'outdoor', 'patio', 'camping', 'portable', 'travel', 'loft', 'bunk', 'murphy', 'dog', 'cat', 'pet', 'car', 'personalized', 'custom', 'inflatable', 'doll', 'toy', 'mini', 'christmas', 'halloween', 'neon', 'soccer', 'football', 'ski']
+const SPECIAL = ['windproof', 'automatic', 'office', 'executive', 'ergonomic', 'revolving', 'robot', 'shaped', 'gaming', 'gamer', 'kids', 'kid', 'toddler', 'baby', 'nursery', 'outdoor', 'patio', 'camping', 'portable', 'travel', 'loft', 'bunk', 'murphy', 'dog', 'cat', 'pet', 'car', 'personalized', 'custom', 'inflatable', 'doll', 'toy', 'mini', 'christmas', 'halloween', 'neon', 'soccer', 'football', 'ski']
+// made for someone or something else anywhere in the listing ("LED strip lights for CAR", "pillows for SLEEPING")
+const NOT_FOR = ['men', 'women', 'necklace', 'jewellery', 'jewelry', 'earrings', 'car', 'dog', 'cat', 'pet', 'kids', 'baby', 'toddler', 'christmas', 'sleeping', 'christian', 'islamic', 'jesus', 'motorcycle', 'bike', 'truck']
+// a different material is a different product (a leather Chesterfield is not a fabric sofa)
+const MATERIAL_GROUPS = [/\bleather|leatherette|faux leather/, /\bvelvet/, /\bboucle/, /\bfabric|linen|cotton|microfiber|jute/, /\bmarble|travertine|stone|concrete/, /\bglass|acrylic/, /\brattan|wicker|cane|bamboo/, /\bmetal|steel|iron|brass|aluminium|aluminum/, /\bplastic/]
 function offPiece(x, n, k) {
   let pen = 0
-  for (const w of SPECIAL) if (wordIn(x.head, w) && !n.includes(w)) pen += 4
+  for (const w of SPECIAL) if (wordIn(x.head, w) && !n.includes(w)) pen += 10
+  for (const w of NOT_FOR) if (wordIn(x.n, w) && !n.includes(w)) pen += 10
   for (const w of UNLESS_ASKED[k?.id] || []) if (wordIn(x.n, w) && !n.includes(w)) pen += 4
+  // an outdoor piece needs an outdoor listing
+  if (/\b(outdoor|patio|garden|balcony|cantilever umbrella|offset umbrella|market umbrella)\b/.test(n) && !/\b(outdoor|patio|garden|balcony|weather|waterproof|uv)\b/.test(x.n)) pen += 4
+  // a very different screen / size in inches is a different product (a 27" monitor is not a 7" one)
+  const inch = (t) => { const m = t.match(/(\d{2,3}(?:\.\d)?)\s*(?:"|”|inch|in\b)/); return m ? Number(m[1]) : 0 }
+  const a = inch(n); const b = inch(x.head)
+  if (a && b && Math.abs(a - b) / a > 0.25) pen += 4
+  const mine = MATERIAL_GROUPS.filter((m) => m.test(n))
+  if (mine.length) {
+    const theirs = MATERIAL_GROUPS.filter((m) => m.test(x.head))
+    if (theirs.length && !theirs.some((m) => mine.includes(m))) pen += 3
+  }
   return pen
+}
+// WHAT A LISTING IS (owner, Dec 12: exact products only): the piece's noun must be one of the last words of the listing's
+// main name, and that name must not end in an accessory ("Pizza Oven Ash RAKE", "Under Bed Storage CONTAINERS", "Laptop KEYBOARD").
+const END_ACCESSORY = new Set(['storage', 'rake', 'container', 'case', 'cover', 'holder', 'shelf', 'keyboard', 'filament', 'mount', 'bracket', 'part', 'protector', 'organizer', 'lid', 'refill', 'replacement', 'brush', 'cleaner', 'skin', 'sticker', 'decal', 'charger', 'cable', 'adapter', 'remote', 'strap', 'hook', 'hanger', 'liner', 'pad', 'tray', 'bag', 'pouch', 'sleeve', 'stand', 'bottle', 'spray', 'polish', 'oil', 'tool', 'accessory', 'insert', 'leg', 'caster', 'wheel', 'knob', 'handle', 'bulb', 'shade', 'battery', 'clip', 'net', 'mat', 'sheet'])
+const TRAIL = new Set(['set', 'pair', 'pack', 'piece', 'black', 'white', 'grey', 'gray', 'brown', 'beige', 'blue', 'green', 'red', 'pink', 'cream', 'gold', 'silver', 'large', 'small', 'medium', 'size', 'inch', 'feet', 'new', 'premium', 'modern', 'home', 'room', 'living', 'bedroom', 'office', 'decor', 'wooden', 'wood', 'top', 'design', 'minimalist', 'simple', 'style', 'seater'])
+function isWhat(head, nouns, n) {
+  const hw = wordsOf(head.replace(/\(.*$/, ''))
+  while (hw.length > 1 && TRAIL.has(hw[hw.length - 1])) hw.pop()
+  const last = hw[hw.length - 1]
+  if (END_ACCESSORY.has(last) && !nouns.includes(last) && !n.includes(` ${last}`)) return false
+  return hw.slice(-2).some((w) => nouns.includes(w))
 }
 /** No researched type named like the piece: the closest listing of the same kind whose own name carries the piece's noun. */
 function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
@@ -895,6 +924,9 @@ function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
     // and the research filed it as that kind of thing ("tapers" are not jeans, a yoga "mat" is not a play mat)
     const sw = wordsOf(x.sub.replace(/^req-/, '').replace(/-/g, ' '))
     if (sw[sw.length - 1] !== noun) continue
+    // a compound type ("toothbrush holders", "solar panels", "office chairs") only when the piece names it too
+    if (sw.slice(0, -1).some((w) => !LOOSE.has(w) && !all.has(w))) continue
+    if (!isWhat(x.head, [noun], n)) continue
     // the noun must be what the listing IS: among the last words of its main name, not a word in passing ("pendant necklace")
     const hw = wordsOf(x.head)
     if (hw.slice(-3).indexOf(noun) < 0 && !k) continue

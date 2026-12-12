@@ -34,7 +34,7 @@ function Monogram({ size = 36 }) {
 }
 
 export default function LouisConcierge({ open, onClose, products, ai, siteAsk, onPlace, canPlace, seed }) {
-  // every live amazon.com product from the monthly Google research (loaded once for the whole app)
+  // every live amazon.in product from the monthly Google research (loaded once for the whole app)
   const [shelf, setShelf] = useState(shelfNow)
   useEffect(() => {
     if (!open || shelf) return

@@ -47,7 +47,7 @@ import { RoundedBoxGeometry } from 'three-stdlib'
  * ========================================================================== */
 
 /** Your Amazon Associates tag — applied to every generated link. */
-export const AMAZON_AFFILIATE_TAG = 'youraffiliate-20'
+export const AMAZON_AFFILIATE_TAG = 'youraffiliate-21' // Amazon.in tags end in -21 (owner, Dec 12: amazon.in again)
 // Never an Amazon search page (owner): the closest REAL listing from the monthly research, or null (the button is then hidden)
 const amazonSearch = (q, cat3d) => exactFor({ q, name: q, cat3d })?.amazonAffiliateUrl || null
 
@@ -59,13 +59,13 @@ const amazonSearch = (q, cat3d) => exactFor({ q, name: q, cat3d })?.amazonAffili
  * Tip: open the Shop drawer and hover a product — its id is in the row's tooltip.
  */
 export const AFFILIATE_LINKS = {
-  // 'office.display.ultrawide': 'https://www.amazon.com/dp/B0XXXXXXX?tag=youraffiliate-20',
+  // 'office.display.ultrawide': 'https://www.amazon.in/dp/B0XXXXXXX?tag=youraffiliate-21',
   // 'bedroom.bed.platform.obsidian': 'https://amzn.to/xxxxxxx',
 }
 
 /**
  * Exact products: map a product id (or its name) to its Amazon ASIN, the 10-character code in
- * every product URL (amazon.com/dp/B0XXXXXXXX). The Buy button then opens that exact product,
+ * every product URL (amazon.in/dp/B0XXXXXXXX). The Buy button then opens that exact product,
  * with your tag, instead of a search. No prices or ratings are copied: Amazon only allows those
  * from its own API (the Creators API, open after 10 qualifying sales in 30 days).
  */
@@ -73,15 +73,16 @@ export const EXACT_ASINS = {
   // 'office.display.ultrawide': 'B0XXXXXXXX',
   // 'Double-Stem White Phalaenopsis Orchid in Celadon Pot': 'B0XXXXXXXX',
 }
-const amazonProduct = (asin) => `https://www.amazon.com/dp/${encodeURIComponent(asin)}?tag=${AMAZON_AFFILIATE_TAG}`
+const amazonProduct = (asin) => `https://www.amazon.in/dp/${encodeURIComponent(asin)}?tag=${AMAZON_AFFILIATE_TAG}`
 
 /** An Amazon button that only exists when there is an exact product page to open. */
-const EXACT_URL = /^https:\/\/(www\.)?amazon\.com\/(dp|gp\/product)\//
+// Amazon.in only (owner, Dec 12, 2026). An old amazon.com link is never rewritten (that ASIN may not exist on amazon.in).
+const EXACT_URL = /^https:\/\/(www\.)?amazon\.in\/(dp|gp\/product)\//
 /** Any link we hold → an exact product page (an old saved search link is resolved to its closest real listing), or null. */
 export function exactUrl(href) {
   if (!href) return null
   if (EXACT_URL.test(href)) return href
-  const k = /amazon\.com\/s\?k=([^&]+)/.exec(href)
+  const k = /amazon\.(?:com|in)\/s\?k=([^&]+)/.exec(href)
   return k ? amazonSearch(decodeURIComponent(k[1].replace(/\+/g, ' '))) : null
 }
 function AmazonLink({ href: raw, children, ...rest }) {
@@ -406,7 +407,7 @@ export const ROOMS = [
     includes: ['Bistro set, loveseat or hanging egg chair', 'Railing flower boxes (luxury blooms)', 'Oxygen plants: areca, snake plant, peace lily', 'Lanterns, string lights & outdoor rug'],
   },
 ]
-/** Running on the Étude website (not the Claude preview): Shorts, The Edit and Louis live on the same site. */
+/** Running on the Étude website (not the Claude preview): The Edit and Louis live on the same site. */
 const ON_SITE = !import.meta.env.VITE_ARTIFACT
 const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]))
 
@@ -7933,10 +7934,6 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
       <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
         {ON_SITE && (
           <>
-            <a href="/edit#shorts" className="group relative hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white xl:block">
-              Shorts
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 animate-pulse rounded-full bg-[#c8a96a]" />
-            </a>
             <a href="/edit" className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
               The Edit
             </a>
