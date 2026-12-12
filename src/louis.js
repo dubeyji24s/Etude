@@ -180,7 +180,7 @@ export function mergeAi(brief, ai) {
 
 // ------------------------------------------------------------------ the plan
 
-const TRADITION_PIECES = {
+export const TRADITION_PIECES = {
   vastu: [['console', 'Your mandir', 'altar'], ['candle', 'A diya for the mandir', 'altar-side'], ['flower', 'Fresh flowers for the mandir', 'altar-side'], ['pillow', 'A cushion to sit and pray', 'altar-front']],
   islam: [['rug', 'Prayer mat towards the Qibla', 'qibla'], ['shelf', 'A clean, high shelf for the Quran', 'wall']],
   christian: [['wallart', 'A cross for the prayer wall', 'hang'], ['candle', 'Prayer candles', 'free']],

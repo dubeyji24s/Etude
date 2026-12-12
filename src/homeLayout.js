@@ -66,7 +66,11 @@ const inside = (R, [px, py], pad = 0) => {
 const overlaps = (a, b, pad) => pts(b).some((q) => inside(a, q, pad)) || pts(a).some((q) => inside(b, q, pad))
 
 /** Places pieces ({cat3d, size:[w,h,d]}) in room `room` of floor `f`. Returns [{piece, px, py, yaw}] (pixels; yaw faces into the room). */
-export function layoutRoom(f, room, pieces, studioRoom) {
+export function layoutRoom(f, room, pieces, studioRoom, opts = {}) {
+  // directions (Louis's room adjustment): north as a pixel vector; pieces may ask for 'headSouth' (bed), 'eastWall' (mandir,
+  // north-east first) or a fixed yaw (prayer mat towards the Qibla)
+  const N = opts.north || null
+  const E = N ? [-N[1], N[0]] : null
   const g = roomGrid(f, room.id)
   const m = f.mpp
   const step = Math.max(1, Math.round(0.1 / m))
@@ -79,17 +83,19 @@ export function layoutRoom(f, room, pieces, studioRoom) {
   const into = (x, y) => snap(Math.atan2(g.at(x + 3, y) - g.at(x - 3, y), g.at(x, y + 3) - g.at(x, y - 3)))
   const solid = []
   const anchorKinds = ANCHOR[studioRoom] || []
-  const rank = (p) => (anchorKinds.includes(p.cat3d) ? 0 : p.cat3d === 'rug' ? 5 : WALL_KINDS.has(p.cat3d) ? 1 : BESIDE_KINDS.has(p.cat3d) ? 2 : ['table', 'ottoman', 'bench'].includes(p.cat3d) ? 3 : 4)
+  const rank = (p) => (anchorKinds.includes(p.cat3d) ? 0 : p.prefer === 'eastWall' && p.cat3d !== 'candle' && p.cat3d !== 'flower' ? 0.5 : p.cat3d === 'rug' && p.yaw == null ? 5 : WALL_KINDS.has(p.cat3d) ? 1 : BESIDE_KINDS.has(p.cat3d) ? 2 : ['table', 'ottoman', 'bench'].includes(p.cat3d) ? 3 : 4)
   const order = [...pieces].sort((a, b) => rank(a) - rank(b) || b.size[0] * b.size[2] - a.size[0] * a.size[2])
   let A = null // the anchor's rectangle
   const out = []
   for (const p of order) {
     const hw = p.size[0] / 2 / m, hd = p.size[2] / 2 / m
-    const isRug = p.cat3d === 'rug'
+    const isRug = p.cat3d === 'rug' && p.yaw == null
     let best = null
     for (const [x, y, wd] of cells) {
       let yaw
-      if (isRug || BESIDE_KINDS.has(p.cat3d) || (A && !WALL_KINDS.has(p.cat3d) && ['table', 'ottoman', 'bench'].includes(p.cat3d))) yaw = A ? A.yaw : into(x, y)
+      if (p.yaw != null) yaw = p.yaw
+      else if (p.prefer === 'eastWall' && E) yaw = Math.atan2(-E[0], -E[1]) // its back to the east wall: you face east praying
+      else if (isRug || BESIDE_KINDS.has(p.cat3d) || (A && !WALL_KINDS.has(p.cat3d) && ['table', 'ottoman', 'bench'].includes(p.cat3d))) yaw = A ? A.yaw : into(x, y)
       else if (WALL_KINDS.has(p.cat3d) || CORNER_KINDS.has(p.cat3d)) yaw = into(x, y)
       else yaw = A ? Math.atan2(A.x + A.fx * (A.hd + 0.9 / m) - x, A.y + A.fy * (A.hd + 0.9 / m) - y) : into(x, y)
       const R = rect(x, y, yaw, hw, hd)
@@ -122,6 +128,13 @@ export function layoutRoom(f, room, pieces, studioRoom) {
         const d = A.hd + 1.1 / m
         s = -Math.abs(Math.hypot(A.x + A.fx * d - x, A.y + A.fy * d - y) - (A.hw * 0.9 + hw)) * 2
       } else s = wd
+      if (N && p.prefer === 'headSouth') s += 8 * (R.fx * N[0] + R.fy * N[1]) // front to the north = head to the south
+      if (E && p.prefer === 'eastWall') {
+        // against the east wall, the north-east corner first; candles and flowers beside it
+        s = -Math.abs(back - 1) * 4 + ((x - room.px) * E[0] + (y - room.py) * E[1]) * 0.25 + ((x - room.px) * N[0] + (y - room.py) * N[1]) * 0.06
+        if (p.cat3d === 'candle' || p.cat3d === 'flower' || p.cat3d === 'pillow' || p.cat3d === 'ottoman') s = -wd * 0.2 + ((x - room.px) * E[0] + (y - room.py) * E[1]) * 0.25
+      }
+      if (p.yaw != null) s = Math.min(wd, 0.6 / m) // a prayer mat: on open, clean floor
       if (!best || s > best.s) best = { R, s }
     }
     if (!best) continue

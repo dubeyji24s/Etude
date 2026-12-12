@@ -31,7 +31,10 @@ import { readWish, nearestStyle } from './homeWish.js'
 import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
 import { exactFor, loadShelf, onShelf } from './amazonShelf.js'
+import { colorOfListing } from './louisConcierge.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
+import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
+import { QIBLA } from './louis.js'
 import { fmtInr, toUsd, toInr, ceilInr } from './currency.js'
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
@@ -1064,7 +1067,8 @@ const PRODUCT_INDEX = Object.fromEntries(GLOBAL_PRODUCT_CATALOG.map((p) => [p.id
 /** A model's shape name -> the 3D kind that draws it (a 'wing' is a chair, a 'firepit' is outdoor, a 'soundbar' a gadget). */
 const SHAPE_CAT = FIND_PRODUCTS.reduce((o, p) => (p.shape && !o[p.shape] ? { ...o, [p.shape]: p.cat3d } : o), {})
 const GENERIC_CATS = new Set('riser bathtub bathvanity toilet crib treadmill washer pool sofa chair recliner ottoman bench stool table sidetable desk lamp tablelamp candle bookcase cube shelf cabinet basket wallshelf books vase sculpture tray bowl globe frame wallart wallmirror clock curtain pillow throw rug plant tech mirror bed flower outdoor tv gadget appliance'.split(' '))
-const pieceFor = (x, used) => {
+/** The catalogue pieces that can stand in for a room type's piece, best match first. */
+const piecePool = (x, used) => {
   const words = x.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3)
   // a room piece may name a 3D kind ('recliner') or a model shape ('wing', 'soundbar'); a layout may ask for a shape too
   const want = x.shape || (SHAPE_CAT[x.cat3d] ? x.cat3d : null)
@@ -1072,12 +1076,22 @@ const pieceFor = (x, used) => {
   const same = FIND_PRODUCTS.filter((p) => p.cat3d === cat && !used.has(p.id))
   const shaped = want ? same.filter((p) => p.shape === want) : same
   const pool = shaped.length ? shaped : x.shape ? same : []
-  const best = pool.find((p) => words.some((w) => p.name.toLowerCase().includes(w))) || pool[0]
+  const named = pool.find((p) => words.some((w) => p.name.toLowerCase().includes(w)))
+  // a shape the catalogue doesn't have ("120-inch cinema screen") is not stood in for by any other piece of its kind (an easel
+  // TV stand): it stays the room's own piece, priced like its kind so the budget still counts it
+  const best = named || (shaped.length ? pool[0] : null)
+  const prices = same.map((p) => p.price || 0).filter(Boolean).sort((a, b) => a - b)
+  return { pool: best ? pool : [], best, want, cat, price: prices.length ? prices[prices.length >> 2] : 0 }
+}
+const roomPiece = (x, want, cat, price = 0) =>
+  finishProduct({ id: `room.${x.cat3d}.${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: x.name, brand: 'Étude Edit', price, tier: 'find', category: 'Room piece', group: 'Decor', cat3d: cat, shape: want || undefined, color: x.color, size: x.size, styleTag: 'Room piece', styles: STYLE_IDS, placement: PLACE_NOTE[placeKind(cat, want)] })
+const pieceFor = (x, used) => {
+  const { best, want, cat, price } = piecePool(x, used)
   if (best) {
     used.add(best.id)
     return best
   }
-  return finishProduct({ id: `room.${x.cat3d}.${x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, name: x.name, brand: 'Étude Edit', price: 0, tier: 'find', category: 'Room piece', group: 'Decor', cat3d: cat, shape: want || undefined, color: x.color, size: x.size, styleTag: 'Room piece', styles: STYLE_IDS, placement: PLACE_NOTE[placeKind(cat, want)] })
+  return roomPiece(x, want, cat, price)
 }
 const roomTitle = (cfg, key = 'name') => cfg[cfg.room]?.label || ROOM_BY_ID[cfg.room][key]
 
@@ -1565,7 +1579,120 @@ function planRoom(room, style, budget, off = [], on = {}) {
   return { ...r, fits: !!best }
 }
 
+/**
+ * Owner, Dec 12, 2026: "the first time you click a room, everything in that room has to fit the budget" (a Home Cinema opened
+ * above budget because of its two rows of recliners). For every room type: the signature pieces start at their best match; while
+ * the room (base pieces at their cheapest + signature pieces) is over budget, pieces move to cheaper catalogue twins (biggest
+ * saving first), then optional pieces are left out: decor first, then repeats (the back row before the front row), never the
+ * room's first, defining piece. A riser with no raised seat left goes too. The base room is then planned with what is left.
+ */
+const CORE_SLOTS = { bedroom: ['bed'], living: ['sofa'], kitchen: ['cabinets', 'sink', 'range'], office: ['desk', 'chair'], kids: ['kidsbed'] }
+const DECOR_CATS = new Set(['rug', 'wallart', 'plant', 'lantern', 'tablelamp', 'minifridge', 'basket', 'topiary', 'peony', 'vase', 'sculpture', 'orchid', 'lavender', 'candle', 'globe', 'tulips', 'flower', 'wallshelf', 'wallmirror', 'mirror', 'curtain', 'bowl', 'books', 'shell', 'nightlight', 'camera', 'planterbox', 'headphones', 'gadget', 'vr', 'turntable', 'cart', 'lamp', 'pedestal', 'cabinet'])
+function fitRoomType(t, style, budget) {
+  const off = t.off || []
+  const on = t.on || {}
+  const used = new Set()
+  const byName = new Map()
+  // repeats of one piece (four recliner pairs) are the same product, so the rows match
+  const pieces = t.extras.map((x, i) => {
+    let o = byName.get(x.name)
+    if (!o) {
+      const { pool, best, want, cat, price } = piecePool(x, used)
+      if (best) used.add(best.id)
+      const opts = best ? [best, ...pool.filter((p) => p !== best).sort((a, b) => (a.price || 0) - (b.price || 0))] : [roomPiece(x, want, cat, price)]
+      o = { opts, at: 0 }
+      byName.set(x.name, o)
+    }
+    return { x, i, o, repeat: t.extras.findIndex((y) => y.name === x.name) !== i }
+  })
+  const kept = () => pieces.filter((p) => !p.dropped)
+  const cost = () => kept().reduce((s, p) => s + (p.o.opts[p.o.at].price || 0), 0)
+  const unlimited = !Number.isFinite(budget)
+  let baseOff = [...off]
+  let baseMin = unlimited ? 0 : planRoom(t.base, style, 0, baseOff, on).total
+  const over = () => !unlimited && baseMin + cost() > budget
+  const swapped = []
+  const dropped = []
+  // 1. cheaper twins, biggest saving first (a saving counts every copy of a repeated piece)
+  while (over()) {
+    let pick = null
+    for (const o of new Set(kept().map((p) => p.o))) {
+      const cheapest = o.opts.reduce((m, q, j) => ((q.price || 0) < (o.opts[m].price || 0) ? j : m), o.at)
+      const n = kept().filter((p) => p.o === o).length
+      const save = ((o.opts[o.at].price || 0) - (o.opts[cheapest].price || 0)) * n
+      if (save > 0 && (!pick || save > pick.save)) pick = { o, j: cheapest, save }
+    }
+    if (!pick) break
+    pick.o.at = pick.j
+    swapped.push(pick.o.opts[pick.j].name)
+  }
+  // 2. leave optional pieces out: decor, then repeats (last first), then anything but the first piece
+  // seats are kept longest (a cinema keeps its screen and one row before its speakers)
+  // the room's first piece and its first seat (a cinema without a recliner is not a cinema) are never left out
+  const firstSeat = pieces.find((p) => UPHOLSTERED.has(p.x.cat3d))
+  const rank = (p) => (p.i === 0 || p === firstSeat ? -1 : DECOR_CATS.has(p.x.cat3d) ? 4 : p.repeat ? 3 : UPHOLSTERED.has(p.x.cat3d) || p.x.cat3d === 'riser' ? 1 : 2)
+  const order = [...pieces].filter((p) => rank(p) >= 0).sort((a, b) => rank(b) - rank(a) || b.i - a.i)
+  const dropOne = (p) => {
+    p.dropped = true
+    dropped.push(p.x.name)
+    // a riser with no raised seat on it goes too
+    const riser = pieces.find((q) => q.x.cat3d === 'riser' && !q.dropped)
+    if (riser && !kept().some((q) => q !== riser && (q.x.at?.[3] || 0) > 0 && (q.x.at?.[3] || 0) <= (riser.x.size?.[1] || 0.2) + 0.01)) {
+      riser.dropped = true
+      dropped.push(riser.x.name)
+    }
+  }
+  for (const p of order) {
+    if (!over()) break
+    if (!p.dropped && (p.o.opts[p.o.at].price || 0) > 0) dropOne(p)
+  }
+  // 3. still over: the base room's optional pieces go too (never its defining ones: the bed, the sofa, the kitchen run…)
+  const leftBase = []
+  while (over()) {
+    const rc0 = planRoom(t.base, style, 0, baseOff, on).rc
+    const core = CORE_SLOTS[t.base] || [activeSlots(t.base, rc0)[0]?.[0]]
+    let pick = null
+    for (const [slot] of activeSlots(t.base, rc0)) {
+      if (core.includes(slot) || baseOff.includes(slot)) continue
+      const m = planRoom(t.base, style, 0, [...baseOff, slot], on).total
+      if (m < baseMin && (!pick || m < pick.m)) pick = { slot, m }
+    }
+    if (!pick) break
+    baseOff = [...baseOff, pick.slot]
+    baseMin = pick.m
+    leftBase.push(pick.slot)
+  }
+  // 4. room left over: the pieces left out come back, most important first, while they still fit
+  if (!unlimited)
+    for (const p of [...pieces].filter((q) => q.dropped).sort((a, b) => rank(a) - rank(b) || a.i - b.i)) {
+      if (p.x.cat3d === 'riser') continue
+      p.dropped = false
+      const riser = pieces.find((q) => q.x.cat3d === 'riser' && q.dropped)
+      const needsRiser = riser && (p.x.at?.[3] || 0) > 0
+      if (needsRiser) riser.dropped = false
+      if (over()) {
+        p.dropped = true
+        if (needsRiser) riser.dropped = true
+      } else {
+        dropped.splice(dropped.indexOf(p.x.name), 1)
+        if (needsRiser) dropped.splice(dropped.indexOf(riser.x.name), 1)
+      }
+    }
+  const plan = planRoom(t.base, style, unlimited ? budget : budget - cost(), baseOff, on)
+  return {
+    rc: plan.rc,
+    pieces: kept().map((p) => ({ x: p.x, p: p.o.opts[p.o.at] })),
+    dropped,
+    swapped,
+    total: plan.total + cost(),
+    fits: unlimited || plan.total + cost() <= budget,
+  }
+}
+
 if (import.meta.env.DEV) window.__planRoom = planRoom
+if (import.meta.env.DEV) window.__fitRoomType = (id, style, budget) => fitRoomType(WORLD_ROOMS.find((t) => t.id === id), style, budget)
+if (import.meta.env.DEV) window.__fitBase = (base, style, budget) => fitRoomType({ base, extras: [] }, style, budget)
+if (import.meta.env.DEV) window.__catalog = () => GLOBAL_PRODUCT_CATALOG
 
 /** Where a world-space point sits in the room, for the installer blueprint. */
 function zoneOf(x, z) {
@@ -9205,42 +9332,81 @@ function Modal({ open, onClose, children, wide = false, z = 'z-50' }) {
   )
 }
 
-/** Over-limit alert: frosted glass, revert or raise the limit. */
-function BudgetAlert({ alert, budget, onRevert, onContinue }) {
+/**
+ * Over-limit alert (owner, Dec 12, 2026): Louis tells the member a change takes the room above budget (also as a device
+ * notification, louisAlert). They can type a new budget, raise it to what the room now needs, or cancel the change.
+ */
+function BudgetAlert({ alert, budget, onRevert, onContinue, onSetBudget }) {
+  const [typed, setTyped] = useState('')
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    setTyped('')
+    setErr('')
+  }, [alert])
   if (!alert) return null
+  const need = ceilInr(alert.total)
+  const submit = (e) => {
+    e.preventDefault()
+    const inr = Number(String(typed).replace(/[^\d.]/g, ''))
+    if (!inr || inr < 25000) return setErr('Type an amount of at least ₹25,000.')
+    if (inr > 50000000) return setErr('Type an amount up to ₹5,00,00,000.')
+    onSetBudget(toUsd(Math.round(inr)))
+  }
   return (
     <div className="pointer-events-auto fixed inset-0 z-[60] grid place-items-center p-4">
       <div className="absolute inset-0 animate-[fade_.3s_ease] bg-black/45 backdrop-blur-[3px]" />
       <div
         role="alertdialog"
         aria-modal="true"
+        aria-label="Above your budget"
         className="relative w-full max-w-[480px] animate-[rise_.45s_cubic-bezier(.22,1,.36,1)] overflow-hidden rounded-[28px] border border-[#c8a96a]/25 p-7 text-center shadow-[0_30px_120px_-20px_rgba(0,0,0,.8)] backdrop-blur-2xl"
         style={{ background: 'linear-gradient(160deg, rgba(26,23,20,.9), rgba(12,11,10,.92))' }}
       >
-        <div className="relative mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#c8a96a]/50 text-[#e6d3a8]">
-          <Icon.alert className="h-6 w-6" />
-        </div>
-        <div className="relative mt-4 text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">Your budget</div>
-        <h3 className="relative mt-2 font-serif text-[30px] font-light leading-[1.05] text-white">
-          {SHOW_PRICES ? (
+        <div className="relative mx-auto grid h-12 w-12 place-items-center rounded-full border border-[#c8a96a]/50 font-serif text-[20px] italic text-[#e6d3a8]">L</div>
+        <div className="relative mt-4 text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">Louis · your budget</div>
+        <h3 className="relative mt-2 font-serif text-[28px] font-light leading-[1.08] text-white">
+          {alert.roomOpen ? (
+            <>Your {alert.label} needs more than your {fmt(budget)} budget.</>
+          ) : SHOW_PRICES ? (
             <>You exceeded your {fmt(budget)} limit by <span className="text-[#e6d3a8]">{fmt(alert.over)}</span>.</>
           ) : (
-            <>This would take you past your {fmt(budget)} budget <span className="text-[#e6d3a8]">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
+            <>This is above your {fmt(budget)} budget <span className="text-[#e6d3a8]">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
           )}
         </h3>
         <p className="relative mt-3 text-[13px] text-white/55">
-          {alert.label ? <>“{alert.label}” </> : 'Your last change '}
-          {SHOW_PRICES ? <>brings the room to <span className="tabular-nums text-white">{fmt(alert.total)}</span>.</> : <>puts the room at ≈ {pctOf(alert.total, budget)}% of your budget, estimated from current Amazon prices.</>}
+          {alert.roomOpen ? (
+            <>I placed only its essential pieces at their most affordable, and they still come to ≈ {pctOf(alert.total, budget)}% of your budget, estimated from current Amazon prices.</>
+          ) : (
+            <>
+              {alert.label ? <>“{alert.label}” </> : 'Your last change '}
+              {SHOW_PRICES ? <>brings the room to <span className="tabular-nums text-white">{fmt(alert.total)}</span>.</> : <>puts the room at ≈ {pctOf(alert.total, budget)}% of your budget, estimated from current Amazon prices.</>}
+            </>
+          )}{' '}
+          Would you like to change your budget?
         </p>
-        <div className="relative mt-6 grid gap-2 sm:grid-cols-2">
-          <button onClick={onRevert} className="rounded-2xl bg-[#f4efe7] px-4 py-3 text-[13px] font-semibold text-black transition hover:bg-white">
-            Stop Here & Revert Last Item
+        <form onSubmit={submit} className="relative mt-5 flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-1.5 pl-4 focus-within:border-[#c8a96a]/60">
+          <span className="text-[14px] text-white/60">₹</span>
+          <input
+            value={typed}
+            onChange={(e) => (setTyped(e.target.value), setErr(''))}
+            inputMode="numeric"
+            aria-label="Type a new budget in rupees"
+            placeholder={`New budget, e.g. ${toInr(need).toLocaleString('en-IN')}`}
+            className="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-white outline-none placeholder:text-white/30"
+          />
+          <button type="submit" className="rounded-xl bg-[#c8a96a] px-4 py-2 text-[12.5px] font-semibold text-black transition hover:bg-[#e6d3a8]">
+            Set budget
           </button>
-          <button onClick={onContinue} className="rounded-2xl border border-white/20 px-4 py-3 text-[13px] font-medium text-white transition hover:border-white/40 hover:bg-white/10">
-            Continue Building Above Limit
+        </form>
+        {err && <div className="relative mt-2 text-[11.5px] text-[#e8a0a0]">{err}</div>}
+        <div className="relative mt-3 grid gap-2 sm:grid-cols-2">
+          <button onClick={onContinue} className="rounded-2xl bg-[#f4efe7] px-4 py-3 text-[13px] font-semibold text-black transition hover:bg-white">
+            Raise to {fmt(need)}
+          </button>
+          <button onClick={onRevert} className="rounded-2xl border border-white/20 px-4 py-3 text-[13px] font-medium text-white transition hover:border-white/40 hover:bg-white/10">
+            {alert.roomOpen ? 'Cancel · go back' : 'Cancel · remove it'}
           </button>
         </div>
-        <div className="relative mt-3 text-[11px] text-white/35">Continuing raises your budget to {fmt(ceilInr(alert.total))}.</div>
       </div>
     </div>
   )
@@ -11681,6 +11847,181 @@ const FLOOR_TONES = [
   { id: '#d8d2c8', label: 'Pale stone' },
 ]
 
+const USE_TO_STUDIO = { bedroom: 'bedroom', guest: 'bedroom', living: 'living', dining: 'kitchen', office: 'office', kids: 'kids', prayer: null }
+const sizeOfPiece = (p) => p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8]
+const BUDGET_CHIPS_INR = [50000, 100000, 200000, 500000]
+/**
+ * ADJUST THIS ROOM (owner, Dec 12, 2026). The room's real size from the plan, then either
+ *  - "Fit what's here": the pieces already in the room are re-arranged for its space; what doesn't fit is taken out and named, or
+ *  - "Let Louis furnish it": Louis asks what the room is for, the traditions to respect (Vastu, Qibla…), which way north is on the
+ *    plan and the budget, then picks amazon.in pieces that fit the space, budget and beliefs and places them (roomAdjust.js).
+ */
+function RoomAdjust({ room, f, level, house, setHouse, budget, style, notify, onClose, glass, accent }) {
+  const size = roomSize(room)
+  const [step, setStep] = useState('menu')
+  const [use, setUse] = useState(useOf(room.type))
+  const [faiths, setFaiths] = useState([])
+  const [north, setNorth] = useState('top')
+  const [country, setCountry] = useState('India')
+  const [roomBudget, setRoomBudget] = useState(() => (Number.isFinite(budget) ? Math.min(budget, toUsd(200000)) : toUsd(200000)))
+  const [typed, setTyped] = useState('')
+  const [result, setResult] = useState(null)
+  const undo = useRef(null)
+  const inRoom = (it) => {
+    if ((it.level || 0) !== level) return false
+    const px = Math.round(it.x / f.mpp + f.cx)
+    const py = Math.round(it.z / f.mpp + f.cy)
+    return f.labels[py * f.W + px] === room.id
+  }
+  const here = house.items.filter(inRoom)
+  const foot = here.filter((it) => it.cat3d !== 'rug').reduce((a, it) => a + (it.size?.[0] || 0.8) * (it.size?.[2] || 0.8), 0)
+  const place = (pieces, studioRoom, opts) => layoutRoom(f, room, pieces, studioRoom, opts)
+  const toItem = (piece, { px, py, yaw }, i, tag) => {
+    const [x, z] = toWorld(f, px, py)
+    return { id: `${tag}-${room.id}-${i}-${uid()}`, from: tag, level, x, z, rot: yaw, name: piece.name, q: piece.q || piece.name, price: piece.price || 0, cat3d: piece.cat3d, shape: piece.shape, finish: piece.finish, color: piece.amazonColor || piece.color, size: sizeOfPiece(piece), photo: piece.photo, url: piece.amazonAffiliateUrl }
+  }
+  const fitHere = () => {
+    if (!here.length) return notify?.(`The ${room.name} is empty: let Louis furnish it.`)
+    const placed = place(here.map((it) => ({ ...it, size: it.size || sizeOfPiece(it) })), USE_TO_STUDIO[useOf(room.type)])
+    const kept = new Set(placed.map((x) => x.piece.id))
+    const out = here.filter((it) => !kept.has(it.id))
+    undo.current = house.items
+    setHouse((h) => ({ ...h, items: [...h.items.filter((it) => !inRoom(it)), ...placed.map(({ piece, px, py, yaw }) => { const [x, z] = toWorld(f, px, py); return { ...piece, x, z, rot: yaw } })] }))
+    setResult({ kind: 'fit', moved: placed.length, out: out.map((it) => it.name), notes: [] })
+    setStep('done')
+  }
+  const furnish = () => {
+    const plan = furnishRoom({ use, area: size.area, budget: roomBudget, faiths, northSide: north, country, products: FIND_PRODUCTS, sizeOf: sizeOfPiece, styleId: style?.id, amazonFor: exactFor, colorOf: (t, b) => colorOfListing(t, b)?.hex || null })
+    const c = compass(north)
+    const pieces = plan.pieces.map((x, i) => ({ ...x.product, id: `${x.product.id}#${i}`, size: sizeOfPiece(x.product), prefer: x.prefer, yaw: x.yaw, why: x.why }))
+    const placed = place(pieces, USE_TO_STUDIO[use], { north: c.north })
+    const out = pieces.filter((p) => !placed.some((x) => x.piece === p)).map((p) => p.name)
+    undo.current = house.items
+    setHouse((h) => ({ ...h, items: [...h.items.filter((it) => !inRoom(it)), ...placed.map((x, i) => toItem(x.piece, x, i, 'louis'))] }))
+    const notes = [...plan.notes]
+    if (out.length) notes.push(`No room on the floor for: ${[...new Set(out)].join(', ')}.`)
+    setResult({ kind: 'louis', placed: placed.map((x) => ({ name: x.piece.name, why: x.piece.why, url: x.piece.amazonAffiliateUrl })), notes, pct: pctOf(placed.reduce((a, x) => a + (x.piece.price || 0), 0), roomBudget) })
+    setStep('done')
+    louisAlert(`Your ${room.name} is ready`, `${placed.length} amazon.in pieces placed for its ${size.area.toFixed(1)} m², your budget and your traditions.`)
+  }
+  const chip = (on) => `rounded-full border px-3 py-1.5 text-[12px] transition ${on ? 'border-white bg-white text-black' : 'border-white/15 text-white/80 hover:border-white/40'}`
+  const Louis = ({ children }) => (
+    <div className="flex gap-2.5">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-[#c8a96a]/50 font-serif text-[13px] italic text-[#e6d3a8]">L</span>
+      <div className="text-[12.5px] leading-relaxed text-white/80">{children}</div>
+    </div>
+  )
+  const next = (to) => <button onClick={() => setStep(to)} className="mt-3 rounded-full px-4 py-2 text-[12px] font-semibold text-black" style={{ background: accent }}>Next</button>
+  return (
+    <div role="dialog" aria-label={`Adjust the ${room.name}`} className={`${glass} pointer-events-auto absolute right-4 top-20 z-20 max-h-[calc(100%-7rem)] w-[min(380px,calc(100%-2rem))] overflow-y-auto rounded-3xl p-4 md:right-5`}>
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-[11px] uppercase tracking-[0.2em] text-white/45">Adjust this room</div>
+          <div className="mt-0.5 font-serif text-[22px] font-light leading-tight">{room.name}</div>
+          <div className="mt-0.5 text-[12px] text-white/60">{size.area.toFixed(1)} m² · about {size.w.toFixed(1)} × {size.d.toFixed(1)} m · {here.length ? `furniture covers ${Math.round((foot / size.area) * 100)}% of the floor` : 'empty'}</div>
+        </div>
+        <button aria-label="Close" onClick={onClose} className="rounded-full border border-white/15 px-2.5 py-1 text-[12px] text-white/70 hover:text-white">✕</button>
+      </div>
+      <div className="mt-3 space-y-3">
+        {step === 'menu' && (
+          <>
+            <Louis>
+              This {room.name.toLowerCase()} has about {size.area.toFixed(1)} m² of floor. {foot / size.area > 0.45 ? 'It is crowded: I can make space by taking out what does not fit.' : here.length ? 'There is room to breathe.' : 'Shall I furnish it for you?'}
+            </Louis>
+            <div className="grid gap-2">
+              <button onClick={() => setStep('use')} className="rounded-2xl px-4 py-3 text-left text-[13px] font-semibold text-black" style={{ background: accent }}>
+                Let Louis furnish it
+                <span className="block text-[11.5px] font-normal text-black/60">He asks a few questions first: use, traditions, directions, budget</span>
+              </button>
+              <button onClick={fitHere} disabled={!here.length} className="rounded-2xl border border-white/20 px-4 py-3 text-left text-[13px] text-white disabled:opacity-40">
+                Fit what's here to the space
+                <span className="block text-[11.5px] text-white/50">Re-arranges the {here.length} piece{here.length === 1 ? '' : 's'} in this room; anything too big comes out</span>
+              </button>
+            </div>
+          </>
+        )}
+        {step === 'use' && (
+          <>
+            <Louis>What will you use this room for?</Louis>
+            <div className="flex flex-wrap gap-1.5">{USES.map((u) => <button key={u.id} onClick={() => setUse(u.id)} className={chip(use === u.id)}>{u.label}</button>)}</div>
+            {next('faith')}
+          </>
+        )}
+        {step === 'faith' && (
+          <>
+            <Louis>Do you follow any religion or traditions I should respect in this room? Choose all that apply, or none.</Louis>
+            <div className="flex flex-wrap gap-1.5">
+              {FAITHS.map((t) => <button key={t.id} onClick={() => setFaiths((l) => (l.includes(t.id) ? l.filter((x) => x !== t.id) : [...l, t.id]))} className={chip(faiths.includes(t.id))}>{t.label}</button>)}
+              <button onClick={() => setFaiths([])} className={chip(!faiths.length)}>None</button>
+            </div>
+            {faiths.length > 0 && <ul className="space-y-1 text-[11.5px] text-white/55">{faiths.map((id) => <li key={id}>• {FAITHS.find((t) => t.id === id).tip}</li>)}</ul>}
+            {next('north')}
+          </>
+        )}
+        {step === 'north' && (
+          <>
+            <Louis>Which way is north on your floor plan? {faiths.some((x) => ['vastu', 'jain', 'islam', 'buddhist', 'fengshui'].includes(x)) ? 'Your traditions depend on it.' : 'It helps with light and directions.'} A compass app at home tells you; most plans mark it with an arrow.</Louis>
+            <div className="flex flex-wrap gap-1.5">
+              {[['top', 'Top of the plan'], ['right', 'Right'], ['bottom', 'Bottom'], ['left', 'Left']].map(([id, l]) => <button key={id} onClick={() => setNorth(id)} className={chip(north === id)}>{l}</button>)}
+            </div>
+            {faiths.includes('islam') && (
+              <label className="block text-[12px] text-white/70">
+                Your country (for the Qibla)
+                <select value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-[12.5px] text-white">
+                  {Object.keys(QIBLA).map((k) => <option key={k}>{k}</option>)}
+                </select>
+              </label>
+            )}
+            {next('budget')}
+          </>
+        )}
+        {step === 'budget' && (
+          <>
+            <Louis>How much would you like to spend on this room? I only choose pieces on amazon.in, and they all fit within it.</Louis>
+            <div className="flex flex-wrap gap-1.5">
+              {BUDGET_CHIPS_INR.map((inr) => <button key={inr} onClick={() => (setRoomBudget(toUsd(inr)), setTyped(''))} className={chip(!typed && Math.round(toInr(roomBudget)) === inr)}>Up to {fmt(toUsd(inr))}</button>)}
+            </div>
+            <div className="flex items-center gap-2 rounded-2xl border border-white/15 px-3 py-1.5">
+              <span className="text-white/60">₹</span>
+              <input value={typed} inputMode="numeric" aria-label="Budget for this room in rupees" placeholder="Or type an amount" onChange={(e) => { setTyped(e.target.value); const n = Number(e.target.value.replace(/[^\d]/g, '')); if (n >= 5000) setRoomBudget(toUsd(n)) }} className="min-w-0 flex-1 bg-transparent py-1 text-[13px] text-white outline-none placeholder:text-white/30" />
+            </div>
+            <button onClick={furnish} className="mt-1 w-full rounded-full px-4 py-2.5 text-[12.5px] font-semibold text-black" style={{ background: accent }}>Furnish my {room.name.toLowerCase()}</button>
+          </>
+        )}
+        {step === 'done' && result && (
+          <>
+            {result.kind === 'fit' ? (
+              <Louis>
+                I re-arranged {result.moved} piece{result.moved === 1 ? '' : 's'} for the {size.area.toFixed(1)} m² of this room.
+                {result.out.length ? ` These did not fit and came out: ${result.out.join(', ')}.` : ' Everything fits.'}
+              </Louis>
+            ) : (
+              <>
+                <Louis>
+                  {result.placed.length ? `Here is your ${room.name.toLowerCase()}: ${result.placed.length} pieces from amazon.in, about ${result.pct}% of the ${fmt(roomBudget)} you gave me.` : 'I could not find pieces that fit this room and budget on amazon.in this month. Try a bigger budget, or another use for the room.'}
+                </Louis>
+                <ul className="space-y-1.5">
+                  {result.placed.map((x, i) => (
+                    <li key={i} className="flex items-center justify-between gap-2 rounded-xl border border-white/10 px-3 py-2 text-[12px]">
+                      <span className="min-w-0"><span className="block truncate text-white/90">{x.name}</span><span className="text-[11px] text-white/45">{x.why}</span></span>
+                      <AmazonLink href={x.url} target="_blank" rel="noopener noreferrer sponsored" className="shrink-0 rounded-full border border-white/20 px-2.5 py-1 text-[11px] hover:bg-white hover:text-black">Amazon.in</AmazonLink>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {result.notes.length > 0 && <ul className="space-y-1 text-[11.5px] leading-relaxed text-white/60">{result.notes.map((n, i) => <li key={i}>• {n}</li>)}</ul>}
+            <div className="flex gap-2">
+              <button onClick={() => { if (undo.current) setHouse((h) => ({ ...h, items: undo.current })); setStep('menu'); setResult(null) }} className="rounded-full border border-white/20 px-4 py-2 text-[12px]">Undo</button>
+              <button onClick={onClose} className="rounded-full px-4 py-2 text-[12px] font-semibold text-black" style={{ background: accent }}>Done</button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, accent, onWallColour, notify, onUpload, studioWall, pickedWall, designed = [] }) {
   const [camOpen, setCamOpen] = useState(false)
   const [house, setHouse] = useState(() => loadHouse())
@@ -11698,6 +12039,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
   const [selected, setSelected] = useState(null)
   const [q, setQ] = useState('')
   const [panel, setPanel] = useState(false)
+  const [adjust, setAdjust] = useState(null) // the room being adjusted (Louis / fit to space)
   const nav = useRef(null)
   const dragging = useRef(null)
   const ctlRef = useRef(null)
@@ -12111,6 +12453,11 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 <div className="text-[12px] text-white/60">
                   {mode === 'walk' ? (room ? <>You are in the <span className="text-white">{room.name}</span></> : 'Click the floor to walk there · drag to look around · W A S D') : 'Dollhouse view · drag to orbit · pick a room to walk in'}
                 </div>
+                {room && (
+                  <button onClick={() => setAdjust(room)} className="shrink-0 rounded-full border border-white/25 px-3 py-1.5 text-[11.5px] font-semibold text-white hover:border-white/60">
+                    Adjust this room · {room.area.toFixed(0)} m²
+                  </button>
+                )}
                 {room && TYPE_TO_STUDIO[room.type] && (
                   <button onClick={() => onDesignRoom(TYPE_TO_STUDIO[room.type])} className="shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-black" style={{ background: accent }}>
                     Design this {room.type === 'dining' ? 'kitchen / dining' : room.type} in the studio
@@ -12157,6 +12504,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
             )}
           </div>
 
+          {adjust && f.rooms.some((r) => r.id === adjust.id) && (
+            <RoomAdjust key={`${level}-${adjust.id}`} room={adjust} f={f} level={level} house={house} setHouse={setHouse} budget={budget} style={style} notify={notify} onClose={() => setAdjust(null)} glass={glass} accent={accent} />
+          )}
           {sel && (
             <div className={`${glass} absolute left-4 top-20 z-10 w-72 rounded-3xl p-4 md:left-5`}>
               <div className="text-[13px] font-medium">{sel.name}</div>
@@ -13566,6 +13916,20 @@ const DEFAULT_SIZE = {
 const defaultColor = (cat, st) =>
   ({ sofa: st.scene.upholstery, chair: st.scene.chairKind === 'leather' ? st.scene.leather : st.scene.fabric, ottoman: st.scene.fabric, bench: st.scene.fabric, bed: st.scene.upholstery, rug: st.scene.rug, lamp: '#f1e6d2', plant: '#6f8f6a', mirror: st.scene.metal.color, tv: '#111111', vase: st.scene.ceramic }[cat] || st.scene.wood)
 const uid = () => Math.random().toString(36).slice(2, 9)
+const UPHOLSTERED = new Set(['sofa', 'chair', 'recliner', 'club', 'wing', 'chaise', 'ottoman', 'bench', 'beanbag', 'bed', 'gaming', 'rocker', 'egg', 'barstool', 'stool', 'pouf'])
+/** The colour a style wants a piece in (seats in its upholstery / leather, the rest in its default), for picking the Amazon twin. */
+const styleWant = (cat, st, fallback) => (UPHOLSTERED.has(cat) ? (st.scene.chairKind === 'leather' ? st.scene.leather : st.scene.upholstery) : fallback || defaultColor(cat, st))
+/** In-app notices also reach the device (browser notification) when the member allowed it; asks once. */
+function louisAlert(title, body) {
+  try {
+    if (typeof Notification === 'undefined') return
+    const send = () => new Notification(`Louis · ${title}`, { body, icon: '/favicon.svg', tag: 'louis-budget' })
+    if (Notification.permission === 'granted') send()
+    else if (Notification.permission === 'default') Notification.requestPermission().then((r) => r === 'granted' && send()).catch(() => {})
+  } catch {
+    /* sandboxed preview: the in-app notice still shows */
+  }
+}
 
 const LS_KEY = 'etude.global.room'
 function loadInitial() {
@@ -13676,9 +14040,13 @@ export default function App() {
         const end = Math.min(list.length, i + 60)
         for (; i < end; i++) {
           const p = list[i]
+          // the listing whose real colour is the piece's own colour in the 3D (its style's) comes first
+          if (p.want === undefined) p.want = p.color || p.swatch || (p.styles?.length === 1 && p.cat3d ? styleWant(p.cat3d, STYLE_BY_ID[p.styles[0]]) : null)
           const m = exactFor(p)
           p.amazonAffiliateUrl = m ? m.amazonAffiliateUrl : null
           p.amazonTitle = m ? m.name : null
+          // and the 3D model takes the colour that listing names (owner, Dec 12: "it has to look exactly like it shows on Amazon")
+          p.amazonColor = m ? colorOfListing(m.name, m.brand)?.hex || null : null
         }
         if (i < list.length) setTimeout(step, 16)
         else setShelfTick((t) => t + 1)
@@ -13736,7 +14104,11 @@ export default function App() {
       const before = sumPrice(activeProducts(prev))
       const after = sumPrice(activeProducts(next))
       const lim = budgetRef.current
-      if (lim !== Infinity && after > lim && after > before) setAlert({ prev, over: after - lim, total: after, label })
+      if (lim !== Infinity && after > lim && after > before) {
+        setAlert({ prev, over: after - lim, total: after, label })
+        // Louis tells them in the app (the alert) and on their device
+        louisAlert('This is above your budget', `${label ? `“${label}” ` : 'Your last change '}takes your room past your ${fmtInr(lim)} budget. Type a new budget or cancel it.`)
+      }
     },
     [setCfg]
   )
@@ -13792,7 +14164,13 @@ export default function App() {
       const c = typeof roomId === 'string' ? { ...cfgRef.current, room: roomId } : cfgRef.current
       // the plain room: a designed room type's switched-off pieces and signature extras do not carry over
       const plain = c[c.room].label ? { ...c, [c.room]: { ...c[c.room], off: undefined, on: undefined, extras: [] } } : c
-      setCfg({ ...plain, [c.room]: { ...planRoomFor(plain, c.room, budgetRef.current), label: undefined } })
+      // a plain room also opens within the budget (optional pieces left out when needed)
+      const fit = fitRoomType({ base: c.room, extras: [], off: plain[c.room].off || [], on: plain[c.room].on || {} }, plain.style, budgetRef.current)
+      setCfg({ ...plain, [c.room]: { ...fit.rc, extras: plain[c.room].extras || [], on: plain[c.room].on, planned: true, label: undefined } })
+      if (!fit.fits) {
+        setAlert({ prev: null, over: fit.total - budgetRef.current, total: fit.total, label: ROOM_BY_ID[c.room].name, roomOpen: false, essentials: true })
+        louisAlert(`Your ${ROOM_BY_ID[c.room].short} needs a bigger budget`, `Even its essential pieces come to more than your ${fmt(budgetRef.current)} budget. Type a new budget or cancel.`)
+      }
       setPreset('full')
       setDrawer((d) => ({ ...d, open: false }))
     })
@@ -13877,7 +14255,7 @@ export default function App() {
           ...data,
           id: newId,
           extra: true,
-          color: data.color || defaultColor(cat, st),
+          color: data.amazonColor || data.color || defaultColor(cat, st),
           size,
           pos: place.pos,
           rot: place.rot,
@@ -13928,24 +14306,39 @@ export default function App() {
   const enterRoomType = useCallback(
     (t) => {
       const build = () => {
-        const c0 = { ...cfgRef.current, room: t.base }
-        const off = t.off || []
+        const before = cfgRef.current
+        const c0 = { ...before, room: t.base }
         const on = t.on || {}
-        setCfg({ ...c0, [t.base]: { ...planRoom(t.base, c0.style, budgetRef.current, off, on).rc, extras: [], label: t.name, on, planned: true } })
+        const lim = budgetRef.current
+        // everything placed on the first open fits the budget (fitRoomType: cheaper twins, then optional pieces left out)
+        const fit = fitRoomType(t, c0.style, lim)
+        setCfg({ ...c0, [t.base]: { ...fit.rc, extras: [], label: t.name, on, planned: true } })
         setPreset('full')
         setDrawer((d) => ({ ...d, open: false }))
-        const used = new Set()
-        const lim = budgetRef.current
-        budgetRef.current = Infinity // the room's own signature pieces never trigger the budget pop-up; the guardian bar still shows the total
-        t.extras.forEach((x) => {
-          const p = pieceFor(x, used)
+        budgetRef.current = Infinity // already fitted above; the guardian bar still shows the total
+        fit.pieces.forEach(({ x, p }) => {
           // designed rooms place each signature piece where it works (facing the screen, against the right wall),
-          // at the size and form the layout was drawn for
-          const placed = x.at ? { designed: true, forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: x.color } : {}
-          dropExtra({ ...p, baseId: p.id, ...placed }, `${t.name} · ${p.name}`)
+          // at the size and form the layout was drawn for; its colour is the real Amazon listing's when we know it
+          const twin = exactFor({ ...p, want: styleWant(x.cat3d, STYLE_BY_ID[c0.style], x.color) })
+          const real = twin ? colorOfListing(twin.name, twin.brand)?.hex || null : null
+          const link = twin ? { amazonAffiliateUrl: twin.amazonAffiliateUrl, amazonTitle: twin.name, amazonColor: real } : {}
+          const placed = x.at ? { designed: true, forcePlace: { pos: [x.at[0], x.at[1]], rot: ((x.at[2] || 0) * Math.PI) / 180, y: x.at[3] || 0 }, size: x.size, ...(x.shape ? { shape: x.shape } : {}), color: real || x.color } : real ? { color: real } : {}
+          dropExtra({ ...p, baseId: p.id, ...link, ...placed }, `${t.name} · ${p.name}`)
         })
         budgetRef.current = lim
-        notify(t.custom ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.` : `Your ${t.name} · ${t.extras.length} signature pieces placed.`)
+        const left = [...new Set(fit.dropped)]
+        if (!fit.fits) {
+          // even the room's essentials are above the budget: Louis says so and offers to change it (never silently over)
+          setAlert({ prev: before, over: fit.total - lim, total: fit.total, label: t.name, roomOpen: t })
+          louisAlert(`Your ${t.name} needs a bigger budget`, `Even its essential pieces come to more than your ${fmt(lim)} budget. Type a new budget or cancel.`)
+        } else
+          notify(
+            t.custom
+              ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.`
+              : left.length
+                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
+                : `Your ${t.name} · ${fit.pieces.length} signature pieces placed${Number.isFinite(lim) ? `, within your ${fmt(lim)} budget` : ''}.`
+          )
       }
       if (stageRef.current === 'studio') build()
       else go('studio', build)
@@ -14545,14 +14938,26 @@ export default function App() {
         alert={alert}
         budget={budget}
         onRevert={() => {
-          setCfg(alert.prev)
+          if (alert.prev) setCfg(alert.prev)
           setAlert(null)
-          notify('Reverted · you are back within budget')
+          notify(alert.roomOpen ? 'Cancelled · back to your previous room' : 'Cancelled · you are back within budget')
         }}
         onContinue={() => {
           setBudget(ceilInr(alert.total))
           setAlert(null)
+          if (alert.roomOpen) return enterRoomType(alert.roomOpen) // the room is designed again for the new budget
           notify(`Budget raised to ${fmt(ceilInr(alert.total))}`)
+        }}
+        onSetBudget={(usd) => {
+          setBudget(usd)
+          setAlert(null)
+          if (alert.roomOpen) return enterRoomType(alert.roomOpen)
+          if (usd >= alert.total) notify(`Budget set to ${fmt(usd)} · your room fits`)
+          else if (alert.prev) {
+            // still too little for this change: it is undone, so the room stays within the new budget
+            setCfg(alert.prev)
+            notify(`Budget set to ${fmt(usd)} · that change didn't fit, so Louis took it back out`)
+          } else notify(`Budget set to ${fmt(usd)}`)
         }}
       />
       <Toast message={toast} />

@@ -3,7 +3,7 @@
  * Every live amazon.in listing from the monthly Google research. Site: members' endpoint; preview: a build-time copy.
  * exactFor(piece) = that piece's closest real listing (amazon.in/dp/ASIN) or null — never an Amazon search page.
  */
-import { exactMatch, prepShelf } from './louisConcierge.js'
+import { exactMatch, prepShelf, colorOfListing } from './louisConcierge.js'
 
 let ready = null
 let loading = null
@@ -43,9 +43,15 @@ export const onShelf = (f) => {
 /** The exact Amazon listing for a piece (by its name / search words), or null. */
 export function exactFor(p) {
   if (!ready || !p) return null
-  const key = `${p.cat3d || ''}|${p.q || p.name || ''}`
+  const key = `${p.cat3d || ''}|${p.q || p.name || ''}|${p.want || ''}`
   if (memo.has(key)) return memo.get(key)
   const m = exactMatch(p, ready)
   memo.set(key, m)
   return m
+}
+
+/** The colour the piece's exact Amazon listing names in its title (hex for the 3D model), or null when it names none. */
+export function listingColorOf(p) {
+  const m = exactFor(p)
+  return m ? colorOfListing(m.name, m.brand)?.hex || null : null
 }

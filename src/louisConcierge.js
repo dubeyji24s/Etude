@@ -887,9 +887,12 @@ export function exactMatch(product, shelf) {
       for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
       s -= offPiece(x, n, k)
       s += (x.trend || 0) / 100
+      if (s <= 2.5) continue
+      // among good matches, the listing whose real colour is the one the design wants (the room's style) comes first
+      s += colorFit(x, product.want)
       if (s > bestS) (bestS = s), (best = x)
     }
-  return best && bestS > 2.5 ? best : nearestOfKind(product, shelf, n, mainWords, all, noun, k)
+  return best || nearestOfKind(product, shelf, n, mainWords, all, noun, k)
 }
 // a listing made for someone or somewhere else than the piece ("gaming", "kids", "outdoor", "dog"…) is not its twin
 const SPECIAL = ['windproof', 'automatic', 'office', 'executive', 'ergonomic', 'revolving', 'robot', 'shaped', 'gaming', 'gamer', 'kids', 'kid', 'toddler', 'baby', 'nursery', 'outdoor', 'patio', 'camping', 'portable', 'travel', 'loft', 'bunk', 'murphy', 'dog', 'cat', 'pet', 'car', 'personalized', 'custom', 'inflatable', 'doll', 'toy', 'mini', 'christmas', 'halloween', 'neon', 'soccer', 'football', 'ski']
@@ -926,10 +929,69 @@ function isWhat(head, nouns, n) {
   if (END_ACCESSORY.has(last) && !nouns.includes(last) && !n.includes(` ${last}`)) return false
   return hw.slice(-2).some((w) => nouns.includes(w))
 }
+// THE LISTING'S REAL COLOUR (owner, Dec 12, 2026: "the product should look exactly like it shows on Amazon — the 3D showed black
+// sleek, in real life it is grey"). We may not open Amazon, so the colour comes from the listing's own title: the first colour word
+// in its main name, else anywhere in the title. Two-word colours first ("dark grey", "light oak"). Hex = how it looks in the 3D room.
+const COLOR_WORDS = [
+  ['charcoal grey', '#4a4b4d'], ['dark grey', '#55575a'], ['dark gray', '#55575a'], ['light grey', '#b9babb'], ['light gray', '#b9babb'], ['ash grey', '#9a9b98'],
+  ['navy blue', '#24324f'], ['sky blue', '#8db7d6'], ['royal blue', '#2e4fa0'], ['teal blue', '#2f6f73'], ['olive green', '#6b6b3a'], ['sage green', '#9aa98c'],
+  ['dark green', '#2f4a36'], ['emerald green', '#1f6b4f'], ['off white', '#efeae0'], ['dark brown', '#4a3426'], ['light brown', '#a07a58'], ['coffee brown', '#5a4030'],
+  ['dark walnut', '#4e3626'], ['light oak', '#c9a979'], ['natural wood', '#b88d5f'], ['rose gold', '#c9988a'], ['wine red', '#6a2533'], ['dusty pink', '#c99a9a'],
+  ['grey', '#8e8f90'], ['gray', '#8e8f90'], ['charcoal', '#46474a'], ['graphite', '#4c4e52'], ['slate', '#5d6670'], ['silver', '#c4c6c8'], ['black', '#1c1c1d'],
+  ['white', '#f1efea'], ['ivory', '#efe8d8'], ['cream', '#ece2cc'], ['beige', '#d6c4a4'], ['khaki', '#bba982'], ['taupe', '#9a8a7a'], ['sand', '#cdb894'],
+  ['tan', '#b88c5e'], ['camel', '#b2875a'], ['cognac', '#8a4b26'], ['brown', '#6b4a33'], ['chocolate', '#4b3021'], ['espresso', '#3b2a20'], ['walnut', '#5e4330'],
+  ['teak', '#8a5a33'], ['mahogany', '#5a2a1e'], ['wenge', '#3e2e25'], ['oak', '#bf9a6a'], ['sheesham', '#7a4e2e'], ['rosewood', '#5d3127'], ['pine', '#d4b17f'],
+  ['bamboo', '#c9ae7a'], ['rattan', '#c09a63'], ['navy', '#24324f'], ['blue', '#3d5f8f'], ['teal', '#2f6f73'], ['turquoise', '#3aa1a0'], ['aqua', '#69c0c0'],
+  ['green', '#4d7a52'], ['olive', '#6b6b3a'], ['sage', '#9aa98c'], ['emerald', '#1f6b4f'], ['mint', '#a9d3bd'], ['yellow', '#d9b545'], ['mustard', '#c49a2c'],
+  ['gold', '#c7a14a'], ['golden', '#c7a14a'], ['brass', '#b5913f'], ['copper', '#b06c40'], ['bronze', '#8c6239'], ['orange', '#d07a35'], ['rust', '#a04f2a'],
+  ['terracotta', '#b5603c'], ['red', '#a8322f'], ['maroon', '#5e1f25'], ['burgundy', '#5f1e2c'], ['wine', '#6a2533'], ['pink', '#d99aa7'], ['blush', '#e2b8b0'],
+  ['peach', '#e7b08f'], ['coral', '#e0785f'], ['purple', '#6a4a86'], ['lavender', '#b3a3cf'], ['violet', '#6f4fa0'], ['multicolour', null], ['multicolor', null], ['multi', null],
+]
+const COLOR_RE = COLOR_WORDS.map(([w, hex]) => [new RegExp(`(^|[^a-z])${w}([^a-z]|$)`), w, hex])
+/** The colour a listing title names, or null (none named, or "multicolour"). */
+export function colorOfListing(title, brand = '') {
+  if (!title) return null
+  let t = String(title).toLowerCase().replace(/colou?r\s*[:-]?\s*/g, ' ')
+  // a brand is not a colour ("Green Soul", "Blue Star", "Red Tape")
+  const b = String(brand || '').toLowerCase().trim()
+  if (b && t.includes(b)) t = t.replace(b, ' ')
+  t = t.replace(/^\s*(green soul|blue star|red tape|black \+ decker|white feather|golden harvest|blue lagoon)\b/, ' ')
+  const main = t.split(/\s[—–|-]\s|,|\(/)[0]
+  const at = (txt) => {
+    let best = null
+    for (const [re, word, hex] of COLOR_RE) {
+      const m = re.exec(txt)
+      if (m && (!best || m.index < best.i || (m.index === best.i && word.length > best.word.length))) best = { i: m.index, word, hex }
+    }
+    return best
+  }
+  const c = at(main) || at(t)
+  return c && c.hex ? { word: c.word, hex: c.hex } : null
+}
+const hexRgb = (h) => {
+  const v = parseInt(String(h).replace('#', '').slice(0, 6), 16)
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) => x / 255)
+}
+/** 0 = same colour … ~1 = opposite; weighted for how eyes see it. */
+export function colorDistance(a, b) {
+  const [r1, g1, b1] = hexRgb(a)
+  const [r2, g2, b2] = hexRgb(b)
+  const rm = (r1 + r2) / 2
+  return Math.sqrt((2 + rm) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (3 - rm) * (b1 - b2) ** 2) / 3
+}
+/** How well a listing's real colour fits the colour the design wants for that piece (+1.6 same … -1.2 clashing; 0 unknown). */
+function colorFit(x, want) {
+  if (!want) return 0
+  if (x.realColor === undefined) x.realColor = colorOfListing(x.name, x.brand)
+  if (!x.realColor) return 0
+  const d = colorDistance(x.realColor.hex, want)
+  return Math.max(-1.2, Math.min(1.6, 1.6 - d * 4.5))
+}
+
 /** No researched type named like the piece: the closest listing of the same kind whose own name carries the piece's noun. */
 function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
   let best = null
-  let bestS = 2.5
+  let bestS = -Infinity
   for (let i = 0; i < shelf.length; i++) {
     const x = shelf[i]
     const head = shelfIndex.head[i]
@@ -949,6 +1011,8 @@ function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
     for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
     s -= offPiece(x, n, k)
     s += (x.trend || 0) / 100
+    if (s <= 2.5) continue
+    s += colorFit(x, product.want)
     if (s > bestS) (bestS = s), (best = x)
   }
   return best
