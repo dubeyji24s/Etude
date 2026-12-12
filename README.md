@@ -169,3 +169,13 @@ The "Match my room colour" chip on the first page and the wall-colour step in My
 3. **Buying a home?**: upload a listing screenshot or photo.
 
 The picker finds the colours, picks the most wall-like one (large, upper frame, light, low saturation), and lets the user tap the picture for an exact pixel or fine-tune the colour. Everything is read on the device; nothing is uploaded. A live camera needs HTTPS (Firebase Hosting provides it). Inside the Claude artifact preview the browser may block the camera, so options 2 and 3 still work there.
+
+## Tests and CI
+`npm test` runs the regression tests in `tests/` (Vitest):
+- **Budget fit** (`budgetPlanner.test.js`): for every room, style and budget tier the planner never returns a room above the budget when it says it fits, its total matches the Budget Guardian meter, more budget never gives a worse room, and an unlimited budget always fits.
+- **Room presets** (`roomPresets.test.js`): every room type in `src/roomTypes.js` sits on a real base, switches off only pieces that base has, forces only real switches, and is still planned within budget.
+- **Budget input** (`budgetInput.test.js`): rupee conversion and formatting, tier labels, the budget slider's marks and steps, and the budgets Louis reads from a message ("under ₹50,000", "1.5 lakh", "$500").
+- **Room fit** (`roomFit.test.js`): every room type at ₹1L to ₹15L keeps its defining piece and its seats (a home cinema always has at least 3), says honestly when it doesn't fit, and always fits from ₹3L up. It runs the same checks as `npm run test:roomfit`, without a browser.
+- **Louis** (`louis.test.js`): rooms he composes and pieces he finds stay within the budget.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the tests and both builds on every push and pull request. Add a new test whenever a bug is fixed, so it cannot come back.

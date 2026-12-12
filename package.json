@@ -9,7 +9,8 @@
     "build:site": "vite build --base /maison/ --outDir dist-site --emptyOutDir",
     "preview": "vite preview",
     "build:artifact": "VITE_ARTIFACT=1 vite build",
-    "test:roomfit": "node scripts/test-roomfit.mjs"
+    "test:roomfit": "node scripts/test-roomfit.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -24,8 +25,10 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.1",
-    "vite-plugin-singlefile": "^2.3.4"
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }
