@@ -30,7 +30,7 @@ import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
 import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
-import { exactFor, loadShelf, onShelf } from './amazonShelf.js'
+import { exactFor, amazonPick, loadShelf, onShelf, shelfNow } from './amazonShelf.js'
 import { colorOfListing } from './louisConcierge.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
@@ -1812,6 +1812,10 @@ if (import.meta.env.DEV) window.__planRoom = planRoom
 if (import.meta.env.DEV) window.__fitRoomType = (id, style, budget) => fitRoomType(WORLD_ROOMS.find((t) => t.id === id), style, budget)
 if (import.meta.env.DEV) window.__fitBase = (base, style, budget) => fitRoomType({ base, extras: [] }, style, budget)
 if (import.meta.env.DEV) window.__catalog = () => GLOBAL_PRODUCT_CATALOG
+if (import.meta.env.DEV) window.__exact = (p) => exactFor(p)
+if (import.meta.env.DEV) window.__pick = (p) => amazonPick(p)
+if (import.meta.env.DEV) window.__amzSearch = (q, c) => amazonSearch(q, c)
+if (import.meta.env.DEV) window.__loadShelf = () => loadShelf()
 
 /** Where a world-space point sits in the room, for the installer blueprint. */
 function zoneOf(x, z) {
@@ -9056,6 +9060,7 @@ function FeaturedPartnerAd() {
 
 function BuyLinks({ p, compact = false }) {
   const cls = `flex items-center gap-1 rounded-full border border-white/12 bg-white/[0.06] ${compact ? 'px-2.5 py-1 text-[10.5px]' : 'px-3 py-1.5 text-[11px]'} font-medium text-white transition hover:border-white/30 hover:bg-white hover:text-black`
+  const pk = pickFor(p)
   return (
     <div className="flex shrink-0 flex-col items-stretch gap-1">
       {p.ownUrl && (
@@ -9063,8 +9068,8 @@ function BuyLinks({ p, compact = false }) {
           Your link <Icon.arrow className="h-3 w-3" />
         </a>
       )}
-      <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className={cls}>
-        Buy on Amazon <Icon.arrow className="h-3 w-3" />
+      <AmazonLink href={pk?.url} title={pk && !pk.exact ? `Closest real listing: ${pk.title}` : undefined} target="_blank" rel="noopener noreferrer sponsored" className={cls}>
+        {pk?.exact === false ? 'Closest on Amazon' : 'Buy on Amazon'} <Icon.arrow className="h-3 w-3" />
       </AmazonLink>
       <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" className={`${cls} justify-center border-transparent bg-transparent text-white/60`}>
         Google Shopping <Icon.arrow className="h-3 w-3" />
@@ -9229,8 +9234,8 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
                       </>
                     )}
                   </button>
-                  <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/12 px-3 py-1 text-center text-[10.5px] text-white/75 transition hover:bg-white hover:text-black">
-                    Amazon
+                  <AmazonLink href={pickFor(p)?.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/12 px-3 py-1 text-center text-[10.5px] text-white/75 transition hover:bg-white hover:text-black">
+                    {pickFor(p)?.exact === false ? 'Closest · Amazon' : 'Amazon'}
                   </AmazonLink>
                   <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" className="rounded-full px-3 py-0.5 text-center text-[10.5px] text-white/50 transition hover:text-white">
                     Google
@@ -9608,8 +9613,8 @@ function BundleModal({ open, onClose, items, total, notify }) {
                 {opened[p.id] ? <Icon.check className="h-3.5 w-3.5" /> : i + 1}
               </span>
               <span className={`min-w-0 flex-1 truncate text-[13px] ${opened[p.id] ? 'text-white/45 line-through decoration-white/20' : 'text-white/90'}`}>{p.name}</span>
-              <AmazonLink href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] text-white/80 hover:bg-white hover:text-black">
-                Amazon
+              <AmazonLink href={pickFor(p)?.url} target="_blank" rel="noopener noreferrer sponsored" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="rounded-full border border-white/15 px-2 py-0.5 text-[10.5px] text-white/80 hover:bg-white hover:text-black">
+                {pickFor(p)?.exact === false ? 'Closest · Amazon' : 'Amazon'}
               </AmazonLink>
               <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpened((o) => ({ ...o, [p.id]: true }))} className="text-[10.5px] text-white/50 hover:text-white">
                 Google
@@ -12642,8 +12647,8 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 <button onClick={() => setHouse((h) => ({ ...h, items: h.items.map((it) => (it.id === sel.id ? { ...it, rot: (it.rot || 0) + Math.PI / 4 } : it)) }))} className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
                   Rotate 45°
                 </button>
-                <AmazonLink href={sel.url || amazonSearch(sel.q)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
-                  Amazon live price
+                <AmazonLink href={pickFor({ ...sel, amazonAffiliateUrl: sel.url })?.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/20 px-3 py-1.5 text-[11.5px]">
+                  {pickFor({ ...sel, amazonAffiliateUrl: sel.url })?.exact === false ? 'Closest on Amazon.in' : 'Amazon live price'}
                 </AmazonLink>
                 <button
                   onClick={() => {
@@ -12735,13 +12740,29 @@ const PRO_BY_TIER = {
   find: 'Hand-picked catalog find',
   upload: 'Your own piece, in its exact look and colour',
 }
-function itemFeatures(p, style) {
+/** Re-renders when the Amazon shelf arrives (the buttons wait for it), and asks for it once. */
+function useShelf() {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    loadShelf()
+    return onShelf(() => tick((n) => n + 1))
+  }, [])
+}
+/** The amazon.in listing a placed piece opens: its saved exact /dp/ link, else amazonPick (exact twin, else closest of its kind), else null. */
+function pickFor(p) {
+  if (!p) return null
+  const own = p.amazonAffiliateUrl && EXACT_URL.test(p.amazonAffiliateUrl) ? p.amazonAffiliateUrl : null
+  if (own) return { url: own, title: p.amazonTitle || '', exact: true }
+  return amazonPick(p)
+}
+const PRICE_LINE = (pick) => (!pick ? 'Not on Amazon.in yet' : pick.exact ? 'Live on Amazon.in' : 'Closest listing on Amazon.in')
+function itemFeatures(p, style, pick) {
   return [
     ['Brand', p.brand],
     ['Category', p.group || p.category],
     ['Size', p.dims || (p.size ? `${Math.round(p.size[0] * 100)} × ${Math.round(p.size[2] * 100)} × ${Math.round(p.size[1] * 100)} cm` : '')],
     ['Style', p.styleTag === 'Catalog Find' ? style.name : p.styleTag || style.name],
-    ['Price', 'Live on Amazon'],
+    ['Price', PRICE_LINE(pick)],
   ].filter(([, v]) => v)
 }
 function itemPros(p, budget) {
@@ -12852,7 +12873,7 @@ function ExactFinder({ item, accent }) {
             </a>
           ) : null
         )}
-        {!state.matches?.length && !amazon && <div className="text-[12px] text-white/50">No exact match found. Try Compare.</div>}
+        {!state.matches?.length && !amazon && <div className="text-[12px] text-white/50">No exact match found on Amazon.in.</div>}
       </div>
     </div>
   )
@@ -12867,8 +12888,14 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
     setWhy('')
     setQuery('')
   }, [item?.id])
-  const options = useMemo(() => (item && mode === 'replace' ? replacementsFor(item, cfg, query) : []), [item, cfg, query, mode])
+  useShelf()
+  const options = useMemo(() => {
+    if (!item || mode !== 'replace') return []
+    const rank = (x) => { const k = pickFor(x); return k ? (k.exact ? 0 : 1) : 2 } // pieces with a real Amazon.in listing first
+    return replacementsFor(item, cfg, query).map((x, i) => [rank(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((r) => r[2])
+  }, [item, cfg, query, mode, shelfNow()])
   if (!item) return null
+  const pick = pickFor(item)
   const swatch = item.color || item.swatch
   return (
     <div className="pointer-events-auto fixed left-4 top-[170px] z-40 w-[min(360px,calc(100%-2rem))] animate-[fade_.35s_ease] md:left-6" role="dialog" aria-label={`${item.name} details`}>
@@ -12896,7 +12923,7 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
         {mode === 'info' && (
           <>
             <dl className="mt-5 space-y-2 text-[12.5px]">
-              {itemFeatures(item, style).map(([k, v]) => (
+              {itemFeatures(item, style, pick).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 border-b border-white/[0.06] pb-2">
                   <dt className="text-white/40">{k}</dt>
                   <dd className="text-right text-white/85">{v}</dd>
@@ -12912,14 +12939,23 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
                 </li>
               ))}
             </ul>
-            <div className="mt-5 flex gap-2">
-              <AmazonLink href={item.amazonAffiliateUrl || amazonSearch(item.q || item.name)} target="_blank" rel="noopener noreferrer sponsored" className="flex-1 rounded-full bg-[#f4efe7] py-2.5 text-center text-[12.5px] font-semibold text-black hover:bg-white">
-                Buy · live price
-              </AmazonLink>
-              <a href={item.googleUrl || googleShopping(item.q || item.name)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 px-4 py-2.5 text-[12.5px] text-white/80 hover:border-white/40 hover:text-white">
-                Compare
-              </a>
-            </div>
+            {pick ? (
+              <div className="mt-5">
+                <AmazonLink href={pick.url} target="_blank" rel="noopener noreferrer sponsored" data-amazon-pick={pick.exact ? 'exact' : 'closest'} className="block w-full rounded-full bg-[#f4efe7] py-2.5 text-center text-[12.5px] font-semibold text-black hover:bg-white">
+                  {pick.exact ? 'View on Amazon.in · live price' : 'Closest on Amazon.in · live price'}
+                </AmazonLink>
+                {!pick.exact && pick.title && <div className="mt-2 text-[11.5px] leading-snug text-white/50">The exact piece is not on Amazon.in yet. The closest real listing: “{pick.title}”.</div>}
+              </div>
+            ) : (
+              <div className="mt-5 rounded-2xl border border-white/10 px-3.5 py-3 text-[12px] leading-snug text-white/65" data-amazon-pick="none">
+                {shelfNow() ? 'This piece is not on Amazon.in yet, so there is no link to buy it.' : 'Loading the Amazon.in listing…'}
+                {shelfNow() && (
+                  <button onClick={() => setMode('replace')} className="mt-2 block w-full rounded-full bg-[#f4efe7] py-2 text-center text-[12px] font-semibold text-black hover:bg-white">
+                    Replace it with one on Amazon.in
+                  </button>
+                )}
+              </div>
+            )}
             <ExactFinder item={item} accent={accent} />
             <button onClick={onClose} className="mt-3 w-full text-center text-[11.5px] text-white/40 hover:text-white/70">
               Close
@@ -12978,7 +13014,7 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[12.5px] text-white">{x.name}</span>
                     <span className="block text-[11px] text-white/40">
-                      {TIER_LABEL[x.tier] || x.group}
+                      {TIER_LABEL[x.tier] || x.group} · {(() => { const k = pickFor(x); return !k ? 'not on Amazon.in yet' : k.exact ? 'on Amazon.in' : 'closest on Amazon.in' })()}
                     </span>
                   </span>
                   <button onClick={() => onReplace(item, x)} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-semibold text-black">
@@ -13567,7 +13603,7 @@ function DesignBoard({ open, onClose, items, cfg, style, budget, total, snapshot
                 <li key={p.id} className="flex items-center gap-2.5 py-2">
                   <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: swatchOf(p, style) }} />
                   <span className="min-w-0 flex-1 truncate text-white/85">{p.name}</span>
-                  <AmazonLink href={p.amazonAffiliateUrl || amazonSearch(p.q || p.name, p.cat3d)} target="_blank" rel="noopener noreferrer sponsored" className="text-[11px] text-white/55 underline-offset-2 hover:text-white hover:underline">
+                  <AmazonLink href={pickFor(p)?.url} target="_blank" rel="noopener noreferrer sponsored" className="text-[11px] text-white/55 underline-offset-2 hover:text-white hover:underline">
                     Buy
                   </AmazonLink>
                 </li>
@@ -14538,6 +14574,7 @@ export default function App() {
   )
 
   const [card, setCard] = useState(null)
+  if (import.meta.env.DEV) { window.__card = setCard; window.__items = () => items }
   const [replaceTarget, setReplaceTarget] = useState(null)
   const onPick = useCallback((id) => {
     setHighlight(id)

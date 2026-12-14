@@ -1017,3 +1017,103 @@ function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
   }
   return best
 }
+
+// THE CLOSEST REAL LISTING (owner, Dec 14, 2026: "it shows it is a real match but there isn't even a link to amazon.in"). A studio
+// piece the research has no exact twin for (a designer "Noir Low Platform Bed") still gets the closest REAL amazon.in listing of the
+// same kind — labelled "Closest on Amazon.in", never called exact. Never a part, cover, sheet, spray or toy of that kind.
+const KIND_NOUNS = {
+  bed: ['bed'], sofa: ['sofa', 'couch', 'sectional'], recliner: ['recliner', 'chair', 'sofa'], chair: ['chair', 'armchair', 'stool'],
+  table: ['table'], sidetable: ['table'], desk: ['desk', 'table'], rug: ['rug', 'carpet', 'runner'], cabinet: ['cabinet', 'dresser', 'sideboard', 'stand', 'drawer', 'chest', 'unit'],
+  shelf: ['shelf', 'bookshelf', 'bookcase', 'rack', 'cabinet'], bookcase: ['bookcase', 'bookshelf', 'shelf'], lamp: ['lamp', 'light'], tablelamp: ['lamp', 'light'],
+  tv: ['tv', 'television'], plant: ['plant', 'plants'], mirror: ['mirror'], vase: ['vase'], ottoman: ['ottoman', 'pouf', 'stool'], bench: ['bench'],
+  art: ['painting', 'art', 'print', 'poster', 'frame'], wallart: ['painting', 'paintings', 'art', 'print', 'prints', 'poster', 'frame', 'canvas', 'decor', 'decoration'], curtain: ['curtain', 'curtains'],
+  candle: ['candle', 'candles', 'candlestick', 'candlesticks', 'holder', 'holders', 'stand'], basket: ['basket', 'baskets', 'bin', 'bins', 'organizer', 'organiser'],
+  sculpture: ['sculpture', 'sculptures', 'statue', 'figurine', 'showpiece', 'bust', 'decor', 'object', 'idol'], tray: ['tray', 'trays'],
+  frame: ['frame', 'frames'], pillow: ['pillow', 'pillows', 'cushion', 'cushions'], throw: ['throw', 'blanket', 'blankets'],
+  tech: ['projector', 'frame', 'display', 'speaker'], gadget: ['speaker', 'speakers', 'soundbar', 'projector', 'light', 'lights', 'strip', 'kit'],
+  appliance: ['fryer', 'maker', 'machine', 'oven', 'microwave', 'refrigerator', 'fridge', 'purifier', 'humidifier', 'blender', 'kettle'],
+  flower: ['flower', 'flowers', 'bouquet', 'arrangement', 'plant', 'plants', 'orchid', 'roses', 'rose'], clock: ['clock', 'clocks'], neon: ['sign', 'light', 'lights'],
+}
+// More researched types a piece may be pointed to as "the closest real listing" (only the closest-listing search uses these)
+const CLOSE_SUB = {
+  candle: [{ id: 'candles' }],
+  basket: [{ id: 'laundry-baskets', when: /laundry|hamper|blanket/ }, { id: 'storage-bins' }],
+  sculpture: [{ id: 'sculptures' }],
+  tray: [{ id: 'decorative-trays' }],
+  frame: [{ id: 'picture-frames' }],
+  wallart: [{ id: 'picture-frames', when: /frame set|gallery|photo frame/ }, { id: 'wall-art' }, { id: 'canvas' }],
+  art: [{ id: 'canvas' }],
+  pillow: [{ id: 'throw-pillows' }],
+  throw: [{ id: 'electric-blankets', when: /heated|electric/ }, { id: 'throw-blankets' }, { id: 'sherpa-blankets' }, { id: 'fleece-blankets' }],
+  tech: [{ id: 'projectors', when: /projector/ }, { id: 'digital-photo-frames', when: /digital|art frame|photo frame/ }],
+  gadget: [{ id: 'soundbars', when: /soundbar/ }, { id: 'bluetooth-speakers', when: /speaker/ }, { id: 'party-speakers', when: /party speaker/ }, { id: 'projectors', when: /projector/ }, { id: 'led-strip-lights', when: /led|backlight|light strip|strip light/ }],
+  appliance: [{ id: 'air-fryers', when: /air fryer/ }, { id: 'coffee-makers', when: /coffee|espresso/ }, { id: 'microwaves', when: /microwave/ }, { id: 'refrigerators', when: /fridge|refrigerator/ }, { id: 'air-purifiers', when: /air purifier/ }, { id: 'humidifiers', when: /humidifier/ }],
+  flower: [{ id: 'fake-flowers', when: /faux|artificial|silk|preserved/ }],
+  chair: [{ id: 'bar-stools', when: /stool|counter|bar chair/ }],
+  cabinet: [{ id: 'nightstands', when: /nightstand|bedside/ }, { id: 'wardrobes', when: /wardrobe|armoire/ }],
+  shelf: [{ id: 'floating-shelves', when: /floating|wall shel/ }, { id: 'wall-shelves', when: /floating|wall shel/ }],
+  lamp: [{ id: 'desk-lamps', when: /desk lamp|task lamp/ }, { id: 'ceiling-lights', when: /pendant|chandelier|ceiling/ }],
+  clock: [{ id: 'clocks' }],
+  neon: [{ id: 'neon-signs' }],
+}
+const NEVER_A_PIECE = /\b(skirt|sheet|sheets|bedsheet|protector|spray|repellent|bug|legs?|cover|covers|slipcover|mattress|toy|miniature|dollhouse|sticker|decal|cushion cover|paint by numbers?|blank|\bcar\b|motorcycle|bike|for (?:dogs?|cats?|pets?|car|kids|baby))\b/
+// what the piece IS must be what the listing is: its size (a King bed is not a single frame), its form (a stool, a runner, a bunk,
+// a sectional), who and where it is for (kids, outdoor)
+const MUST_MATCH = [
+  [/\bking\b/, /\bking\b/], [/\bqueen\b/, /\bqueen\b/], [/\b(twin|single)\b/, /\b(twin|single)\b/], [/\bfull\b(?! ?length)/, /\b(full|double)\b/],
+  [/runner/, /runner/], [/stool/, /stool/], [/bunk/, /bunk/], [/\bloft\b/, /\bloft\b/], [/canopy/, /canopy/], [/hammock/, /hammock/],
+  [/\begg\b/, /\begg\b/], [/swing/, /swing/], [/lounger|chaise/, /lounger|chaise/], [/bean ?bag/, /bean ?bag/], [/recliner/, /recliner/],
+  [/sectional|l-shape|l shape/, /sectional|l.?shape/], [/bistro|dining set|\+ ?\d* ?chairs|table \+/, /dining (table )?set|bistro|table (and|&|with) chairs?|seater dining/],
+  [/sideboard|credenza|buffet/, /sideboard|credenza|buffet/], [/executive|office|task|ergonomic|desk chair/, /office|executive|ergonomic|desk|task|revolving|computer/],
+  [/\bkids?\b|toddler|montessori|children/, /\bkids?\b|toddler|children|montessori|child/], [/media console|tv console|media unit|tv unit/, /tv|media|entertainment/],
+  [/outdoor|patio|teak|balcony|garden|olefin|sunbrella|\bipe\b|iroko/, /outdoor|patio|garden|balcony|weather|waterproof|lawn/],
+  [/floor (bed|lamp)/, /floor/], [/island/, /island/], [/\bmat\b/, /\bmat\b/], [/drawers?|storage/, /drawer|storage/], [/\btiles?\b/, /\btiles?\b/],
+  [/captain/, /captain|drawer|storage/], [/heated|electric/, /heated|electric/], [/digital/, /digital/], [/projector/, /projector/], [/soundbar/, /soundbar|sound bar/],
+  [/taper/, /taper|candlestick|holder/], [/candlestick/, /candlestick|holder|stand/], [/\borbs?\b|knot|\bbust\b/, /\borbs?\b|ball|sphere|knot|\bbust\b/],
+  [/marble/, /marble/], [/brass/, /brass|gold/], [/travertine/, /travertine|stone/], [/rattan|wicker|peacock/, /rattan|wicker|cane/], [/lacquer/, /lacquer|black/],
+  [/macrame|wall hanging/, /macrame|wall hanging|tapestry/], [/plates?\b/, /plates?\b/], [/dried|pampas|bouquet|stems|branches/, /dried|pampas|bouquet|stems?|branch|flower/],
+  [/digital (art )?frame/, /digital photo frame|digital frame|display|wi-?fi|screen/], [/topiary|boxwood/, /topiary|boxwood/], [/\broses?\b/, /\broses?\b/], [/tulips?/, /tulips?/], [/peon(y|ies)/, /peon(y|ies)/],
+  [/basket/, /basket/], [/\bwire\b/, /\bwire\b|metal/], [/jute|seagrass|rope/, /jute|seagrass|rope|woven|cotton|rattan/],
+  [/rock(ing|er)/, /rock(ing|er)/], [/swivel/, /swivel/], [/papasan/, /papasan/], [/butterfly|sling/, /butterfly|sling/], [/moulded|molded/, /moulded|molded|plastic|polypropylene/],
+  [/wishbone|windsor|spindle/, /wishbone|windsor|spindle|wooden|wood/], [/ottoman/, /ottoman|footrest|foot stool/],
+  [/leather/, /leather/], [/velvet/, /velvet/], [/sleeper|futon|sofa bed|daybed|pull-out/, /sleeper|futon|sofa ?(cum )?bed|daybed|pull/],
+  [/cactus|succulent/, /cactus|succulent/], [/bonsai/, /bonsai/], [/blanket basket/, /blanket|throw/],
+  [/\b[3-9] ?ft\b|\btree\b|\bpalm\b/, /\btree\b|\bpalm\b|tall|\bft\b|feet/],
+]
+export function closestOfKind(product, shelf) {
+  if (!shelf?.length || !product?.cat3d) return null
+  const nouns = KIND_NOUNS[product.cat3d] || [product.cat3d]
+  const n = ` ${String(product.q || product.name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')} `
+  const mainWords = wordsOf(n)
+  if (!shelfIndex || shelfIndex.shelf !== shelf) shelfIndex = indexShelf(shelf)
+  const k = KINDS.find((kk) => kk.is({ ...product, n }))
+  // only listings the research filed under this piece's own type (bed frames for a bed, accent chairs for a lounge chair)
+  const types = [...(CAT_SUB[product.cat3d] || []), ...(CLOSE_SUB[product.cat3d] || [])]
+  if (!types.length) return null
+  // a piece that names its own type ("executive" chair -> office chairs) uses only that type
+  const named = types.filter((x) => x.when && x.when.test(n)).map((x) => x.id)
+  let ids = named.length ? named : types.filter((x) => !x.when).map((x) => x.id)
+  if (!ids.length) {
+    if (types.every((x) => x.when)) return null // a kind of table / cabinet / lamp the research has no type for (a kitchen island)
+    ids = types.filter((x) => !x.when).map((x) => x.id)
+  }
+  const ok = new Set(ids)
+  let best = null
+  let bestS = -Infinity
+  for (let i = 0; i < shelf.length; i++) {
+    const x = shelf[i]
+    if (!ok.has(x.sub)) continue
+    if (MUST_MATCH.some(([mine, theirs]) => mine.test(n) && !theirs.test(` ${x.n.toLowerCase()} `))) continue
+    if (NEVER_A_PIECE.test(x.head) && !nouns.some((w) => NEVER_A_PIECE.test(w))) continue
+    if (!isWhat(x.head, nouns, n)) continue
+    if (k && !shelfIs(x, k)) continue
+    let s = 0
+    for (const w of mainWords) if (shelfIndex.head[i].has(w)) s += 1.5
+    for (const w of mainWords) if (shelfIndex.all[i].has(w)) s += 0.6
+    s -= offPiece(x, n, k)
+    s += (x.trend || 0) / 100
+    s += colorFit(x, product.want)
+    if (s > bestS) (bestS = s), (best = x)
+  }
+  return bestS > -5 ? best : null
+}

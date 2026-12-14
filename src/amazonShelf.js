@@ -3,7 +3,7 @@
  * Every live amazon.in listing from the monthly Google research. Site: members' endpoint; preview: a build-time copy.
  * exactFor(piece) = that piece's closest real listing (amazon.in/dp/ASIN) or null — never an Amazon search page.
  */
-import { exactMatch, prepShelf, colorOfListing } from './louisConcierge.js'
+import { exactMatch, closestOfKind, prepShelf, colorOfListing } from './louisConcierge.js'
 
 let ready = null
 let loading = null
@@ -25,6 +25,7 @@ export function loadShelf() {
       if (!d?.items?.length) return null
       ready = prepShelf(d)
       memo.clear()
+      near.clear()
       for (const f of listeners) f(ready)
       return ready
     })
@@ -54,4 +55,19 @@ export function exactFor(p) {
 export function listingColorOf(p) {
   const m = exactFor(p)
   return m ? colorOfListing(m.name, m.brand)?.hex || null : null
+}
+
+const near = new Map()
+/**
+ * The amazon.in listing a piece's button opens: its exact twin ({ exact: true }), else the closest real listing of the same kind
+ * ({ exact: false }, shown as "Closest on Amazon.in"), else null (nothing of that kind on amazon.in yet: no button, said honestly).
+ */
+export function amazonPick(p) {
+  if (!ready || !p) return null
+  const m = exactFor(p)
+  if (m) return { x: m, url: m.amazonAffiliateUrl, title: m.name, exact: true }
+  const key = `${p.cat3d || ''}|${p.q || p.name || ''}|${p.want || ''}`
+  if (!near.has(key)) near.set(key, closestOfKind(p, ready))
+  const c = near.get(key)
+  return c ? { x: c, url: c.amazonAffiliateUrl, title: c.name, exact: false } : null
 }
