@@ -15202,3 +15202,6 @@ export default function App() {
   )
 }
 
+
+// Pure helpers the regression tests check (tests/*.test.js). Not used by the UI through these names.
+export { planRoom as planRoomForBudget, activeSlots, activeProducts, sumPrice, sliderToInr, budgetToSlider, BUDGET_MIN_INR, BUDGET_MAX_INR, FIND_PRODUCTS }
