@@ -8209,10 +8209,10 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
         <button onClick={onUpload} className="hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-white/80 sm:grid transition hover:border-white/35 hover:text-white" aria-label="Add your own product" title="Add your own product">
           <Icon.upload className="h-4 w-4" />
         </button>
-        <button onClick={onCart} aria-label={`Budget ${fmt(budget)}, ${count} pieces`} className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-1.5 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:pl-4">
+        <button onClick={onCart} aria-label={`Budget ${fmt(budget)} per room, ${count} pieces`} className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-1.5 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:pl-4">
           <Icon.wallet className="hidden h-4 w-4 sm:block" />
           <span className="hidden whitespace-nowrap lg:inline">
-            Budget <span className="tabular-nums text-white">{fmt(budget)}</span>
+            Budget <span className="tabular-nums text-white">{fmt(budget)}</span> <span className="text-white/45">/ room</span>
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-[#efe8dc] px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-black">
             <Icon.bag className="h-3.5 w-3.5" /> {SHOW_PRICES ? `${fmt(total)} · ` : ''}{count}
@@ -8243,22 +8243,22 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
       <div className="grid items-end gap-8 lg:mt-auto lg:grid-cols-[1.25fr_1fr]">
         <div>
           <div className={`mb-4 flex items-center gap-3 text-[12px] text-white/55 ${fade(200)}`}>
-            <span className="h-px w-10 bg-white/40" /> {hello ? <><span className="font-serif text-[15px] italic text-white/85">{hello}.</span> <span className="text-white/45">Step One · Start with your budget</span></> : 'Step One · Start with your budget'}
+            <span className="h-px w-10 bg-white/40" /> {hello ? <><span className="font-serif text-[15px] italic text-white/85">{hello}.</span> <span className="text-white/45">Step One · Your budget for each room</span></> : 'Step One · Your budget for each room'}
           </div>
           <h1 className={`font-serif text-[clamp(40px,min(7vw,10.5vh),112px)] font-light leading-[0.9] tracking-[-0.01em] text-white transition-all delay-300 duration-[1200ms] ${active ? 'opacity-100' : 'translate-y-6 opacity-0'}`}>
             What would you
             <br />
-            <em className="font-light italic text-white/80">like to spend?</em>
+            <em className="font-light italic text-white/80">spend per room?</em>
           </h1>
           <p className={`mt-4 hidden max-w-lg text-[14.5px] leading-relaxed text-white/60 sm:block ${fade(500)}`}>
-            Your budget decides everything: which pieces we load, which tiers, how many decor details, even which room options switch on. Set it once and we guard it live while you design.
+            This budget is for one room, not your whole home — every room you design gets its own. It decides which pieces we load, which tiers and how many decor details. Set it once and we guard it live in every room.
           </p>
           <div className={`mt-4 ${fade(550)}`}>
             <HomeColourChip value={wallColor} onChange={setWallColor} />
           </div>
           <div className={`mt-6 max-w-xl rounded-[26px] border border-white/12 bg-black/35 p-5 backdrop-blur-xl md:p-6 ${fade(600)}`}>
             <div className="flex items-baseline justify-between gap-4">
-              <div className="font-serif text-[clamp(44px,5.5vw,76px)] font-light leading-none tabular-nums text-white" aria-live="polite">{budget === Infinity ? 'Unlimited' : fmt(budget)}</div>
+              <div><div className="font-serif text-[clamp(44px,5.5vw,76px)] font-light leading-none tabular-nums text-white" aria-live="polite">{budget === Infinity ? 'Unlimited' : fmt(budget)}</div><div className="mt-1.5 text-[11.5px] uppercase tracking-[0.18em] text-white/45">per room</div></div>
               <div className="text-right">
                 <div className="font-serif text-[20px] italic text-white/85">{tier.name}</div>
                 <div className="text-[11.5px] text-white/45">{tier.note}</div>
@@ -8271,7 +8271,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
               {BUDGET_MARKS.map(([v]) => (
                 <span key={v} className={`pointer-events-none absolute top-1/2 h-[6px] w-[6px] -translate-x-1/2 -translate-y-1/2 rounded-full transition-colors duration-500 ${pos >= v - 0.5 ? 'bg-[#c8a96a]' : 'bg-white/25'}`} style={{ left: trackAt(v) }} />
               ))}
-              <input type="range" min={0} max={1000} step="any" value={pos} onChange={(e) => setBudget(sliderToBudget(+e.target.value))} aria-label="Budget" aria-valuetext={budget === Infinity ? 'Unlimited' : fmt(budget)} className="budget-range relative w-full" />
+              <input type="range" min={0} max={1000} step="any" value={pos} onChange={(e) => setBudget(sliderToBudget(+e.target.value))} aria-label="Budget per room" aria-valuetext={budget === Infinity ? 'Unlimited' : `${fmt(budget)} per room`} className="budget-range relative w-full" />
               <div className="relative mt-1.5 h-4 text-[10.5px] tabular-nums">
                 {BUDGET_MARKS.map(([v, b]) => (
                   <button
@@ -8320,7 +8320,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
         </div>
         <div className={`hidden justify-self-end lg:block ${fade(900)}`}>
           <div className="w-[340px] rounded-[26px] border border-white/12 bg-black/35 p-5 backdrop-blur-xl">
-            <div className="font-serif text-[15px] italic text-white/55">What this budget gets you</div>
+            <div className="font-serif text-[15px] italic text-white/55">What this budget gets each room</div>
             <ul className="mt-3 space-y-3">
               {plans.map(({ r, plan }) => {
                 const items = activeProducts({ room: r.id, style: 'organic', [r.id]: { ...plan.rc, extras: [] } })
@@ -8811,7 +8811,7 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
           ) : (
             <>
               <span className="font-serif text-[19px] leading-none text-white">{unlimited ? 'Unlimited' : `${pctOf(total, budget)}%`}</span>
-              <span className="text-[12px] text-white/45">{unlimited ? 'budget' : `of your ${fmt(budget)} budget`}</span>
+              <span className="text-[12px] text-white/45">{unlimited ? 'budget' : `of this room's ${fmt(budget)} budget`}</span>
             </>
           )}
         </div>
@@ -8821,7 +8821,7 @@ function BudgetMeter({ total, budget, setBudget, onReplan }) {
       </button>
       {open && (
         <div className={`${glass} absolute right-0 top-[calc(100%+8px)] z-10 w-[300px] animate-[rise_.35s_ease] rounded-2xl p-3`} style={{ background: 'rgba(14,13,12,0.92)' }}>
-          <div className="px-1 pb-2 text-[11.5px] text-white/50">Change your budget (keeps your current design)</div>
+          <div className="px-1 pb-2 text-[11.5px] text-white/50">Change the budget per room (keeps your current design)</div>
           <div className="flex flex-wrap gap-1.5">
             {BUDGET_TIERS.map((t) => (
               <button
@@ -9485,23 +9485,23 @@ function BudgetAlert({ alert, budget, onRevert, onContinue, onSetBudget }) {
         <div className="relative mt-4 text-[11px] font-medium uppercase tracking-[0.22em] text-white/45">Louis · your budget</div>
         <h3 className="relative mt-2 font-serif text-[28px] font-light leading-[1.08] text-white">
           {alert.roomOpen ? (
-            <>Your {alert.label} needs more than your {fmt(budget)} budget.</>
+            <>Your {alert.label} needs more than its {fmt(budget)} room budget.</>
           ) : SHOW_PRICES ? (
             <>You exceeded your {fmt(budget)} limit by <span className="text-[#e6d3a8]">{fmt(alert.over)}</span>.</>
           ) : (
-            <>This is above your {fmt(budget)} budget <span className="text-[#e6d3a8]">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
+            <>This is above this room's {fmt(budget)} budget <span className="text-[#e6d3a8]">(≈ {Math.max(1, pctOf(alert.over, budget))}% over)</span>.</>
           )}
         </h3>
         <p className="relative mt-3 text-[13px] text-white/55">
           {alert.roomOpen ? (
-            <>I placed only its essential pieces at their most affordable, and they still come to ≈ {pctOf(alert.total, budget)}% of your budget, estimated from current Amazon prices.</>
+            <>I placed only its essential pieces at their most affordable, and they still come to ≈ {pctOf(alert.total, budget)}% of this room's budget, estimated from current Amazon prices.</>
           ) : (
             <>
               {alert.label ? <>“{alert.label}” </> : 'Your last change '}
-              {SHOW_PRICES ? <>brings the room to <span className="tabular-nums text-white">{fmt(alert.total)}</span>.</> : <>puts the room at ≈ {pctOf(alert.total, budget)}% of your budget, estimated from current Amazon prices.</>}
+              {SHOW_PRICES ? <>brings the room to <span className="tabular-nums text-white">{fmt(alert.total)}</span>.</> : <>puts the room at ≈ {pctOf(alert.total, budget)}% of its budget, estimated from current Amazon prices.</>}
             </>
           )}{' '}
-          Would you like to change your budget?
+          Each room has its own budget. Would you like to change it?
         </p>
         <form onSubmit={submit} className="relative mt-5 flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.04] p-1.5 pl-4 focus-within:border-[#c8a96a]/60">
           <span className="text-[14px] text-white/60">₹</span>
@@ -11982,7 +11982,7 @@ function RoomAdjust({ room, f, level, house, setHouse, budget, style, notify, on
   const [faiths, setFaiths] = useState([])
   const [north, setNorth] = useState('top')
   const [country, setCountry] = useState('India')
-  const [roomBudget, setRoomBudget] = useState(() => (Number.isFinite(budget) ? Math.min(budget, toUsd(200000)) : toUsd(200000)))
+  const [roomBudget, setRoomBudget] = useState(() => (Number.isFinite(budget) ? budget : toUsd(200000))) // the budget is per room
   const [typed, setTyped] = useState('')
   const [result, setResult] = useState(null)
   const undo = useRef(null)
@@ -12305,7 +12305,12 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
     }
     setHouse((h) => ({ ...h, items: [...h.items, it] }))
     setSelected(it.id)
-    notify?.(`Placed · ${p.name}. Drag it to move it.`)
+    const r = roomAt(f, x, z)
+    const inR = r ? house.items.filter((o) => (o.level || 0) === level && roomAt(f, o.x, o.z)?.id === r.id).reduce((s, o) => s + (o.price || 0), 0) + it.price : 0
+    if (r && Number.isFinite(budget) && inR > budget) {
+      notify?.(`Placed · ${p.name}. The ${r.name} is now ≈ ${pctOf(inR, budget)}% of its ${fmt(budget)} budget — remove a piece or choose a value version.`)
+      louisAlert(`Your ${r.name} is above its budget`, `${p.name} takes the ${r.name} past its ${fmt(budget)} room budget. Every room has its own budget.`)
+    } else notify?.(`Placed · ${p.name}. Drag it to move it.`)
   }
   const addRef = useRef(addItem)
   addRef.current = addItem
@@ -12325,6 +12330,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
   const [houseQ, setHouseQ] = useState(() => ({ dpr: Math.min(1.5, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), lite: false }))
   const sel = house?.items.find((it) => it.id === selected)
   const total = house ? house.items.reduce((s, it) => s + (it.price || 0), 0) : 0
+  // owner, Dec 14: the budget is for EACH ROOM, not the whole house (a whole-house total would worry the customer)
+  const roomItems = (r) => (house && f && r ? house.items.filter((it) => (it.level || 0) === level && roomAt(f, it.x, it.z)?.id === r.id) : [])
+  const roomTotal = (r) => roomItems(r).reduce((s, it) => s + (it.price || 0), 0)
 
   if (!open) return null
   return (
@@ -12662,7 +12670,11 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 </button>
               </div>
               <div className="mt-1 text-[11.5px] text-white/50">
-                {house.items.length} pieces · ≈ {pctOf(total, budget)}% of your {fmt(budget)} budget
+                {budget === Infinity
+                  ? `${house.items.length} pieces · no budget limit`
+                  : room
+                    ? `${roomItems(room).length} pieces in the ${room.name} · ≈ ${pctOf(roomTotal(room), budget)}% of its ${fmt(budget)} budget`
+                    : `${house.items.length} pieces · each room has its own ${fmt(budget)} budget`}
               </div>
               <button onClick={onUpload} className="mt-3 flex items-center justify-center gap-2 rounded-2xl py-2 text-[12.5px] font-semibold text-black" style={{ background: accent }}>
                 <Icon.upload className="h-4 w-4" /> Upload a photo of your own piece
@@ -13562,7 +13574,7 @@ function DesignBoard({ open, onClose, items, cfg, style, budget, total, snapshot
               ))}
             </ol>
             <div className="mt-3 rounded-2xl border border-white/[0.08] p-3 text-[11.5px] leading-relaxed text-white/55">
-              {budget === Infinity ? 'No budget limit.' : <>About <span className="text-white">{pctOf(total, budget)}%</span> of your {fmt(budget)} budget. </>} {FINAL_PRICE_NOTE}
+              {budget === Infinity ? 'No budget limit.' : <>About <span className="text-white">{pctOf(total, budget)}%</span> of this room's {fmt(budget)} budget. </>} {FINAL_PRICE_NOTE}
             </div>
           </div>
         </div>
@@ -14088,7 +14100,7 @@ const STAGE_COPY = (target, cfg) =>
     hero: { eyebrow: 'Étude', label: 'Interiors, composed' },
     style: { eyebrow: 'Step 1 of 3', label: 'Signature Aesthetic' },
     room: { eyebrow: 'Step 2 of 3', label: 'Choose Your Room' },
-    budget: { eyebrow: 'Step 3 of 3', label: 'Set Your Budget' },
+    budget: { eyebrow: 'Step 3 of 3', label: 'Set Your Budget per Room' },
     studio: { eyebrow: `${STYLE_BY_ID[cfg.style].name} · ${ROOM_BY_ID[cfg.room].short}`, label: 'Entering the 3D Studio' },
   })[target]
 
@@ -14226,7 +14238,7 @@ export default function App() {
       if (lim !== Infinity && after > lim && after > before) {
         setAlert({ prev, over: after - lim, total: after, label })
         // Louis tells them in the app (the alert) and on their device
-        louisAlert('This is above your budget', `${label ? `“${label}” ` : 'Your last change '}takes your room past your ${fmtInr(lim)} budget. Type a new budget or cancel it.`)
+        louisAlert('This is above your budget', `${label ? `“${label}” ` : 'Your last change '}takes this room past its ${fmtInr(lim)} room budget. Type a new budget or cancel it.`)
       }
     },
     [setCfg]
@@ -14288,7 +14300,7 @@ export default function App() {
       setCfg({ ...plain, [c.room]: { ...fit.rc, extras: plain[c.room].extras || [], on: plain[c.room].on, planned: true, label: undefined } })
       if (!fit.fits) {
         setAlert({ prev: null, over: fit.total - budgetRef.current, total: fit.total, label: ROOM_BY_ID[c.room].name, roomOpen: false, essentials: true })
-        louisAlert(`Your ${ROOM_BY_ID[c.room].short} needs a bigger budget`, `Even its essential pieces come to more than your ${fmt(budgetRef.current)} budget. Type a new budget or cancel.`)
+        louisAlert(`Your ${ROOM_BY_ID[c.room].short} needs a bigger budget`, `Even its essential pieces come to more than its ${fmt(budgetRef.current)} room budget. Type a new budget or cancel.`)
       }
       setPreset('full')
       setDrawer((d) => ({ ...d, open: false }))
@@ -14449,15 +14461,15 @@ export default function App() {
         if (!fit.fits) {
           // even the room's essentials are above the budget: Louis says so and offers to change it (never silently over)
           setAlert({ prev: before, over: fit.total - lim, total: fit.total, label: t.name, roomOpen: t })
-          louisAlert(`Your ${t.name} needs a bigger budget`, `Even its essential pieces come to more than your ${fmt(lim)} budget. Type a new budget or cancel.`)
+          louisAlert(`Your ${t.name} needs a bigger budget`, `Even its essential pieces come to more than its ${fmt(lim)} room budget. Type a new budget or cancel.`)
         } else
           notify(
             t.custom
               ? `Your ${t.name}, designed from our ${ROOM_BY_ID[t.base].short}. Add any piece from the catalogue.`
               : left.length
-                ? `Your ${t.name} · fitted to your ${fmt(lim)} budget, ${fit.seats} seat${fit.seats === 1 ? '' : 's'} kept${fit.cheaper.length ? ` with value versions of ${fit.cheaper.slice(0, 2).join(', ').toLowerCase()}${fit.cheaper.length > 2 ? ` +${fit.cheaper.length - 2} more` : ''}` : ''}. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
+                ? `Your ${t.name} · fitted to its ${fmt(lim)} room budget, ${fit.seats} seat${fit.seats === 1 ? '' : 's'} kept${fit.cheaper.length ? ` with value versions of ${fit.cheaper.slice(0, 2).join(', ').toLowerCase()}${fit.cheaper.length > 2 ? ` +${fit.cheaper.length - 2} more` : ''}` : ''}. Left out for now: ${left.slice(0, 3).join(', ')}${left.length > 3 ? ` +${left.length - 3} more` : ''}. Add them any time from Shop & Build.`
                 : fit.cheaper.length
-                  ? `Your ${t.name} · all ${fit.pieces.length} pieces fit your ${fmt(lim)} budget — every seat stays, with value versions of ${fit.cheaper.slice(0, 3).join(', ').toLowerCase()}${fit.cheaper.length > 3 ? ` +${fit.cheaper.length - 3} more` : ''}.`
+                  ? `Your ${t.name} · all ${fit.pieces.length} pieces fit its ${fmt(lim)} room budget — every seat stays, with value versions of ${fit.cheaper.slice(0, 3).join(', ').toLowerCase()}${fit.cheaper.length > 3 ? ` +${fit.cheaper.length - 3} more` : ''}.`
                   : fit.better.length
                     ? `Your ${t.name} · ${fit.pieces.length} signature pieces, stepped up to better ${fit.better.slice(0, 2).join(', ').toLowerCase()} for your ${fmt(lim)} budget.`
                     : `Your ${t.name} · ${fit.pieces.length} signature pieces placed${Number.isFinite(lim) ? `, within your ${fmt(lim)} budget` : ''}.`
@@ -14687,7 +14699,7 @@ export default function App() {
             setLouisRun(null)
             setHighlight(null)
             setLouisDone({ summary: plan.summary, notes, count: total, before })
-            const body = `${total} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits your budget.`
+            const body = `${total} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits this room's budget.`
             try {
               if ('Notification' in window && Notification.permission === 'granted') new Notification('Louis · Your room is ready', { body, icon: '/favicon.svg', tag: 'louis-room' })
             } catch {
@@ -14879,7 +14891,7 @@ export default function App() {
             <div className="flex items-center gap-3">
               <Wordmark small onClick={() => go('hero')} />
               <button onClick={() => go('hero')} className={`${glass} flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] text-white/75 transition hover:text-white`}>
-                <Icon.left className="h-3.5 w-3.5" /> Budget {fmt(budget)}
+                <Icon.left className="h-3.5 w-3.5" /> Budget {fmt(budget)} / room
               </button>
             </div>
             <CameraPill preset={preset} setPreset={setPreset} onShowcase={startShowcase} />
@@ -15147,7 +15159,7 @@ export default function App() {
               <span className="text-[10.5px] uppercase tracking-[0.3em] text-[#c8a96a]">Your room is ready</span>
             </div>
             <p className="mt-3 font-serif text-[19px] leading-snug">{louisDone.summary}</p>
-            <p className="mt-2 text-[12.5px] text-white/50">{louisDone.count} pieces placed. Every one fits your budget.</p>
+            <p className="mt-2 text-[12.5px] text-white/50">{louisDone.count} pieces placed. Every one fits this room's budget.</p>
             {louisDone.notes.length > 0 && (
               <ul className="mt-3 max-h-36 space-y-1.5 overflow-y-auto border-l border-[#c8a96a] pl-3 text-[12px] leading-relaxed text-white/55">
                 {louisDone.notes.map((n) => <li key={n}>{n}</li>)}

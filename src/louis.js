@@ -289,7 +289,7 @@ export function planRoom({ brief, products, room, style, budgetLeft, back, count
 
   const notes = traditionNotes(trads, back, room, country)
   const skipped = wanted.filter((w) => !picked.some((p) => p.why === w.why)).length
-  if (skipped && left !== Infinity) notes.unshift(picked.length ? `Your room already uses most of your budget, so I chose only what fits. Raise your budget and I will add ${wanted.find((w) => !picked.some((p) => p.why === w.why))?.why.replace(/^For /, '').toLowerCase() || 'more'}.` : 'Your room already uses your whole budget. Raise it, or remove a piece, and I will compose the rest.')
+  if (skipped && left !== Infinity) notes.unshift(picked.length ? `Your room already uses most of its budget, so I chose only what fits. Raise the budget per room and I will add ${wanted.find((w) => !picked.some((p) => p.why === w.why))?.why.replace(/^For /, '').toLowerCase() || 'more'}.` : 'Your room already uses your whole budget. Raise it, or remove a piece, and I will compose the rest.')
   const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
   const mood = and(brief.moods.slice(0, 2))
   const parts = [

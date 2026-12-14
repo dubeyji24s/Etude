@@ -114,7 +114,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
     if (!rebalance || !p.pieces.length) return p
     const spent = p.pieces.reduce((s, x) => s + (x.product.price || 0), 0)
     const notes = p.notes.filter((n) => !/uses (most of )?your (whole )?budget/.test(n))
-    return { ...p, spent, notes: ['I rebalanced the room’s main pieces to make space for these, so the whole room still fits your budget.', ...notes] }
+    return { ...p, spent, notes: ['I rebalanced the room’s main pieces to make space for these, so the whole room still fits its room budget.', ...notes] }
   }, [brief, products, room, style, left, back, country, owned, rebalance, allowance])
 
   const read = async () => {
@@ -147,7 +147,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
     `How it should feel, the colours and materials you love, how you live in it. I already know your budget and that you chose ${styleName}.`,
     'Faith, tradition, family. Tell me what matters and I will arrange the room around it.',
     'Stand where you see this view of your room. The wall straight ahead is the far wall; the solid wall on your left is the left wall.',
-    'Every piece below fits within your budget. Nothing is bought until you choose.',
+    'Every piece below fits within this room’s budget. Nothing is bought until you choose.',
   ][needCompass ? step : step === 2 ? 3 : step]
 
   return (
