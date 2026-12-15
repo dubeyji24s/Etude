@@ -8023,7 +8023,7 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
       <ContactShadows key={`f${shadowKey}`} frames={90} position={[0.6, 0.016, -1.2]} scale={[8, 6]} resolution={1024} blur={2.6} far={1.6} opacity={0.5} color="#000000" />
       {isOffice && <ContactShadows key={`d${shadowKey}`} frames={90} position={[DESK.x, DESK.top + 0.0045, DESK.z]} scale={[DESK.w, DESK.d]} resolution={512} blur={1.6} far={0.35} opacity={0.55} color="#000000" />}
 
-      <EffectComposer multisampling={lite ? 0 : 4}>
+      <EffectComposer multisampling={lite ? 2 : 4}>
         <Bloom mipmapBlur luminanceThreshold={1.0} luminanceSmoothing={0.25} intensity={0.7} radius={lite ? 0.6 : 0.72} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
         <Vignette offset={0.28} darkness={0.5} />
@@ -12011,7 +12011,7 @@ function HouseScene({ house, level, mode, nav, style, onRoom, items, selected, s
         <meshBasicMaterial color="#ffffff" transparent opacity={0.8} depthWrite={false} toneMapped={false} />
       </mesh>
       <HouseCamera house={house} level={level} mode={mode} nav={nav} onRoom={onRoom} dragging={dragging} />
-      <EffectComposer multisampling={lite ? 0 : 4} enableNormalPass={false}>
+      <EffectComposer multisampling={lite ? 2 : 4} enableNormalPass={false}>
         {!lite && <N8AO halfRes quality="performance" aoRadius={mode === 'walk' ? 0.7 : 1.6} distanceFalloff={1} intensity={mode === 'walk' ? 2.2 : 2.8} color="#1a140e" />}
         <Bloom mipmapBlur luminanceThreshold={1.6} luminanceSmoothing={0.3} intensity={0.6} radius={0.6} />
         <ToneMapping mode={ToneMappingMode.NEUTRAL} />
@@ -12442,7 +12442,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       {phase === 'view' && house && (
         <div className="absolute inset-0">
           <Canvas shadows="soft" dpr={houseQ.dpr} camera={{ position: [6, 12, 10], fov: mode === 'walk' ? 70 : 45, near: 0.05, far: 200 }} gl={{ antialias: false, powerPreference: 'high-performance' }}>
-            <PerformanceMonitor onDecline={() => setHouseQ({ dpr: 1, lite: true })} onIncline={() => setHouseQ({ dpr: Math.min(1.5, window.devicePixelRatio || 1), lite: false })} flipflops={3} onFallback={() => setHouseQ({ dpr: 1, lite: true })} />
+            <PerformanceMonitor bounds={PERF_BOUNDS} onDecline={() => setHouseQ({ dpr: Math.min(1.25, dprFloor()), lite: true })} onIncline={() => setHouseQ({ dpr: Math.min(1.5, window.devicePixelRatio || 1), lite: false })} flipflops={3} onFallback={() => setHouseQ({ dpr: Math.min(1.25, dprFloor()), lite: true })} />
             <HouseScene house={house} level={level} mode={mode} nav={nav} style={style} onRoom={setRoom} items={house.items} selected={selected} setSelected={setSelected} moveItem={moveItem} dragging={dragging} lite={houseQ.lite} />
           </Canvas>
         </div>
@@ -13750,6 +13750,11 @@ function DesignBoard({ open, onClose, items, cfg, style, budget, total, snapshot
  * THE ATELIER ENTRANCE — members' sign in / create account (18+), over live 3D room "slides"
  * ========================================================================== */
 
+// Low Power Mode on iPhones caps the page at 30 fps: that is smooth, so it must not count as "struggling".
+const PERF_BOUNDS = (refreshrate) => (refreshrate > 100 ? [45, 100] : [24, 50])
+// lowest render scale: sharp (retina) screens keep 1.5x so edges never look blocky
+const dprFloor = () => ((typeof window !== 'undefined' && window.devicePixelRatio) >= 2 ? 1.5 : 1)
+
 const ENTRANCE_SLIDES = [
   { room: 'living', style: 'organic', no: 'I', kicker: 'The Living Room', title: ['Rooms that feel', 'like a private suite.'], line: 'Designed in 3D around your budget, then delivered and set up by hand.' },
   { room: 'bedroom', style: 'obsidian', no: 'II', kicker: 'The Bedroom', title: ['Quiet, dark,', 'impossibly soft.'], line: 'Every piece is a real product you can buy, in the exact colour you see.' },
@@ -13948,7 +13953,7 @@ function AtelierEntrance({ member, needsAge, slide, setSlide, onDone, onMember, 
 
           {/* the members' panel */}
           <section className="lux-panel order-1 self-center lg:order-2 lg:self-end">
-            <div className="relative overflow-hidden rounded-[2px] border border-[#d8c3a0]/18 bg-[#0d0c0b]/[0.88] px-7 pb-6 pt-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] backdrop-blur-2xl md:px-9 md:pb-7 md:pt-8">
+            <div className="relative overflow-hidden rounded-[2px] border border-[#d8c3a0]/18 bg-[#0d0c0b]/[0.97] px-7 md:bg-[#0d0c0b]/[0.88] pb-6 pt-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] backdrop-blur-2xl md:px-9 md:pb-7 md:pt-8">
               <span className="lux-sheen pointer-events-none absolute inset-0" />
               {needsAge && member ? (
                 <form onSubmit={confirmAge}>
@@ -14271,7 +14276,9 @@ export default function App() {
   const [snapshot, setSnapshot] = useState(null)
   const [placements, setPlacements] = useState({})
   const [ready, setReady] = useState(false)
-  const [dpr, setDpr] = useState(() => Math.min(1.75, (typeof window !== 'undefined' && window.devicePixelRatio) || 1))
+  // render quality: phones with sharp screens never drop below 1.5x (1x looked blocky/jagged on iPhone), and smoothing (MSAA) stays on
+  const [q, setQ] = useState(() => ({ dpr: Math.min(1.75, (typeof window !== 'undefined' && window.devicePixelRatio) || 1), lite: false }))
+  const dpr = q.dpr
   const glRef = useRef()
   const registry = useMemo(() => ({ anchors: new Map(), els: new Map(), hovered: null }), [])
   registry.hovered = hovered?.key ?? null
@@ -14963,8 +14970,8 @@ export default function App() {
           onPointerMissed={() => setHighlight(null)}
         >
           {/* slower devices get a lighter render instead of a stutter; it sharpens again when there is room */}
-          <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(1.75, window.devicePixelRatio || 1))} flipflops={3} onFallback={() => setDpr(1)} />
-          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} lite={dpr <= 1} />
+          <PerformanceMonitor bounds={PERF_BOUNDS} onDecline={() => setQ({ dpr: dprFloor(), lite: true })} onIncline={() => setQ({ dpr: Math.min(1.75, window.devicePixelRatio || 1), lite: false })} flipflops={3} onFallback={() => setQ({ dpr: dprFloor(), lite: true })} />
+          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} lite={q.lite} />
         </Canvas>
       </div>
       {hud && <SceneLabels registry={registry} hovered={hovered} items={items} lookup={lookup} />}
