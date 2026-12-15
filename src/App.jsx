@@ -7517,8 +7517,10 @@ function makePhotoMaterial(tex, shade = 1) {
   return m
 }
 /**
- * The customer's exact product: their photo cut-out, given real thickness by stacking the cut-out through the depth.
- * Front and back show the photo with its true colours; the side layers read as the product's own edge colours.
+ * The customer's exact product: their own photo cut-out, at the real size they typed, in its true colours (unlit, not tone-mapped,
+ * so the room's lights never tint it). Owner, Dec 14 2026: "exactly the same size and colour as their picture… no glitches,
+ * only pure smooth luxury feel". One clean card (no stacked slices to see from the side) that turns smoothly to face the
+ * viewer, leaning back a little when you look from above, standing on a soft shadow the size of its real footprint.
  */
 function PhotoModel({ url, size }) {
   const [w, h, d] = size
@@ -7526,33 +7528,67 @@ function PhotoModel({ url, size }) {
     const t = new THREE.TextureLoader().load(url)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8
+    t.generateMipmaps = true
+    t.minFilter = THREE.LinearMipmapLinearFilter
     return t
   }, [url])
-  const depth = Math.min(d, Math.max(0.12, w * 0.32))
-  const layers = 14
-  const mats = useMemo(() => [makePhotoMaterial(tex, 1), makePhotoMaterial(tex, 0.86)], [tex])
+  const mat = useMemo(() => {
+    const m = makePhotoMaterial(tex, 1)
+    m.alphaTest = 0.04
+    m.transparent = true
+    m.depthWrite = true
+    m.side = THREE.FrontSide
+    m.fog = false // distance haze would dim the photo: its colours stay exact from any distance
+    return m
+  }, [tex])
+  const depthMat = useMemo(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 }), [tex])
   useEffect(
     () => () => {
       tex.dispose()
-      mats.forEach((m) => m.dispose())
+      mat.dispose()
+      depthMat.dispose()
     },
-    [tex, mats]
+    [tex, mat, depthMat]
   )
-  const depthMat = useMemo(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 }), [tex])
+  const card = useRef()
+  const wp = useMemo(() => new THREE.Vector3(), [])
+  const wq = useMemo(() => new THREE.Quaternion(), [])
+  const eu = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), [])
+  const first = useRef(true)
+  useFrame(({ camera }, dt) => {
+    const g = card.current
+    if (!g?.parent) return
+    g.parent.getWorldPosition(wp)
+    g.parent.getWorldQuaternion(wq)
+    eu.setFromQuaternion(wq)
+    const dx = camera.position.x - wp.x
+    const dz = camera.position.z - wp.z
+    const flat = Math.hypot(dx, dz)
+    let yaw = Math.atan2(dx, dz) - eu.y
+    yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw))
+    const elev = Math.atan2(camera.position.y - (wp.y + h / 2), flat)
+    const lean = -Math.min(0.5, Math.max(0, elev - 0.35) * 0.6)
+    if (first.current) {
+      first.current = false
+      g.rotation.set(lean, yaw, 0, 'YXZ')
+      return
+    }
+    let dy = yaw - g.rotation.y
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy))
+    const k = 1 - Math.exp(-6 * Math.min(dt, 0.1)) // smooth, never snappy
+    g.rotation.y += dy * k
+    g.rotation.x += (lean - g.rotation.x) * k
+  })
   return (
     <group>
-      {Array.from({ length: layers }, (_, i) => {
-        const z = -depth / 2 + (depth * i) / (layers - 1)
-        const edge = i === 0 || i === layers - 1
-        return (
-          <mesh key={i} position={[0, h / 2, z]} material={edge ? mats[0] : mats[1]} castShadow={i === layers - 1} customDepthMaterial={depthMat} renderOrder={edge ? 1 : 0}>
-            <planeGeometry args={[w, h]} />
-          </mesh>
-        )
-      })}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]}>
-        <circleGeometry args={[Math.max(w, depth) * 0.55, 48]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.22} depthWrite={false} />
+      <group ref={card} rotation-order="YXZ">
+        <mesh position={[0, h / 2, 0]} material={mat} castShadow customDepthMaterial={depthMat}>
+          <planeGeometry args={[w, h]} />
+        </mesh>
+      </group>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.006, 0]} scale={[w * 0.56, Math.max(0.12, d) * 0.56, 1]}>
+        <circleGeometry args={[1, 48]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.26} depthWrite={false} />
       </mesh>
     </group>
   )
@@ -9999,7 +10035,7 @@ function analyzeImage(img) {
 function cutoutPhoto(img, lowMask, lw, lh) {
   const NW = img.naturalWidth || img.width
   const NH = img.naturalHeight || img.height
-  const S = 720 / Math.max(NW, NH)
+  const S = 1024 / Math.max(NW, NH)
   const W = Math.max(16, Math.round(NW * Math.min(1, S)))
   const H = Math.max(16, Math.round(NH * Math.min(1, S)))
   const cv = document.createElement('canvas')
@@ -10061,25 +10097,43 @@ function cutoutPhoto(img, lowMask, lw, lh) {
   }
   // keep the biggest connected piece (drops stray text / buttons that survived)
   const lab = new Int32Array(W * H)
+  const parts = [0]
   let best = 0, bestN = 0, n = 0
   for (let s0 = 0; s0 < W * H; s0++) {
     if (bg[s0] || lab[s0]) continue
     n++
     let c = 0
+    let bx0 = W, by0 = H, bx1 = 0, by1 = 0
     st.push(s0)
     lab[s0] = n
     while (st.length) {
       const q = st.pop()
       c++
       const x = q % W, y = (q / W) | 0
+      if (x < bx0) bx0 = x
+      if (x > bx1) bx1 = x
+      if (y < by0) by0 = y
+      if (y > by1) by1 = y
       for (const nb of [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1]) if (nb >= 0 && !bg[nb] && !lab[nb]) (lab[nb] = n), st.push(nb)
     }
+    parts.push({ c, bx0, by0, bx1, by1 })
     if (c > bestN) (bestN = c), (best = n)
   }
   if (bestN < W * H * 0.01) return null
+  const B = parts[best]
+  const gx = (B.bx1 - B.bx0) * 0.06 + 4
+  const gy = (B.by1 - B.by0) * 0.06 + 4
+  const keepPart = new Uint8Array(n + 1)
+  keepPart[best] = 1
+  for (let k = 1; k <= n; k++) {
+    const P = parts[k]
+    if (k === best || P.c < bestN * 0.004) continue
+    // a leg, a handle or a lamp shade: touching (or almost) the main body's outline
+    if (P.bx1 >= B.bx0 - gx && P.bx0 <= B.bx1 + gx && P.by1 >= B.by0 - gy && P.by0 <= B.by1 + gy) keepPart[k] = 1
+  }
   let x0 = W, y0 = H, x1 = 0, y1 = 0
   for (let q = 0; q < W * H; q++) {
-    const keep = lab[q] === best
+    const keep = !!keepPart[lab[q]]
     d[q * 4 + 3] = keep ? 255 : 0
     if (keep) {
       const x = q % W, y = (q / W) | 0
@@ -10089,12 +10143,23 @@ function cutoutPhoto(img, lowMask, lw, lh) {
       if (y > y1) y1 = y
     }
   }
+  // a soft one-pixel edge (no jagged stair-steps in 3D); the colours inside are untouched
+  const a0 = new Uint8Array(W * H)
+  for (let q = 0; q < W * H; q++) a0[q] = d[q * 4 + 3]
+  for (let y = 1; y < H - 1; y++)
+    for (let x = 1; x < W - 1; x++) {
+      const q = y * W + x
+      if (!a0[q]) continue
+      let s = 0
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += a0[q + dy * W + dx]
+      if (s < 255 * 9) d[q * 4 + 3] = Math.round(s / 9)
+    }
   ctx.putImageData(id, 0, 0)
   const out = document.createElement('canvas')
   out.width = x1 - x0 + 1
   out.height = y1 - y0 + 1
   out.getContext('2d').drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height)
-  let url = out.toDataURL('image/webp', 0.92)
+  let url = out.toDataURL('image/webp', 1) // lossless: the photo's exact colours
   if (!url.startsWith('data:image/webp')) url = out.toDataURL('image/png')
   return { url, aspect: out.width / out.height }
 }
@@ -10264,6 +10329,7 @@ function UploadModal({ open, onClose, onPlace, accent, z }) {
   const [own, setOwn] = useState({ name: '', price: '', url: '' })
   const [orig, setOrig] = useState(null)
   const [exactLook, setExactLook] = useState(true)
+  const [dims, setDims] = useState({ w: '', d: '', h: '' }) // the real size in cm, from the product page (optional)
   const [sel, setSel] = useState(null)
   const [ai, setAi] = useState({ state: 'idle' })
   const fileRef = useRef()
@@ -10293,6 +10359,7 @@ function UploadModal({ open, onClose, onPlace, accent, z }) {
       setStep(-1)
       setErr('')
       setOwn({ name: '', price: '', url: '' })
+      setDims({ w: '', d: '', h: '' })
       setOrig(null)
       setSel(null)
       setAi({ state: 'idle' })
@@ -10305,6 +10372,7 @@ function UploadModal({ open, onClose, onPlace, accent, z }) {
     setSrc(dataUrl)
     setResult(null)
     setOwn({ name: '', price: '', url: '' })
+    setDims({ w: '', d: '', h: '' })
     setAi({ state: 'idle' })
     setStep(0)
     const img = new Image()
@@ -10451,22 +10519,37 @@ Do not guess a brand or model you cannot see. If the image does not show a home 
   const autoName = result && C ? `Your ${C.label} — ${colorName(result.color)} ${material.split('/')[0].trim().toLowerCase()}` : ''
   const estPrice = result && C ? Math.round((C.price * (0.8 + width / C.maxW / 2)) / 10) * 10 : 0
   const ownUrl = /^https?:\/\/\S+\.\S+/i.test(own.url.trim()) ? own.url.trim() : ''
+  // THE REAL SIZE: what the customer typed (cm, from the product page) wins; a side left empty follows the photo's own proportions
+  const cm = (v) => {
+    const n = Number(String(v).replace(',', '.').replace(/[^0-9.]/g, ''))
+    return n >= 5 && n <= 800 ? n / 100 : 0
+  }
+  const exactNow = !!(result?.cutout && exactLook)
+  const aspect = exactNow ? result.cutout.aspect : 0
+  const tw = cm(dims.w)
+  const th = cm(dims.h)
+  const realW = tw || (th && aspect ? th * aspect : width)
+  const realH = th || (exactNow ? realW / aspect : C ? C.h : 0)
+  const realD = cm(dims.d) || (C ? Math.min(C.d, Math.max(0.3, realW * 0.9)) : 0)
+  const typed = !!(tw || th || cm(dims.d))
+  const stretched = exactNow && tw && th && Math.abs(tw / th / aspect - 1) > 0.15
   const place = () => {
     const price = Number(String(own.price).replace(/[^0-9.]/g, ''))
-    const exact = result.cutout && exactLook
-    const hgt = exact ? width / result.cutout.aspect : C.h
+    const exact = exactNow
+    const width = realW
+    const hgt = realH
     onPlace({
       cat3d: cat,
       color: result.color,
       photo: exact ? result.cutout.url : undefined,
-      size: [width, hgt, Math.min(C.d, Math.max(0.3, width * 0.9))],
+      size: [width, hgt, realD],
       name: own.name.trim() || autoName,
       price: price > 0 ? Math.round(price) : estPrice,
       estimated: !(price > 0),
       ownUrl,
       q: own.name.trim() ? `${own.name.trim()}` : query,
       image: result.thumb,
-      dims: `${Math.round(width * 100)} × ${Math.round(Math.min(C.d, width * 0.9) * 100)} × ${Math.round(hgt * 100)} cm (est.)`,
+      dims: `${Math.round(width * 100)} × ${Math.round(realD * 100)} × ${Math.round(hgt * 100)} cm${typed ? '' : ' (est.)'}`,
     })
   }
   return (
@@ -10653,8 +10736,20 @@ Do not guess a brand or model you cannot see. If the image does not show a home 
                     </label>
                   </div>
                 )}
-                <div className="mt-3 text-[11.5px] text-white/50">
-                  Reconstructed at ≈ {Math.round(width * 100)} × {Math.round((result.cutout && exactLook ? width / result.cutout.aspect : C.h) * 100)} cm{SHOW_PRICES ? ` · est. ${fmt(estPrice)}` : ''}
+                <div className="mt-3 text-[11px] text-white/40">Its real size in cm (copy it from the product page for an exact fit)</div>
+                <div className="mt-1.5 grid grid-cols-3 gap-2" data-upload-size>
+                  {[['w', 'Width', realW], ['d', 'Depth', realD], ['h', 'Height', realH]].map(([k, label, v]) => (
+                    <label key={k} className="flex min-w-0 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 py-2 focus-within:border-white/35">
+                      <span className="shrink-0 text-[10.5px] uppercase tracking-[0.1em] text-white/40">{label}</span>
+                      <input value={dims[k]} onChange={(e) => setDims((o) => ({ ...o, [k]: e.target.value }))} placeholder={String(Math.round(v * 100))} inputMode="decimal" aria-label={`${label} in cm`} className="w-full min-w-0 bg-transparent text-right text-[12.5px] tabular-nums text-white placeholder-white/35 outline-none" />
+                      <span className="text-[10.5px] text-white/40">cm</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-1.5 text-[11.5px] text-white/50" data-upload-size-note>
+                  {typed ? `It will stand in your room at exactly ${Math.round(realW * 100)} × ${Math.round(realD * 100)} × ${Math.round(realH * 100)} cm (W × D × H).` : `Our estimate: ${Math.round(realW * 100)} × ${Math.round(realD * 100)} × ${Math.round(realH * 100)} cm. Type the real size for an exact fit.`}
+                  {stretched ? ' Your photo is a different shape from these numbers (it may be taken at an angle), so the picture is fitted to your measurements.' : ''}
+                  {SHOW_PRICES ? ` · est. ${fmt(estPrice)}` : ''}
                 </div>
                 <div className="mt-3 text-[11px] text-white/40">Your product details (optional)</div>
                 <div className="mt-1.5 grid grid-cols-[1fr_96px] gap-2">
@@ -12307,6 +12402,8 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       size: p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8],
       photo: p.photo,
       url: p.amazonAffiliateUrl,
+      upload: !!(p.upload || p.tier === 'upload'),
+      ownUrl: p.ownUrl,
     }
     setHouse((h) => ({ ...h, items: [...h.items, it] }))
     setSelected(it.id)
@@ -12751,6 +12848,11 @@ function useShelf() {
 /** The amazon.in listing a placed piece opens: its saved exact /dp/ link, else amazonPick (exact twin, else closest of its kind), else null. */
 function pickFor(p) {
   if (!p) return null
+  // the customer's own uploaded piece: Amazon can only offer the closest listing of its kind, never "this exact product"
+  if (p.upload || p.tier === 'upload') {
+    const k = amazonPick({ cat3d: p.cat3d, q: p.q, name: p.q || p.name })
+    return k ? { ...k, exact: false } : null
+  }
   const own = p.amazonAffiliateUrl && EXACT_URL.test(p.amazonAffiliateUrl) ? p.amazonAffiliateUrl : null
   if (own) return { url: own, title: p.amazonTitle || '', exact: true }
   return amazonPick(p)
@@ -12762,7 +12864,7 @@ function itemFeatures(p, style, pick) {
     ['Category', p.group || p.category],
     ['Size', p.dims || (p.size ? `${Math.round(p.size[0] * 100)} × ${Math.round(p.size[2] * 100)} × ${Math.round(p.size[1] * 100)} cm` : '')],
     ['Style', p.styleTag === 'Catalog Find' ? style.name : p.styleTag || style.name],
-    ['Price', PRICE_LINE(pick)],
+    ['Price', p.tier === 'upload' || p.upload ? (p.ownUrl ? 'At your own link' : pick ? 'Similar on Amazon.in' : 'Your own piece') : PRICE_LINE(pick)],
   ].filter(([, v]) => v)
 }
 function itemPros(p, budget) {
@@ -12939,6 +13041,11 @@ function ItemCard({ item, cfg, budget, style, accent, ai, onClose, onDelete, onR
                 </li>
               ))}
             </ul>
+            {(item.tier === 'upload' || item.upload) && item.ownUrl && (
+              <a href={item.ownUrl} target="_blank" rel="noopener noreferrer" className="mt-5 block w-full rounded-full border border-white/20 py-2.5 text-center text-[12.5px] font-semibold text-white hover:border-white/50">
+                Open your product link
+              </a>
+            )}
             {pick ? (
               <div className="mt-5">
                 <AmazonLink href={pick.url} target="_blank" rel="noopener noreferrer sponsored" data-amazon-pick={pick.exact ? 'exact' : 'closest'} className="block w-full rounded-full bg-[#f4efe7] py-2.5 text-center text-[12.5px] font-semibold text-black hover:bg-white">
@@ -14535,7 +14642,7 @@ export default function App() {
 
   const placeUpload = useCallback(
     (u) => {
-      const up = { ...u, id: `up-${uid()}`, amazonAffiliateUrl: amazonSearch(u.q, u.cat3d) }
+      const up = { ...u, id: `up-${uid()}`, upload: true, amazonAffiliateUrl: amazonSearch(u.q, u.cat3d) }
       setUploads((l) => [up, ...l].slice(0, 12))
       if (homeOpenRef.current) {
         setModal(null)
