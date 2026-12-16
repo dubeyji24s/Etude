@@ -11,7 +11,7 @@ const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
   const p = await b.newPage({ viewport: { width: W, height: H } })
   p.on('pageerror', (e) => console.log('ERR', e.message))
-  await p.goto('http://localhost:5179/film.html'); await p.waitForFunction(() => window.__film)
+  await p.goto('http://localhost:' + (process.env.FILM_PORT || 5179) + '/film.html'); await p.waitForFunction(() => window.__film)
   for (const s of shots) {
     await p.evaluate((s) => window.__film.set(s), { ...s.setup, lite: !!process.env.LITE })
     await p.waitForFunction(() => window.__film.ready, null, { timeout: 300000 })

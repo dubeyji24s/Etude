@@ -48,3 +48,28 @@ describe.each(ROOMS.map((r) => r.id))('planner: %s', (room) => {
     expect(b).toEqual(a)
   })
 })
+
+// Owner, Dec 16, 2026: "even if you have a bad budget you should get the not-as-big couch, only a normal 3-seater, no recliner,
+// lower quality, with a TV and as much decoration as fits your budget" — for every room.
+describe('small budgets: everyday main piece, TV kept, decor filled in', () => {
+  const MAIN = { living: 'sofa', bedroom: 'bed', kids: 'kidsbed', patio: 'patioseating', balcony: 'balseating', office: 'desk' }
+  test.each([100000, 150000])('living at ₹%i: classic 3-seater + TV + decor', (inr) => {
+    for (const style of STYLES.map((s) => s.id)) {
+      const plan = planRoomForBudget('living', style, toUsd(inr))
+      expect(plan.fits).toBe(true)
+      const items = activeProducts({ room: 'living', style, living: plan.rc })
+      expect(plan.rc.sofa).toBe('classic')
+      expect(items.some((p) => p.slot === 'tv')).toBe(true)
+      expect(items.filter((p) => ['rug', 'art', 'plant', 'floorlamp', 'sidetable'].includes(p.slot)).length).toBeGreaterThanOrEqual(4)
+    }
+  })
+  test.each(Object.keys(MAIN))('%s at ₹1,50,000: the main piece takes at most 40% and the room fits', (room) => {
+    const plan = planRoomForBudget(room, 'organic', toUsd(150000))
+    expect(plan.fits).toBe(true)
+    const main = activeProducts({ room, style: 'organic', [room]: plan.rc }).filter((p) => p.slot === MAIN[room])
+    expect(sumPrice(main)).toBeLessThanOrEqual(toUsd(150000) * 0.4 + 1e-6)
+  })
+  test('a bigger budget gets the designed sofa back', () => {
+    expect(planRoomForBudget('living', 'organic', toUsd(750000)).rc.sofa).not.toBe('classic')
+  })
+})

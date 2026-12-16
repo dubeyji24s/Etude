@@ -380,7 +380,7 @@ export const ROOMS = [
     name: 'Luxury Living Room & Lounge',
     short: 'Living Lounge',
     desc: 'A sculptural lounge around a modular sectional, a stone coffee table, a floating media wall with a 77" OLED and soft architectural light.',
-    includes: ['Modular, L-sectional, curved or cloud sofa', 'Travertine, glass, marble or nesting tables', 'Floating media console + OLED TV', 'Floor lamp, rug, lounge chair, pouf & olive tree'],
+    includes: ['Modular, L-sectional, curved, cloud or classic 3-seater sofa', 'Travertine, glass, marble or nesting tables', 'Floating media console + OLED TV', 'Floor lamp, rug, lounge chair, pouf & olive tree'],
   },
   {
     id: 'kitchen',
@@ -535,6 +535,7 @@ const CATALOG_SOURCE = [
       row('rug', 'base', 'Rug & Decor', 'Centered under the seating group; sofa front legs on the rug.', (v) => `Hand-Knotted Wool Rug 9×12 — ${v.tone}`, 2190, { sponsored: true }),
       row('art', 'base', 'Rug & Decor', 'Centered above the sofa, bottom edge 125 cm from the floor.', (v) => `"${v.art}" Large Canvas 160 × 100`, 980),
       row('sofa', 'cloud', 'Sofa & Seating', 'Back (north) wall, centered; 8 cm off the wall, arms clear of the side table.', (v) => `Cloud Deep-Seat Sofa, 3 Seats — ${v.fabric}`, 6890),
+      row('sofa', 'classic', 'Sofa & Seating', 'Back (north) wall, centered; 10 cm off the wall, a compact 3-seater with room to walk around it.', (v) => `Classic Track-Arm 3-Seater Sofa — ${v.fabric}`, 3290),
       row('coffeetable', 'nesting', 'Tables', 'Centered on the rug; small table tucked front-right, pull out as needed.', (v) => `Nesting Round Coffee Tables (Set of 2) — ${v.wood} & ${v.stone}`, 1690),
       row('pouf', 'base', 'Sofa & Seating', 'In front of the coffee table, toward the room.', (v) => `Round Pouf Ottoman — ${v.fabric}`, 590),
       { ...row('bed', 'wingback', 'Bed & Bedding', 'Centered on the back wall; curved wings 5 cm off the nightstands.', (v) => `Curved Wingback Bed — ${v.fabric}, King`, 4890), room: 'bedroom' },
@@ -747,6 +748,8 @@ const ALTERNATES = [
   ['living', 'sofa', 'sectional', 'value', 'L-Shaped Sectional with Chaise', 'Hearth Home', 999, 'Smart Buy', 4.5, 27400, 'l shaped sectional sofa chaise'],
   ['living', 'sofa', 'curved', 'trending', 'Curved Bouclé Sofa 96"', 'Atelier Commons', 1990, 'Trending', 4.7, 4120, 'curved boucle sofa'],
   ['living', 'sofa', 'curved', 'value', 'Curved Velvet Sofa', 'Hearth Home', 799, 'Smart Buy', 4.4, 3210, 'curved velvet sofa'],
+  ['living', 'sofa', 'classic', 'trending', 'Track-Arm 3-Seater Sofa — Performance Linen', 'Atelier Commons', 890, 'Trending', 4.6, 6230, 'track arm 3 seater sofa linen'],
+  ['living', 'sofa', 'classic', 'value', 'Fabric 3-Seater Sofa with Wooden Legs', 'Hearth Home', 390, 'Smart Buy', 4.3, 14020, '3 seater sofa fabric wooden legs'],
   ['living', 'coffeetable', 'travertine', 'trending', 'Travertine Block Coffee Table', 'Atelier Commons', 790, '#1 Viral', 4.8, 5640, 'travertine block coffee table'],
   ['living', 'coffeetable', 'travertine', 'value', 'Faux-Travertine Coffee Table', 'Hearth Home', 229, 'Smart Buy', 4.5, 8820, 'faux travertine coffee table'],
   ['living', 'coffeetable', 'sculptural', 'trending', 'Sculptural Glass Coffee Table (Noguchi-inspired)', 'Atelier Commons', 599, "Editor's Pick", 4.8, 9910, 'noguchi style glass coffee table'],
@@ -868,6 +871,100 @@ const ALTERNATES = [
   ['balcony', 'outdoorrug', 'base', 'value', 'Balcony Interlocking Deck Tiles (10)', 'Hearth Home', 59, 'Smart Buy', 4.5, 19020, 'interlocking deck tiles'],
   ['balcony', 'lantern', 'base', 'trending', 'Metal Floor Lanterns (2)', 'Lumière Maison', 89, 'Trending', 4.7, 5020, 'outdoor floor lantern set'],
   ['balcony', 'lantern', 'base', 'value', 'Solar Lanterns (2)', 'Hearth Home', 29, 'Smart Buy', 4.5, 14020, 'solar lantern outdoor'],
+  // ——— ESSENTIAL (owner, Dec 16, 2026: the cheapest everyday version of each piece, so a small budget still gets a whole room) ———
+  ...[
+    ['living', 'sofa', 'classic', 'Fabric 3-Seater Sofa — Basic, No Recliner', 199, 4.0, 6120, '3 seater fabric sofa'],
+    ['living', 'coffeetable', 'travertine', 'Engineered-Wood Block Coffee Table', 59, 4.0, 8120, 'engineered wood coffee table'],
+    ['living', 'coffeetable', 'sculptural', 'Glass-Top Coffee Table, Metal Base', 55, 4.0, 5230, 'glass top coffee table metal'],
+    ['living', 'coffeetable', 'pedestal', 'Round Coffee Table, Marble-Look Laminate', 49, 3.9, 3110, 'round coffee table marble finish'],
+    ['living', 'coffeetable', 'nesting', 'Round Nesting Tables (2), Engineered Wood', 45, 4.0, 4410, 'nesting coffee table set'],
+    ['living', 'accentchair', 'base', 'Fabric Accent Chair, Wooden Legs', 79, 4.0, 3920, 'fabric accent chair'],
+    ['living', 'console', 'base', 'Engineered-Wood TV Unit', 59, 4.1, 21020, 'tv unit engineered wood'],
+    ['living', 'tv', 'base', '43" 4K Smart LED TV', 229, 4.2, 98020, '43 inch 4k smart led tv'],
+    ['living', 'tvlight', 'base', 'USB LED TV Backlight Strip', 12, 4.0, 40210, 'usb led strip tv backlight'],
+    ['living', 'cove', 'base', 'Warm-White LED Strip 5 m', 15, 4.0, 52010, 'warm white led strip 5m'],
+    ['living', 'floorlamp', 'base', 'Fabric-Shade Floor Lamp', 35, 4.0, 9020, 'floor lamp fabric shade'],
+    ['living', 'rug', 'base', 'Printed Polyester Rug 5 × 7 ft', 35, 3.9, 12010, 'polyester carpet 5x7'],
+    ['living', 'art', 'base', 'Canvas Wall Print (Unframed)', 15, 4.0, 7020, 'canvas wall painting'],
+    ['living', 'sidetable', 'base', 'Round Metal Side Table', 22, 4.0, 6020, 'round metal side table'],
+    ['living', 'plant', 'base', 'Artificial Areca Palm 4 ft', 25, 4.0, 5020, 'artificial areca palm plant'],
+    ['living', 'pouf', 'base', 'Cotton Round Pouf', 22, 4.0, 3020, 'round pouf ottoman'],
+    ['bedroom', 'bed', 'platform', 'Engineered-Wood Bed, Queen', 199, 4.0, 7020, 'engineered wood bed queen'],
+    ['bedroom', 'bed', 'upholstered', 'Fabric Headboard Bed, Queen', 239, 4.0, 4120, 'upholstered bed queen fabric headboard'],
+    ['bedroom', 'bed', 'canopy', 'Metal Canopy Bed, Queen', 219, 3.9, 2120, 'metal canopy bed queen'],
+    ['bedroom', 'bed', 'wingback', 'Curved Headboard Fabric Bed, Queen', 259, 4.0, 1820, 'curved headboard bed queen'],
+    ['bedroom', 'bedding', 'set', 'Cotton Bedsheet + Comforter Set', 29, 4.1, 30120, 'cotton bedsheet comforter set queen'],
+    ['bedroom', 'nightstand', 'floating', 'Wall Shelf Bedside Tables (Pair)', 35, 4.0, 6120, 'wall mounted bedside shelf'],
+    ['bedroom', 'nightstand', 'stone', 'Round Bedside Tables (Pair)', 49, 3.9, 2120, 'round bedside table'],
+    ['bedroom', 'nightstand', 'sconce', 'Engineered-Wood Bedside Tables (Pair)', 45, 4.0, 8120, 'bedside table engineered wood'],
+    ['bedroom', 'lighting', 'floating', 'Glass Globe Table Lamps (Pair)', 29, 4.0, 6120, 'glass globe table lamp'],
+    ['bedroom', 'lighting', 'stone', 'Mushroom Table Lamps (Pair)', 32, 4.0, 4120, 'mushroom table lamp'],
+    ['bedroom', 'lighting', 'sconce', 'Wall Lamps (Pair)', 25, 4.0, 5120, 'wall lamp bedroom'],
+    ['bedroom', 'console', 'base', 'Engineered-Wood Chest of Drawers', 129, 3.9, 3120, 'chest of drawers engineered wood'],
+    ['bedroom', 'mirror', 'round', 'Round Wall Mirror 60 cm', 25, 4.0, 9120, 'round wall mirror'],
+    ['bedroom', 'floorlamp', 'base', 'Arc Floor Lamp — Basic', 49, 3.9, 2120, 'arc floor lamp'],
+    ['bedroom', 'nookdesk', 'base', 'Engineered-Wood Study Table', 49, 4.0, 12020, 'study table engineered wood'],
+    ['bedroom', 'nookchair', 'base', 'Fabric Side Chair', 39, 4.0, 3020, 'fabric side chair'],
+    ['bedroom', 'nookmirror', 'base', 'Arched Wall Mirror — Basic', 29, 4.0, 4020, 'arch wall mirror'],
+    ['bedroom', 'rug', 'base', 'Printed Polyester Rug 5 × 7 ft', 35, 3.9, 12010, 'polyester carpet 5x7'],
+    ['bedroom', 'accentchair', 'base', 'Fabric Accent Chair, Wooden Legs', 79, 4.0, 3920, 'fabric accent chair'],
+    ['bedroom', 'art', 'base', 'Canvas Wall Print (Unframed)', 15, 4.0, 7020, 'canvas wall painting'],
+    ['bedroom', 'bench', 'base', 'Fabric Bench Ottoman', 45, 4.0, 2020, 'fabric bench ottoman'],
+    ['office', 'desk', 'cantilever', 'Wall-Mounted Folding Desk', 39, 4.0, 6020, 'wall mounted folding desk'],
+    ['office', 'desk', 'monolith', 'Engineered-Wood Office Desk', 89, 4.0, 7020, 'office desk engineered wood'],
+    ['office', 'desk', 'standing', 'Manual Height-Adjustable Desk', 139, 3.9, 2020, 'height adjustable desk'],
+    ['office', 'display', 'ultrawide', '29" Ultrawide IPS Monitor', 189, 4.2, 9020, '29 inch ultrawide monitor'],
+    ['office', 'display', 'dual-h', '24" FHD IPS Monitor', 99, 4.3, 50120, '24 inch fhd ips monitor'],
+    ['office', 'display', 'dual-v', '22" FHD Monitor', 79, 4.2, 30120, '22 inch fhd monitor'],
+    ['office', 'display', 'arm', 'Single Monitor Desk Mount', 22, 4.0, 8020, 'monitor arm desk mount'],
+    ['office', 'display', 'laptop', 'Everyday 15.6" Laptop', 399, 4.0, 20120, '15.6 inch laptop'],
+    ['office', 'display', 'dock', 'Adjustable Laptop Stand', 15, 4.2, 60020, 'laptop stand adjustable'],
+    ['office', 'peripherals', 'keyboard', 'Wireless Keyboard + Mouse Combo', 15, 4.1, 90020, 'wireless keyboard mouse combo'],
+    ['office', 'chair', 'leather', 'Faux-Leather Office Chair — Basic', 79, 3.9, 9020, 'office chair leatherette'],
+    ['office', 'chair', 'mesh', 'Basic Mesh Office Chair', 55, 4.0, 30120, 'mesh office chair'],
+    ['office', 'credenza', 'base', 'Engineered-Wood Sideboard', 79, 3.9, 2020, 'sideboard engineered wood'],
+    ['office', 'bookshelf', 'base', '4-Tier Bookshelf', 39, 4.0, 15020, '4 tier bookshelf'],
+    ['office', 'desklamp', 'base', 'LED Desk Lamp', 12, 4.1, 30120, 'led desk lamp'],
+    ['office', 'cove', 'base', 'Warm-White LED Strip 5 m', 15, 4.0, 52010, 'warm white led strip 5m'],
+    ['office', 'slats', 'base', 'PVC Fluted Wall Panels (4)', 59, 3.9, 3020, 'pvc fluted wall panel'],
+    ['office', 'rug', 'base', 'Printed Polyester Rug 5 × 7 ft', 35, 3.9, 12010, 'polyester carpet 5x7'],
+    ['office', 'accentchair', 'base', 'Fabric Accent Chair, Wooden Legs', 79, 4.0, 3920, 'fabric accent chair'],
+    ['office', 'plant', 'base', 'Artificial Areca Palm 4 ft', 25, 4.0, 5020, 'artificial areca palm plant'],
+    ['kitchen', 'cabinets', 'flat', 'Basic Modular Kitchen Cabinets (PVC) + Laminate Top', 990, 3.9, 820, 'modular kitchen cabinet pvc'],
+    ['kitchen', 'cabinets', 'shaker', 'Basic Shaker-Style Kitchen Cabinets (PVC)', 1090, 3.9, 620, 'kitchen cabinet shaker pvc'],
+    ['kitchen', 'cabinets', 'fluted', 'Fluted Laminate Door Wrap Kit', 490, 3.8, 420, 'fluted laminate sheet'],
+    ['kitchen', 'upper', 'cabinets', 'PVC Wall Cabinets', 349, 3.9, 920, 'kitchen wall cabinet pvc'],
+    ['kitchen', 'upper', 'shelves', 'Metal Wall Shelves (4)', 35, 4.0, 9020, 'kitchen wall shelf'],
+    ['kitchen', 'upper', 'glass', 'Glass-Door Wall Cabinets — Basic', 399, 3.9, 520, 'glass door wall cabinet'],
+    ['kitchen', 'island', 'waterfall', 'Kitchen Island Trolley with Top', 299, 3.9, 1020, 'kitchen island trolley'],
+    ['kitchen', 'island', 'butcher', 'Rolling Kitchen Trolley', 99, 4.0, 6020, 'kitchen trolley with wheels'],
+    ['kitchen', 'island', 'table', '4-Seater Dining Table Set, Engineered Wood', 199, 4.0, 4020, '4 seater dining table set'],
+    ['kitchen', 'stools', 'base', 'Metal Bar Stools (3)', 89, 3.9, 3020, 'metal bar stool'],
+    ['kitchen', 'pendants', 'base', 'Metal Dome Pendants (3) — Basic', 49, 4.0, 4020, 'pendant light metal'],
+    ['kitchen', 'fridge', 'base', 'Double-Door Refrigerator 250 L', 349, 4.2, 40210, 'double door refrigerator 250 litre'],
+    ['kitchen', 'range', 'base', '4-Burner Gas Stove + Kitchen Chimney', 229, 4.1, 30120, 'gas stove 4 burner chimney'],
+    ['kitchen', 'sink', 'base', 'Stainless Sink + Faucet', 69, 4.0, 9020, 'kitchen sink stainless with tap'],
+    ['kitchen', 'espresso', 'base', 'Drip Coffee Maker', 39, 4.0, 12020, 'drip coffee maker'],
+    ['kitchen', 'mixer', 'base', 'Hand Mixer with Bowl Stand', 35, 4.0, 15020, 'hand mixer with stand'],
+    ['kitchen', 'tv', 'kitchen', '8" Smart Display', 69, 4.2, 60120, '8 inch smart display'],
+    ['kitchen', 'runner', 'base', 'PVC Kitchen Mat', 12, 4.0, 20120, 'kitchen floor mat'],
+    ['kids', 'kidsbed', 'bunk', 'Metal Bunk Bed — Basic', 149, 3.9, 2020, 'metal bunk bed'],
+    ['kids', 'kidsbed', 'house', 'Engineered-Wood House Bed, Single', 129, 3.9, 1020, 'house bed single'],
+    ['kids', 'kidsbed', 'captain', 'Single Bed with Storage', 149, 4.0, 3020, 'single bed with storage'],
+    ['kids', 'kidsdesk', 'base', 'Kids Study Table + Chair Set', 45, 4.0, 9020, 'kids study table chair set'],
+    ['kids', 'toystorage', 'base', 'Fabric Toy Organiser Rack', 35, 4.0, 8020, 'toy storage organiser'],
+    ['patio', 'patioseating', 'sectional', 'Plastic-Rattan Outdoor Sofa Set', 349, 3.9, 1020, 'outdoor sofa set rattan'],
+    ['patio', 'patioseating', 'lounge', 'Folding Outdoor Loungers (Pair)', 129, 3.9, 2020, 'folding lounger'],
+    ['patio', 'patioseating', 'dining', 'Plastic Outdoor Dining Set for 6', 249, 3.9, 1020, 'outdoor dining set plastic'],
+    ['patio', 'umbrella', 'base', 'Garden Umbrella 2 m', 45, 3.9, 3020, 'garden umbrella'],
+    ['patio', 'firepit', 'base', 'Charcoal Fire Pit Bowl', 69, 3.9, 2020, 'fire pit bowl'],
+    ['patio', 'pergola', 'base', '3 × 3 m Metal Gazebo', 399, 3.8, 1020, 'metal gazebo 3x3'],
+    ['patio', 'planters', 'base', 'Plastic Planters + Flower Seeds', 35, 4.0, 9020, 'plastic planter pots set'],
+    ['patio', 'outdoorrug', 'base', 'Artificial Grass Mat', 29, 4.0, 12020, 'artificial grass mat'],
+    ['balcony', 'balseating', 'bistro', 'Plastic Bistro Set (Table + 2 Chairs)', 59, 3.9, 4020, 'plastic chair table set'],
+    ['balcony', 'balseating', 'loveseat', 'Plastic-Rattan Balcony Sofa Set', 119, 3.9, 2020, 'balcony sofa set'],
+    ['balcony', 'balseating', 'swing', 'Hanging Swing Chair with Stand — Basic', 89, 3.9, 3020, 'swing chair with stand'],
+  ].map(([room, slot, variant, name, price, rating, reviews, q]) => [room, slot, variant, 'essential', name, 'Everyday Home', price, 'Budget Pick', rating, reviews, q]),
 ]
 
 /** Where a dropped-in piece goes: on a furniture top, hung on a wall, on a seat, against a wall, or on the floor. */
@@ -992,7 +1089,7 @@ const DIMS = {
   'living.coffeetable.travertine': '125 × 72 × 34 cm', 'living.coffeetable.sculptural': '128 × 93 × 40 cm', 'living.coffeetable.pedestal': 'Ø 110 × 36 cm',
   'living.accentchair': '78 × 76 × 80 cm', 'living.console': '210 × 45 × 35 cm', 'living.tv': '77" · 172 × 99 cm', 'living.tvlight': 'For 55–85" TVs',
   'living.floorlamp': 'Ø 45 × 170 cm', 'living.rug': '274 × 366 cm', 'living.art': '160 × 100 cm', 'living.cove': '10 m kit', 'living.sidetable': 'Ø 40 × 50 cm', 'living.plant': 'H 180 cm',
-  'living.sofa.cloud': '300 × 112 cm · H 74 cm', 'living.coffeetable.nesting': 'Ø 95 × 38 cm + Ø 60 × 30 cm', 'living.pouf': 'Ø 58 × 41 cm',
+  'living.sofa.cloud': '300 × 112 cm · H 74 cm', 'living.sofa.classic': '200 × 85 cm · H 84 cm', 'living.coffeetable.nesting': 'Ø 95 × 38 cm + Ø 60 × 30 cm', 'living.pouf': 'Ø 58 × 41 cm',
   'kitchen.cabinets': '420 × 90 × 62 cm run', 'kitchen.upper.cabinets': '2 runs · H 75 × D 34 cm', 'kitchen.upper.shelves': '4 shelves · D 28 cm', 'kitchen.upper.glass': '2 runs · H 75 × D 34 cm',
   'kitchen.island.waterfall': '220 × 95 × 92 cm', 'kitchen.island.butcher': '220 × 95 × 92 cm', 'kitchen.island.table': 'Ø 115 × 75 cm + 4 chairs', 'kitchen.stools': 'Seat H 65 cm (counter)',
   'kitchen.fridge': '91 × 178 × 72 cm · 22 cu ft', 'kitchen.range': '76 × 91 × 66 cm', 'kitchen.sink': '81 × 48 cm bowl', 'kitchen.espresso': '33 × 40 × 31 cm', 'kitchen.mixer': '5 qt · 36 × 22 × 35 cm',
@@ -1046,7 +1143,7 @@ const ALTERNATE_PRODUCTS = ALTERNATES.map(([room, slot, variant, tier, name, bra
   const sig = SIG_ROW[`${room}.${slot}.${variant}`]
   return finishProduct({
     id: `${room}.${slot}.${variant}.~${tier}`, room, slot, variant, tier, name, brand, price, badge, rating, reviews, q,
-    category: sig.category, placement: sig.placement, styleTag: tier === 'trending' ? 'Global Trending' : 'Smart Buy', styles: STYLE_IDS, isSponsored: false,
+    category: sig.category, placement: sig.placement, styleTag: tier === 'trending' ? 'Global Trending' : tier === 'essential' ? 'Everyday Essential' : 'Smart Buy', styles: STYLE_IDS, isSponsored: false,
   })
 })
 
@@ -1153,15 +1250,19 @@ function RoomFinder({ accent, onType, compact }) {
   )
 }
 
-const TIERS = ['signature', 'trending', 'value']
-const TIER_LABEL = { signature: 'Atelier', trending: 'Trending', value: 'Smart Buy' }
-const LADDER = { signature: ['signature'], trending: ['trending', 'signature'], value: ['value', 'trending', 'signature'] }
+// Owner, Dec 16, 2026: "even if you have a bad budget you should get the not-as-big couch, only a normal 3-seater, no recliner,
+// lower quality, with a TV and as much decoration as fits your budget" — the 'essential' tier is the cheapest everyday version of
+// a piece (every room), so a small budget keeps the TV and the decor instead of spending it all on one sofa.
+const TIERS = ['signature', 'trending', 'value', 'essential']
+const TIER_LABEL = { signature: 'Atelier', trending: 'Trending', value: 'Smart Buy', essential: 'Essential' }
+const LADDER = { signature: ['signature'], trending: ['trending', 'signature'], value: ['value', 'trending', 'signature'], essential: ['essential', 'value', 'trending', 'signature'] }
 function candidatesFor(room, style, slot, variant) {
   const sty = style === 'custom' ? 'organic' : style
   const list = [
     PRODUCT_INDEX[`${room}.${slot}.${variant}.${sty}`] || PRODUCT_INDEX[`${room}.${slot}.${variant}`],
     PRODUCT_INDEX[`${room}.${slot}.${variant}.~trending`],
     PRODUCT_INDEX[`${room}.${slot}.${variant}.~value`],
+    PRODUCT_INDEX[`${room}.${slot}.${variant}.~essential`],
   ].filter(Boolean)
   return style === 'custom' ? list.map(paletteProduct) : list
 }
@@ -1233,6 +1334,7 @@ DOCKS.living = [
     { id: 'sectional', label: 'L-Sectional', sub: 'Deep seat + chaise' },
     { id: 'curved', label: 'Curved Crescent', sub: 'Sculptural arc' },
     { id: 'cloud', label: 'Cloud Deep-Seat', sub: 'Oversized plush cushions' },
+    { id: 'classic', label: 'Classic 3-Seater', sub: 'Compact, no chaise, no recliner' },
   ] }], toggles: [{ key: 'chair', label: 'Lounge Chair', sub: 'Angled to the table' }, { key: 'pouf', label: 'Round Pouf', sub: 'Bouclé ottoman' }] },
   { tab: 'Coffee Table', swaps: [{ key: 'table', options: [
     { id: 'travertine', label: 'Travertine Block', sub: 'Monolithic stone' },
@@ -1513,6 +1615,15 @@ const sumPrice = (items) => items.reduce((s, p) => s + (p.price || 0), 0)
  */
 /** Per-slot tier options, cached across planner runs (independent of budget). */
 const SLOT_OPTS = new Map()
+/**
+ * Owner, Dec 16, 2026 (every room): a small budget gets a smaller, everyday main piece (a normal 3-seater, not a sectional or a
+ * recliner), keeps the room's TV, and fills the rest with as much decor as fits. So the main piece may take at most 40% of the
+ * budget when a cheaper version of the room exists, and the TV counts for more than any one decor piece.
+ */
+const SHOWPIECE = { living: 'sofa', bedroom: 'bed', kids: 'kidsbed', patio: 'patioseating', balcony: 'balseating', office: 'desk' }
+const SHOWPIECE_SHARE = 0.4
+const SLOT_WEIGHT = { 'living.tv': 16 }
+const EVERYDAY_SHAPE = new Set(['living.classic'])
 export function planRoom(room, style, budget, off = [], on = {}) {
   const swaps = DOCKS[room].flatMap((t) => t.swaps || [])
   // a designed room type fixes some switches (a gazebo always has its pergola) and turns some pieces off
@@ -1521,7 +1632,9 @@ export function planRoom(room, style, budget, off = [], on = {}) {
   const PRESENCE = 6
   let best = null
   let cheapest = null
+  let roomy = null
   const evaluate = (rc) => {
+    let oversize = false
     const groups = {}
     activeSlots(room, rc).forEach(([s, v]) => (groups[s] ||= []).push(v))
     const slots = Object.entries(groups).map(([slot, vs]) => {
@@ -1533,11 +1646,17 @@ export function planRoom(room, style, budget, off = [], on = {}) {
           const items = vs.map((v) => resolvePick(room, style, { picks: { [slot]: t } }, slot, v))
           const price = sumPrice(items)
           if (opts.some((o) => o.price === price)) return
-          const score = items.reduce((s, p) => s + PRESENCE + p.rating + (p.tier === 'signature' ? 0.2 : 0), 0)
+          const score = items.reduce((s, p) => s + (SLOT_WEIGHT[`${room}.${slot}`] ?? PRESENCE) + p.rating + (p.tier === 'signature' ? 0.2 : 0), 0)
           opts.push({ tier: t, price, score })
         })
         opts.sort((a, b) => b.score - a.score)
         SLOT_OPTS.set(ck, opts)
+      }
+      // the main piece above its share of the budget: only its cheaper versions count (none: this layout is a last resort)
+      if (slot === SHOWPIECE[room] && Number.isFinite(budget)) {
+        const ok = opts.filter((o) => o.price <= budget * SHOWPIECE_SHARE)
+        if (ok.length) opts = ok
+        else oversize = true
       }
       return { slot, opts, i: 0 }
     })
@@ -1559,8 +1678,15 @@ export function planRoom(room, style, budget, off = [], on = {}) {
     const picks = Object.fromEntries(slots.map((s) => [s.slot, s.opts[s.i].tier]))
     let score = slots.reduce((s, x) => s + x.opts[x.i].score, 0)
     swaps.forEach((sw) => rc[sw.key] === def[sw.key] && (score += 0.4))
+    // the everyday shapes are for budgets that need them: with room in the budget, the designed shape wins
+    swaps.forEach((sw) => EVERYDAY_SHAPE.has(`${room}.${rc[sw.key]}`) && (score -= 1.2))
     const result = { rc: { ...rc, picks }, total, score }
     if (!cheapest || total < cheapest.total) cheapest = result
+    if (oversize) {
+      const fitsNow = total <= budget
+      if (!roomy || (fitsNow ? roomy.total > budget || score > roomy.score : roomy.total > budget && total < roomy.total)) roomy = result
+      return
+    }
     if (total <= budget && (!best || score > best.score || (score === best.score && total > best.total))) best = result
   }
   const rec = (i, rc) => {
@@ -1574,7 +1700,7 @@ export function planRoom(room, style, budget, off = [], on = {}) {
     evaluate(rc)
   }
   rec(0, { ...def })
-  const r = best || cheapest
+  const r = best || (roomy && roomy.total <= budget ? roomy : null) || cheapest
   if (!off.length) delete r.rc.off
   return { ...r, fits: !!best }
 }
@@ -3865,6 +3991,35 @@ function CloudSofa() {
   )
 }
 
+/** Classic 3-seater (owner, Dec 16, 2026: the smaller everyday couch for a small budget): 2 m wide, track arms, tapered legs. */
+function ClassicSofa() {
+  const { mats, fixed } = useScene()
+  const m = mats.sofa
+  const cx = LIV.x
+  const z = -2.5
+  const seatW = 0.56
+  return (
+    <group position={[cx, 0, z]}>
+      {[[-0.92, -0.32], [0.92, -0.32], [-0.92, 0.32], [0.92, 0.32]].map(([x, dz], i) => (
+        <SofaLeg key={i} p={[x, 0, dz]} h={0.14} m={mats.wood} />
+      ))}
+      <Cushion s={[2.0, 0.2, 0.84]} p={[0, 0.24, 0]} m={m} rad={0.04} crown={0} />
+      {[-1, 0, 1].map((i) => (
+        <group key={i}>
+          <Cushion s={[seatW - 0.01, 0.13, 0.62]} p={[i * seatW, 0.4, 0.08]} m={m} rad={0.05} crown={0.03} />
+          <Cushion s={[seatW - 0.01, 0.42, 0.18]} p={[i * seatW, 0.62, -0.28]} r={[-0.12, 0, 0]} m={m} rad={0.07} crown={0.04} axis="z" />
+        </group>
+      ))}
+      <Cushion s={[1.86, 0.5, 0.14]} p={[0, 0.58, -0.36]} m={m} rad={0.04} crown={0} />
+      {[-1, 1].map((sx) => (
+        <Cushion key={sx} s={[0.15, 0.42, 0.84]} p={[sx * 0.925, 0.47, 0]} m={m} rad={0.05} crown={0.01} />
+      ))}
+      <Pillow w={0.42} h={0.4} t={0.14} p={[-0.62, 0.62, -0.12]} r={[-0.3, 0.25, 0.06]} m={mats.throw} />
+      <Pillow w={0.42} h={0.4} t={0.14} p={[0.62, 0.62, -0.12]} r={[-0.3, -0.25, -0.06]} m={mats.fabric} />
+    </group>
+  )
+}
+
 /** Lathe-turned pouf with a soft crowned top. */
 function Pouf({ position, r = 0.29, h = 0.41 }) {
   const { mats } = useScene()
@@ -3961,8 +4116,10 @@ function CoffeeTable({ variant }) {
   )
 }
 
-function MediaWall() {
+/** `small`: the Essential 43" TV (95 × 55 cm) instead of the 77" screen. */
+function MediaWall({ small = false }) {
   const { mats, fixed, style, live } = useScene()
+  const [tw, th] = small ? [0.96, 0.55] : [1.72, 0.99]
   const tex = useMemo(() => tvTexture(style.scene.accent), [style])
   return (
     <group position={[LEFT_X, 0, -1.25]} rotation-y={Math.PI / 2}>
@@ -3977,13 +4134,13 @@ function MediaWall() {
         <Vase position={[0.78, 0.663, 0.2]} h={0.26} />
       </Product>
       <Product slots={[['tv', 'base'], ['tvlight', 'base']]} anchor={[0, 2.15, 0.1]}>
-        <Halo textureKey="tv-glow" rect={[0.2, 0.2, 0.6, 0.6]} blur={60} size={[2.9, 2.0]} position={[0, 1.5, 0.004]} intensity={0.85} />
-        <B s={[1.72, 0.99, 0.028]} p={[0, 1.5, 0.05]} m={fixed.spaceBlack} />
+        <Halo textureKey="tv-glow" rect={[0.2, 0.2, 0.6, 0.6]} blur={60} size={[tw * 1.69, th * 2.02]} position={[0, 1.5, 0.004]} intensity={0.85} />
+        <B s={[tw, th, 0.028]} p={[0, 1.5, 0.05]} m={fixed.spaceBlack} />
         <mesh position={[0, 1.5, 0.0645]}>
-          <planeGeometry args={[1.69, 0.96]} />
+          <planeGeometry args={[tw - 0.03, th - 0.03]} />
           <meshBasicMaterial map={tex} toneMapped={false} color={[0.85, 0.85, 0.85]} />
         </mesh>
-        <B s={[0.95, 0.055, 0.08]} p={[0, 0.9, 0.06]} m={fixed.matteBlack} />
+        {!small && <B s={[0.95, 0.055, 0.08]} p={[0, 0.9, 0.06]} m={fixed.matteBlack} />}
       </Product>
       {live && null}
     </group>
@@ -4080,7 +4237,7 @@ function OliveTree({ position }) {
 }
 
 function Living({ l }) {
-  const Sofa = { modular: ModularSofa, sectional: SectionalSofa, curved: CurvedSofa, cloud: CloudSofa }[l.sofa] || SectionalSofa
+  const Sofa = { modular: ModularSofa, sectional: SectionalSofa, curved: CurvedSofa, cloud: CloudSofa, classic: ClassicSofa }[l.sofa] || SectionalSofa
   return (
     <>
       <Product slots={[['sofa', l.sofa]]} anchor={[0, 1.15, 0]} position={[LIV_SOFA.x, 0, LIV_SOFA.z]} rotation-y={LIV_SOFA.rot}>
@@ -4097,7 +4254,7 @@ function Living({ l }) {
           <LoungeChair position={[LIV_CHAIR.x, 0, LIV_CHAIR.z]} rotation={LIV_CHAIR.rot} />
         </Product>
       )}
-      {l.media && <MediaWall />}
+      {l.media && <MediaWall small={l.picks?.tv === 'essential'} />}
       {l.pouf && (
         <Product slots={[['pouf', 'base']]} anchor={[-0.55, 0.75, -0.2]}>
           <Pouf position={[-0.55, 0, -0.2]} />
