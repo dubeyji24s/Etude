@@ -1513,7 +1513,7 @@ const sumPrice = (items) => items.reduce((s, p) => s + (p.price || 0), 0)
  */
 /** Per-slot tier options, cached across planner runs (independent of budget). */
 const SLOT_OPTS = new Map()
-function planRoom(room, style, budget, off = [], on = {}) {
+export function planRoom(room, style, budget, off = [], on = {}) {
   const swaps = DOCKS[room].flatMap((t) => t.swaps || [])
   // a designed room type fixes some switches (a gazebo always has its pergola) and turns some pieces off
   const toggles = DOCKS[room].flatMap((t) => t.toggles || []).map((t) => t.key).filter((k) => !(k in on))
@@ -7936,7 +7936,7 @@ function LedStrips({ led }) {
   )
 }
 
-function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false }) {
+export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false, film = false }) {
   const style = STYLE_BY_ID[cfg.style]
   const mats = useStyleMaterials(style)
   const fixed = useFixedMaterials()
@@ -7986,9 +7986,10 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
   return (
     <SceneCtx.Provider value={ctx}>
       <LightRig style={style} cove={rc.cove} shelf={isOffice && rc.bookshelf} />
-      <CameraRig room={cfg.room} preset={preset} nonce={nonce} orbit={stage !== 'studio' || showcase} wide={stage !== 'studio'} />
-      <LabelProjector registry={registry} />
-      <OrbitControls
+      {/* film mode (scripts/film): the camera is driven frame by frame from outside, for 4K ad clips */}
+      {!film && <CameraRig room={cfg.room} preset={preset} nonce={nonce} orbit={stage !== 'studio' || showcase} wide={stage !== 'studio'} />}
+      {!film && <LabelProjector registry={registry} />}
+      {!film && <OrbitControls
         makeDefault
         enableDamping
         dampingFactor={0.06}
@@ -8001,7 +8002,7 @@ function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, regist
         rotateSpeed={0.6}
         zoomSpeed={0.8}
         enablePan={false}
-      />
+      />}
       <Environment key={style.id} resolution={128} environmentIntensity={style.scene.env}>
         <Lightformer form="rect" intensity={2.2} color="#ffffff" position={[0, 5, 1]} rotation-x={Math.PI / 2} scale={[8, 4, 1]} />
         <Lightformer form="rect" intensity={1.4} color={style.scene.window} position={[-5, 2, 1]} rotation-y={Math.PI / 2} scale={[3, 2.5, 1]} />
