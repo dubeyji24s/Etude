@@ -842,6 +842,8 @@ function indexShelf(shelf) {
   })
   return { shelf, subs: [...subs.values()].filter((t) => t.words.length), head: shelf.map((x) => new Set(wordsOf(x.head))), all: shelf.map((x) => new Set(wordsOf(x.n))) }
 }
+// a plain 3-seater (owner, Dec 16, 2026: "only 3 seater normal, no recliner") is never matched to a sectional, a 3+2+1 set or a recliner
+const notPlainSofa = (n, x) => /\b3.?seater\b/.test(n) && !/sectional/.test(n) && /sectional|\d\s*\+\s*\d|\bl.?shaped?\b|corner|recliner/.test(` ${x.n} `)
 /** The closest real Amazon listing for a studio piece, or null when the research has nothing of that kind. */
 export function exactMatch(product, shelf) {
   if (!shelf?.length) return null
@@ -882,6 +884,7 @@ export function exactMatch(product, shelf) {
       const head = shelfIndex.head[i]
       if (!head.has(noun) && !t.words.some((w) => head.has(w))) continue
       if (!isWhat(x.head, [noun, ...t.words.filter((w) => !LOOSE.has(w))], n)) continue
+      if (notPlainSofa(n, x)) continue
       let s = head.has(noun) ? 2 : 0
       for (const w of mainWords) if (head.has(w)) s += 1.5
       for (const w of all) if (shelfIndex.all[i].has(w)) s += 0.6
@@ -997,6 +1000,7 @@ function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
     const head = shelfIndex.head[i]
     if (!head.has(noun)) continue
     if (k && !shelfIs(x, k)) continue
+    if (notPlainSofa(n, x)) continue
     // and the research filed it as that kind of thing ("tapers" are not jeans, a yoga "mat" is not a play mat)
     const sw = wordsOf(x.sub.replace(/^req-/, '').replace(/-/g, ' '))
     if (sw[sw.length - 1] !== noun) continue
@@ -1103,6 +1107,7 @@ export function closestOfKind(product, shelf) {
   for (let i = 0; i < shelf.length; i++) {
     const x = shelf[i]
     if (!ok.has(x.sub)) continue
+    if (notPlainSofa(n, x)) continue
     if (MUST_MATCH.some(([mine, theirs]) => mine.test(n) && !theirs.test(` ${x.n.toLowerCase()} `))) continue
     if (NEVER_A_PIECE.test(x.head) && !nouns.some((w) => NEVER_A_PIECE.test(w))) continue
     if (!isWhat(x.head, nouns, n)) continue
