@@ -1,9 +1,46 @@
 [
  {
+  "id": "s0",
+  "setup": {
+   "room": "living",
+   "style": "obsidian",
+   "penthouse": true,
+   "exterior": true
+  },
+  "sec": 3.8,
+  "a": {
+   "pos": [
+    46,
+    8,
+    52
+   ],
+   "tgt": [
+    4,
+    0.6,
+    2
+   ]
+  },
+  "b": {
+   "pos": [
+    15,
+    2.4,
+    14
+   ],
+   "tgt": [
+    1.5,
+    1.1,
+    -1
+   ]
+  },
+  "fov": 38,
+  "vfov": 62
+ },
+ {
   "id": "s1",
   "setup": {
    "room": "living",
-   "style": "obsidian"
+   "style": "obsidian",
+   "penthouse": true
   },
   "sec": 3.5,
   "a": {
@@ -37,7 +74,8 @@
   "id": "s2",
   "setup": {
    "room": "living",
-   "style": "obsidian"
+   "style": "obsidian",
+   "penthouse": true
   },
   "sec": 3.0,
   "a": {
@@ -71,7 +109,8 @@
   "id": "s3",
   "setup": {
    "room": "bedroom",
-   "style": "milanese"
+   "style": "milanese",
+   "penthouse": true
   },
   "sec": 3.5,
   "a": {
@@ -105,7 +144,8 @@
   "id": "s4",
   "setup": {
    "room": "bedroom",
-   "style": "milanese"
+   "style": "milanese",
+   "penthouse": true
   },
   "sec": 3.0,
   "a": {
@@ -139,7 +179,8 @@
   "id": "s5",
   "setup": {
    "room": "kitchen",
-   "style": "milanese"
+   "style": "milanese",
+   "penthouse": true
   },
   "sec": 3.5,
   "a": {
@@ -181,7 +222,8 @@
     ],
     "color": "rainbow",
     "power": 1
-   }
+   },
+   "penthouse": true
   },
   "sec": 3.5,
   "a": {
@@ -215,7 +257,8 @@
   "id": "s7",
   "setup": {
    "room": "bedroom",
-   "style": "obsidian"
+   "style": "obsidian",
+   "penthouse": true
   },
   "sec": 3.5,
   "a": {
@@ -249,7 +292,8 @@
   "id": "s8",
   "setup": {
    "room": "living",
-   "style": "obsidian"
+   "style": "obsidian",
+   "penthouse": true
   },
   "sec": 4.0,
   "a": {
@@ -278,5 +322,41 @@
   },
   "fov": 34,
   "vfov": 58
+ },
+ {
+  "id": "s9",
+  "setup": {
+   "room": "living",
+   "style": "obsidian",
+   "penthouse": true,
+   "exterior": true
+  },
+  "sec": 3.8,
+  "a": {
+   "pos": [
+    8,
+    13,
+    44
+   ],
+   "tgt": [
+    3,
+    -1,
+    2
+   ]
+  },
+  "b": {
+   "pos": [
+    42,
+    7,
+    10
+   ],
+   "tgt": [
+    3,
+    0.6,
+    2
+   ]
+  },
+  "fov": 40,
+  "vfov": 64
  }
 ]

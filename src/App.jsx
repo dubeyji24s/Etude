@@ -2839,10 +2839,56 @@ function FloorVase({ position }) {
   )
 }
 
-function RoomShell({ cove }) {
+/** Film only (owner, Dec 16, 2026: "filmed in a high-end luxury skyscraper"): floor-to-ceiling glass on the far part of both walls. */
+const GLASS_X = 3.4
+const GLASS_Z = 0.2
+function GlassRun({ from, to, along }) {
+  const { mats } = useScene()
+  const glass = useMemo(() => new THREE.MeshBasicMaterial({ color: '#9fb4d0', transparent: true, opacity: 0.06, depthWrite: false, side: THREE.DoubleSide }), [])
+  const len = to - from
+  const n = Math.max(1, Math.round(len / 1.45))
+  const at = (u) => (along === 'x' ? [from + u, 0, WALL_Z] : [LEFT_X, 0, from + u])
+  const rot = along === 'x' ? 0 : Math.PI / 2
+  return (
+    <group>
+      <mesh position={along === 'x' ? [(from + to) / 2, WALL_H / 2, WALL_Z] : [LEFT_X, WALL_H / 2, (from + to) / 2]} rotation-y={rot} material={glass}>
+        <planeGeometry args={[len, WALL_H]} />
+      </mesh>
+      {Array.from({ length: n + 1 }, (_, i) => {
+        const p = at((len * i) / n)
+        return <B key={i} s={along === 'x' ? [0.05, WALL_H, 0.08] : [0.08, WALL_H, 0.05]} p={[p[0], WALL_H / 2, p[2]]} m={mats.metal} />
+      })}
+      <B s={along === 'x' ? [len, 0.08, 0.1] : [0.1, 0.08, len]} p={along === 'x' ? [(from + to) / 2, 0.04, WALL_Z] : [LEFT_X, 0.04, (from + to) / 2]} m={mats.metal} />
+    </group>
+  )
+}
+
+function RoomShell({ cove, glass = false }) {
   const { mats } = useScene()
   const W = FAR - LEFT_X
   const D = FAR - WALL_Z
+  if (glass) {
+    const bw = GLASS_X - LEFT_X
+    const lw = GLASS_Z - WALL_Z
+    return (
+      <group>
+        <mesh rotation-x={-Math.PI / 2} position={[(LEFT_X + FAR) / 2, 0, (WALL_Z + FAR) / 2]} receiveShadow material={mats.floor}>
+          <planeGeometry args={[W, D]} />
+        </mesh>
+        <mesh position={[LEFT_X + bw / 2, WALL_H / 2, WALL_Z]} receiveShadow material={mats.wall}>
+          <planeGeometry args={[bw, WALL_H]} />
+        </mesh>
+        <mesh position={[LEFT_X, WALL_H / 2, WALL_Z + lw / 2]} rotation-y={Math.PI / 2} receiveShadow material={mats.wall}>
+          <planeGeometry args={[lw, WALL_H]} />
+        </mesh>
+        <B s={[bw, 0.11, 0.018]} p={[LEFT_X + bw / 2, 0.055, WALL_Z + 0.009]} m={mats.baseboard} />
+        <B s={[0.018, 0.11, lw]} p={[LEFT_X + 0.009, 0.055, WALL_Z + lw / 2]} m={mats.baseboard} />
+        <GlassRun from={GLASS_X} to={FAR} along="x" />
+        <GlassRun from={GLASS_Z} to={FAR} along="z" />
+        {cove && <Cove />}
+      </group>
+    )
+  }
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[(LEFT_X + FAR) / 2, 0, (WALL_Z + FAR) / 2]} receiveShadow material={mats.floor}>
@@ -8093,7 +8139,7 @@ function LedStrips({ led }) {
   )
 }
 
-export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false, film = false }) {
+export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false, film = false, penthouse = false }) {
   const style = STYLE_BY_ID[cfg.style]
   const mats = useStyleMaterials(style)
   const fixed = useFixedMaterials()
@@ -8167,7 +8213,7 @@ export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick,
         <Lightformer form="rect" intensity={0.5} color={style.scene.accent} position={[0, 1.4, -5]} scale={[6, 1.5, 1]} />
       </Environment>
 
-      {cfg.room !== 'patio' && cfg.room !== 'balcony' && <RoomShell cove={rc.cove} />}
+      {cfg.room !== 'patio' && cfg.room !== 'balcony' && <RoomShell cove={rc.cove} glass={penthouse} />}
       {isOffice && <Office o={rc} />}
       {cfg.room === 'bedroom' && <Bedroom b={rc} />}
       {cfg.room === 'living' && <Living l={rc} />}
