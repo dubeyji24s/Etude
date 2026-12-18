@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DIRS, DIR_NAME, QIBLA, TRADITIONS, mergeAi, planRoom, readBrief, roomFromText, sidesOf } from './louis.js'
+import { looksLikeShopping } from './louisConcierge.js'
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -132,6 +133,8 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
   }
   const next = () => {
     if (step === 0 && !text.trim()) return inputRef.current?.focus()
+    // one piece to buy, not a room to design: that is the personal shopper's job
+    if (step === 0 && onFind && looksLikeShopping(text)) return onFind(text.trim())
     if (step === steps - 2) return read()
     setStep((s) => s + 1)
   }
@@ -217,7 +220,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
                 ))}
               </div>
               {onFind && (
-                <button type="button" onClick={onFind} className="mt-8 self-start border-b pb-1 text-left text-[12.5px] text-white/60 transition-colors duration-300 hover:text-white" style={{ borderColor: `${GOLD}66` }}>
+                <button type="button" onClick={() => onFind()} className="mt-8 self-start border-b pb-1 text-left text-[12.5px] text-white/60 transition-colors duration-300 hover:text-white" style={{ borderColor: `${GOLD}66` }}>
                   Looking for one piece — a monitor, a chair, a TV? <span style={{ color: GOLD }}>Ask Louis to find it</span>
                 </button>
               )}

@@ -31,7 +31,7 @@ describe('Louis finds pieces within the budget', () => {
   ])('%s', (text, inr) => {
     let r = ask(text)
     // answer any remaining questions with the first offered option, keeping the budget
-    for (let i = 0; i < 5 && !r.chat.done; i++) {
+    for (let i = 0; i < 8 && !r.chat.done; i++) {
       const opt = r.turn.options?.find((o) => o.key !== 'budget') || r.turn.options?.[0]
       if (!opt) break
       r = step(r.chat, opt, catalogue)

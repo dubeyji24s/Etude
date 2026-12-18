@@ -6,14 +6,14 @@
  * available (in Claude, or the site's capped Louis AI) Claude writes the final reply over the same in-budget candidates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { learnCatalogue, more, newChat, prepCatalogue, step } from './louisConcierge.js'
+import { learnCatalogue, more, newChat, prepCatalogue, shopperOf, step } from './louisConcierge.js'
 import { loadShelf, shelfNow } from './amazonShelf.js'
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
 const STARTERS = ['A monitor for work', 'A gaming PC', 'A comfortable desk chair', 'A sofa for movie nights', 'A TV for the living room', 'A reading light']
 
-const PROMPT = (said, understood, list) => `You are Louis, the personal shopper of Étude, a luxury interior-design studio. Speak like a warm, knowledgeable friend: plain words, short, specific, honest. Never mention a price, a number of dollars or any currency; say "within your budget" instead.
+const PROMPT = (said, understood, list) => `You are Louis, the personal shopper of Étude, a luxury interior-design studio. Speak like a warm, knowledgeable friend: plain words, short, specific, honest. Never mention a price, a number of dollars or any currency; say "within your budget" instead. If "shopper" says who you are shopping for (gender, age), suit the advice and picks to that person — fit, size, age-appropriate features — without stereotypes; it may differ from the account holder.
 
 Conversation so far:
 ${said}
@@ -33,7 +33,7 @@ function Monogram({ size = 36 }) {
   )
 }
 
-export default function LouisConcierge({ open, onClose, products, ai, siteAsk, onPlace, canPlace, seed }) {
+export default function LouisConcierge({ open, onClose, products, ai, siteAsk, onPlace, canPlace, seed, profile }) {
   // every live amazon.in product from the monthly Google research (loaded once for the whole app)
   const [shelf, setShelf] = useState(shelfNow)
   useEffect(() => {
@@ -61,9 +61,9 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
 
   useEffect(() => {
     if (!open) return
-    setChat(newChat())
-    setTurns([{ role: 'louis', text: 'Tell me what you are looking for, in your own words — what it is for, a colour, a size, anything you already know. I will ask what matters and find it for you.', options: [] }])
-    setText(seed || '')
+    setChat(newChat(profile))
+    setTurns([{ role: 'louis', text: 'I am Louis, your personal shopper. Tell me what you are looking for, in your own words — what it is for, a colour, a size, a budget, anything you already know. I will ask what matters, including who I am shopping for, and find it for you.', options: [] }])
+    setText('')
     setPlaced({})
     setThinking(false)
     const t = setTimeout(() => inputRef.current?.focus(), 400)
@@ -74,7 +74,25 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
       window.removeEventListener('keydown', esc)
       live.current++
     }
-  }, [open, seed, onClose])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, onClose])
+
+  // the member's Edit profile (gender, age) can arrive after Louis opens: it is only a hint for his question
+  useEffect(() => {
+    if (profile) setChat((c) => ({ ...c, profile }))
+  }, [profile])
+  const seeded = useRef('')
+  useEffect(() => {
+    if (!open) {
+      seeded.current = ''
+      return
+    }
+    if (seed && seeded.current !== seed && turns.length === 1 && turns[0].role === 'louis') {
+      seeded.current = seed
+      send(seed)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, seed, turns])
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -86,7 +104,7 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
     if (cands.length < 2 || (!ai?.fn && !siteAsk)) return null
     const said = c.log.slice(-8).map((m) => `${m.role === 'louis' ? 'Louis' : 'Member'}: ${m.text}`).join('\n')
     const a = c.a
-    const understood = { budget: a.budget != null && a.budget !== Infinity ? 'the member set a budget for this piece (never mention numbers)' : '', kind: c.kind, purpose: a.purpose || a.purposeText, size: a.size, form: a.form, colours: (a.colours || []).join(' '), materials: (a.materials || []).join(' '), brands: (a.brands || []).join(' '), details: (a.words || []).join(' ') }
+    const understood = { shopper: shopperOf(c.who), budget: a.budget != null && a.budget !== Infinity ? 'the member set a budget for this piece (never mention numbers)' : '', kind: c.kind, purpose: a.purpose || a.purposeText, size: a.size, form: a.form, colours: (a.colours || []).join(' '), materials: (a.materials || []).join(' '), brands: (a.brands || []).join(' '), details: (a.words || []).join(' ') }
     try {
       if (ai?.fn) {
         const list = cands.map((p, i) => `${i + 1}. ${p.name}${p.brand ? ` — ${p.brand}` : ''}${p.rating ? ` (rated ${p.rating})` : ''}`).join('\n')
@@ -177,13 +195,13 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
   if (!open) return null
   const last = turns[turns.length - 1]
   return (
-    <div role="dialog" aria-modal="true" aria-label="Louis, find a piece" className="fixed inset-0 z-[92] flex flex-col overflow-hidden" style={{ background: '#0b0b0c', color: IVORY, animation: 'fade .5s ease' }}>
+    <div role="dialog" aria-modal="true" aria-label="Louis, your personal shopper" className="fixed inset-0 z-[92] flex flex-col overflow-hidden" style={{ background: '#0b0b0c', color: IVORY, animation: 'fade .5s ease' }}>
       <header className="flex items-center justify-between border-b px-6 py-5 md:px-12" style={{ borderColor: 'rgba(239,232,220,.08)' }}>
         <div className="flex items-center gap-4">
           <Monogram />
           <div>
             <div className="text-[11px] uppercase tracking-[0.34em]">Louis</div>
-            <div className="font-serif text-[13px] italic text-white/45">Find a piece</div>
+            <div className="font-serif text-[13px] italic text-white/45">Your personal shopper</div>
           </div>
         </div>
         <button type="button" onClick={onClose} className="text-[11px] uppercase tracking-[0.28em] text-white/55 transition hover:text-white">Close</button>

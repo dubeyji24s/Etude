@@ -15,7 +15,7 @@ import { toUsd } from './currency.js'
 // ------------------------------------------------------------------ words
 
 const PURPOSES = {
-  gaming: { label: 'Gaming', words: ['gaming', 'gamer', 'game', 'games', 'esports', 'fps', 'ps5', 'playstation', 'xbox', 'steam', 'fortnite', 'valorant', 'minecraft', 'streaming', 'streamer', 'twitch'] },
+  gaming: { label: 'Gaming', words: ['gaming', 'gamer', 'game', 'games', 'esports', 'fps', 'ps5', 'playstation', 'xbox', 'steam', 'fortnite', 'valorant', 'minecraft', 'streaming', 'streamer', 'twitch', 'lag', 'latency', 'refresh', 'competitive', 'responsive'] },
   office: { label: 'Work & office', words: ['work', 'working', 'office', 'professional', 'pro', 'business', 'job', 'spreadsheets', 'excel', 'zoom', 'meetings', 'calls', 'coding', 'programming', 'developer', 'wfh', 'remote', 'emails', 'productivity', 'trading', 'finance'] },
   creative: { label: 'Photo, video & design', words: ['editing', 'edit', 'photo', 'photos', 'photography', 'video', 'videos', 'design', 'designer', 'creative', 'drawing', 'illustration', 'art', 'render', 'rendering', '3d', 'animation', 'music', 'production', 'creator', 'youtube'] },
   study: { label: 'School & everyday', words: ['school', 'student', 'college', 'university', 'homework', 'study', 'studying', 'browsing', 'everyday', 'basic', 'simple', 'family', 'kids', 'kid', 'son', 'daughter', 'general', 'casual'] },
@@ -77,7 +77,7 @@ const KINDS = [
 // pieces Louis finds by name only (decor, plants, gadgets…): no special questions, just budget and taste
 const GENERIC = { id: 'piece', label: 'piece', ask: ['budget'], purposes: [] }
 
-const COMMON = new Set('a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
+const COMMON = new Set('dad dads mom moms mum account accounts girl boy son daughter wife husband year years old least most lowest fastest minimal lag latency a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
 
 const BRANDS = new Set(['apple', 'dell', 'lg', 'samsung', 'sony', 'asus', 'lenovo', 'hp', 'acer', 'msi', 'corsair', 'microsoft', 'nintendo', 'bose', 'sonos', 'dyson', 'herman miller', 'steelcase', 'secretlab', 'tcl', 'hisense', 'philips', 'logitech', 'razer', 'alienware', 'benq'])
 const VOCAB = new Set([...COMMON, ...COLOURS, ...MATERIALS])
@@ -282,7 +282,49 @@ export function readMessage(text, kindNow) {
 
 // ------------------------------------------------------------------ the conversation
 
-export const newChat = () => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [] })
+export const newChat = (profile) => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [], who: {}, profile: profile || {} })
+
+/*
+ * WHO IS SHOPPING (owner, Dec 18, 2026): Louis is the personal shopper, so he asks the gender and age questions the Edit asks.
+ * The account's profile is only a hint: what the person says in this chat wins ("I'm a girl, this is my dad's account").
+ * Used honestly: listings made for a gender or an age (women's / men's / kids') are preferred or set aside; nothing else is
+ * guessed from gender (no pink-for-girls).
+ */
+export const GENDERS = [['female', 'A woman or girl'], ['male', 'A man or boy'], ['non_binary', 'Non-binary'], ['prefer_not', 'Prefer not to say']]
+export const AGES = [['kid', 'Under 13'], ['teen', '13–17'], ['18', '18–24'], ['25', '25–34'], ['35', '35–54'], ['55', '55 or older']]
+export const ageBand = (n) => (!(n > 0) ? null : n < 13 ? 'kid' : n < 18 ? 'teen' : n < 25 ? '18' : n < 35 ? '25' : n < 55 ? '35' : '55')
+const FEMALE_SELF = /\b(i ?a?m|i'm|im|i am)\s+(an?\s+)?(\d{1,2}[\s-]*(years?|yrs?|y\/?o)?[\s-]*(old)?\s*)?(girl|woman|female|lady|gal)\b/
+const MALE_SELF = /\b(i ?a?m|i'm|im|i am)\s+(an?\s+)?(\d{1,2}[\s-]*(years?|yrs?|y\/?o)?[\s-]*(old)?\s*)?(boy|man|male|guy|dude)\b/
+const FEMALE_FOR = /\bfor\s+(my\s+|a\s+|an\s+)?(\d{1,2}[\s-]*(years?|yrs?)?[\s-]*(old)?\s*)?(daughter|wife|mom|mum|mother|sister|girlfriend|her|niece|granddaughter|grandma|grandmother|aunt|girl|woman|lady|teenage girl)\b/
+const MALE_FOR = /\bfor\s+(my\s+|a\s+|an\s+)?(\d{1,2}[\s-]*(years?|yrs?)?[\s-]*(old)?\s*)?(son|husband|dad|father|brother|boyfriend|him|nephew|grandson|grandpa|grandfather|uncle|boy|man|guy|teenage boy)\b/
+/** "I'm a 14 year old girl", "for my son, he's 9", "my dad's account but I'm female" → { gender, age } (what was said, only). */
+export function whoOf(text) {
+  const t = ` ${String(text || '').toLowerCase().replace(/[’`]/g, "'")} `
+  const out = {}
+  if (FEMALE_SELF.test(t) || FEMALE_FOR.test(t) || /\b(i'?m|i am) (a )?(she|her)\b/.test(t)) out.gender = 'female'
+  else if (MALE_SELF.test(t) || MALE_FOR.test(t)) out.gender = 'male'
+  else if (/\b(non.?binary|enby|they\/them)\b/.test(t)) out.gender = 'non_binary'
+  const n = t.match(/\b(?:i ?a?m|i'm|im|i am|aged?|he'?s|she'?s|he is|she is|they'?re|they are|who is|who'?s)\s+(\d{1,2})\b(?!\s*(?:inch|in\b|"|k\b|hz|000))/) || t.match(/\b(\d{1,2})[\s-]*(?:years?|yrs?)[\s-]*old\b|\b(\d{1,2})\s*y\/?o\b/)
+  const yrs = n && +(n[1] || n[2])
+  if (yrs > 2 && yrs < 100) out.age = ageBand(yrs)
+  else if (/\b(teen|teenager|teenage)\b/.test(t)) out.age = 'teen'
+  else if (/\bfor (my |a )?(kid|kids|child|children|toddler|little one)\b/.test(t)) out.age = 'kid'
+  return out
+}
+const whoLine = (w) => {
+  const young = w.age === 'kid' || w.age === 'teen'
+  const g = w.gender === 'female' ? (young ? 'a girl' : 'a woman') : w.gender === 'male' ? (young ? 'a boy' : 'a man') : ''
+  const age = AGES.find((x) => x[0] === w.age)?.[1]
+  if (!g && !age) return ''
+  return `${g ? `Shopping for ${g}` : 'Shopping for you'}${age ? `, ${age.toLowerCase()}` : ''} — noted.`
+}
+/** For Claude's reply: who the shopping is for, in plain words (never stereotypes). */
+export function shopperOf(w) {
+  if (!w) return ''
+  const g = { female: 'female', male: 'male', non_binary: 'non-binary' }[w.gender] || ''
+  const age = AGES.find((x) => x[0] === w.age)?.[1]
+  return [g, age ? `age ${age}` : ''].filter(Boolean).join(', ')
+}
 
 const OPTIONS = {
   budget: [['25000', 'Up to ₹25,000'], ['50000', 'Up to ₹50,000'], ['100000', 'Up to ₹1,00,000'], ['200000', 'Up to ₹2,00,000'], ['inf', 'No set budget']], // rupees
@@ -323,16 +365,41 @@ function optionsFor(key, k) {
 /** Applies what the member said (a typed message or a chip) and returns Louis's next turn. */
 export function step(chat, input, catalogue) {
   const c = { ...chat, a: { ...chat.a }, asked: [...chat.asked], log: [...chat.log] }
+  Object.defineProperty(c, 'catalogue', { value: catalogue, enumerable: false })
   const said = typeof input === 'string' ? input : input.label
   c.log.push({ role: 'member', text: said })
 
+  c.who = { ...(chat.who || {}) }
   // a chip answers the pending question exactly
-  if (typeof input === 'object' && input.key) {
+  if (typeof input === 'object' && (input.key === 'gender' || input.key === 'age')) {
+    c.who[input.key] = input.id
+    c.pending = null
+    c.fixed = []
+  } else if (typeof input === 'object' && input.key) {
     c.a[input.key] = input.key === 'budget' ? (input.id === 'inf' ? Infinity : toUsd(Number(input.id))) : input.id
     c.pending = null
     c.fixed = []
   } else {
     const kindNow = KINDS.find((k) => k.id === c.kind) || null
+    // who the shopping is for, in their own words: overrides the account's profile
+    const w = whoOf(said)
+    if (w.gender) c.who.gender = w.gender
+    if (w.age) c.who.age = w.age
+    if ((c.pending === 'gender' && w.gender) || (c.pending === 'age' && w.age)) {
+      c.pending = null
+      if (!readMessage(said, kindNow).kind && c.kind) return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
+    }
+    if (c.pending === 'gender' || c.pending === 'age') {
+      // a typed answer Louis can't read: don't ask it again
+      const key = c.pending
+      if (!readMessage(said, kindNow).kind && !budgetOf(said)) {
+        c.who[key] = /prefer|rather not|skip|none|no\b/.test(said.toLowerCase()) || key === 'gender' ? c.who[key] || 'prefer_not' : c.who[key] || 'skip'
+        c.pending = null
+        if (c.kind) return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
+      }
+      c.who[key] = c.who[key] || 'skip'
+      c.pending = null
+    }
     const r = readMessage(said, kindNow)
     if (r.budget == null && (c.pending === 'budget' || c.done || c.a.purpose || c.a.size)) {
       // a bare amount answers the budget question in rupees ("40000", "40k", "1.2 lakh"); "$500" is still dollars
@@ -398,13 +465,34 @@ export function step(chat, input, catalogue) {
     c.asked = []
   }
 
-  const k = KINDS.find((x) => x.id === c.kind) || GENERIC
+  return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
+}
+
+const PROFILE_G = { female: 'a woman', male: 'a man', non_binary: 'non-binary', prefer_not: '' }
+/** The next open question, or the picks. Who the shopping is for comes first, once per conversation. */
+function ask(c, k) {
+  for (const key of ['gender', 'age']) {
+    if (c.who[key] || c.done) continue
+    c.pending = key
+    c.asked.push(key)
+    const heard = heardLine(c, k)
+    const prof = key === 'gender' ? PROFILE_G[c.profile?.gender] : AGES.find((x) => x[0] === ageBand(c.profile?.age))?.[1]
+    return reply(c, {
+      text: `${heard ? `${heard} ` : ''}${key === 'gender'
+        ? 'Before I choose — who am I shopping for? Tell me even if this is someone else’s account; I go by what you tell me here.'
+        : 'And how old is the person I am choosing for?'}`,
+      why: prof
+        ? `Your Étude profile says ${key === 'gender' ? prof : prof.toLowerCase()}. If someone else is using this account — a daughter on her dad’s account, say — choose who is really shopping.`
+        : key === 'gender' ? 'Some pieces are made differently for men and women — fit, size, the cut of a chair. I only use it for that.' : 'A child, a teen and an adult need different sizes, safety and features.',
+      options: (key === 'gender' ? GENDERS : AGES).map(([id, label]) => ({ key, id, label })),
+    })
+  }
   // the next question that matters and is still open
   const next = k.ask.find((key) => c.a[key] == null && !(c.skipped || []).includes(key) && !(key === 'purpose' && c.a.purposeText) && optionsFor(key, k).length)
   if (next && !c.done) {
     c.pending = next
     c.asked.push(next)
-    const heard = heardLine(c, k)
+    const heard = c.asked.length === 3 && c.asked[1] === 'age' ? whoLine(c.who) : heardLine(c, k)
     return reply(c, {
       text: `${heard ? `${heard} ` : ''}${QUESTION_TEXT[next](k, c.a)}`,
       why: WHY[next]?.[k.id] || null,
@@ -413,7 +501,8 @@ export function step(chat, input, catalogue) {
   }
   // everything known: recommend
   c.done = true
-  const rec = recommend(c, k, catalogue)
+  c.a.who = c.who
+  const rec = recommend(c, k, c.catalogue)
   c.shown = rec.picks
   return reply(c, { studio: rec.studio, text: rec.text, lead: rec.text.replace(rec.advice || '\u0000', '').trim(), picks: rec.picks, candidates: rec.candidates, advice: rec.advice, note: rec.note, options: rec.follow })
 }
@@ -724,8 +813,23 @@ export function recommend(c, k, catalogue) {
   }
 }
 
+const FOR_WOMEN = /\b(women|womens|women's|ladies|lady|girls?|girl's|female|her)\b/
+const FOR_MEN = /\b(men|mens|men's|gents|boys?|boy's|male|him|his)\b/
+const FOR_KIDS = /\b(kids?|kid's|children|children's|child|junior|youth|toddler|baby)\b/
+/** Listings made for a gender or an age: the shopper's own are preferred, the others set aside. */
+export function whoScore(n, who, asked = '') {
+  let s = 0
+  const w = who || {}
+  if (w.gender === 'female') s += FOR_WOMEN.test(n) ? 3 : FOR_MEN.test(n) ? -6 : 0
+  if (w.gender === 'male') s += FOR_MEN.test(n) && !FOR_WOMEN.test(n) ? 3 : FOR_WOMEN.test(n) ? -6 : 0
+  if (w.age === 'kid') s += FOR_KIDS.test(n) ? 3 : 0
+  else if (w.age === 'teen') s += FOR_KIDS.test(n) && !/kid|child|toddler|baby/.test(asked) ? -2 : /\b(teen|teens|student|youth)\b/.test(n) ? 1.5 : 0
+  else if (w.age && w.age !== 'skip') s += FOR_KIDS.test(n) && !/kid|child|toddler|baby/.test(asked) ? -4 : 0
+  return s
+}
 function scoreFor(p, a, k, budget, tier) {
   let s = p.amazon ? 0 : (p.rating || 4.5) - 4.5
+  s += whoScore(p.n, a.who, ` ${[...(a.words || []), a.purposeText || ''].join(' ')} `)
   const offPurpose = a.purpose && a.purpose !== 'gaming' && /gaming/.test(p.n)
   if (a.purpose && !offPurpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) s += 3
   if (a.purposeText) for (const w of understandWords(a.purposeText).words) if (w.length > 3 && p.n.includes(w)) s += 1
@@ -1121,4 +1225,18 @@ export function closestOfKind(product, shelf) {
     if (s > bestS) (bestS = s), (best = x)
   }
   return bestS > -5 ? best : null
+}
+
+/**
+ * A request for ONE piece ("find me a curved monitor with least lag under $150"), not a room to design — typed into the room
+ * consultation, it goes to Louis the personal shopper (owner, Dec 18, 2026).
+ */
+export function looksLikeShopping(text) {
+  const raw = ` ${String(text || '').toLowerCase().replace(/[’`]/g, "'")} `
+  if (!readMessage(text, null).kind) return false
+  const asks = /^\s*(please\s+)?(find|get|buy|show|search|recommend|suggest|i need|i want|need|want|looking for|i'?m looking for|best|cheapest|which)\b/.test(raw)
+  const money = /\b(under|less than|below|budget of|within|max)\s*[₹$]?\s*\d|[₹$]\s*\d|\d+\s*(k\s+)?(dollars?|bucks|rupees?|rs)\b/.test(raw)
+  const roomTalk = /\b(room|bedroom|living|kitchen|space|walls?|corner|vibe|feel|mood|moody|layout|arrange|design|decor|pooja|mandir|calm|warm|cozy|cosy)\b/.test(raw)
+  if (roomTalk && !asks) return false
+  return asks || money || raw.trim().split(/\s+/).length <= 4
 }

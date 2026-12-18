@@ -8414,7 +8414,7 @@ function MagneticButton({ children, onClick, className = '', style, disabled }) 
 function LouisButton({ onClick, glassy, compact }) {
   // compact (top bar on phones): just the monogram, so every button fits on a 360-px screen
   return (
-    <button onClick={onClick} aria-label="Louis, design my room" className={`group flex items-center rounded-full border text-[12.5px] text-white/90 transition hover:text-white ${compact ? 'h-10 w-10 shrink-0 justify-center sm:h-11 sm:w-auto sm:justify-start sm:gap-2.5 sm:pl-1.5 sm:pr-4' : 'h-11 gap-2.5 pl-1.5 pr-4'} ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
+    <button onClick={onClick} aria-label="Louis, your personal shopper" className={`group flex items-center rounded-full border text-[12.5px] text-white/90 transition hover:text-white ${compact ? 'h-10 w-10 shrink-0 justify-center sm:h-11 sm:w-auto sm:justify-start sm:gap-2.5 sm:pl-1.5 sm:pr-4' : 'h-11 gap-2.5 pl-1.5 pr-4'} ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
       <span className="grid h-8 w-8 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[16px] italic text-[#efe8dc] transition-colors duration-500 group-hover:border-[#c8a96a]">L</span>
       <span className={`tracking-[0.18em] uppercase text-[10.5px] ${compact ? 'hidden sm:inline' : ''}`}>Louis</span>
     </button>
@@ -14506,12 +14506,45 @@ export default function App() {
   const [aiOpen, setAiOpen] = useState(false)
   const [louisOpen, setLouisOpen] = useState(false)
   const [findOpen, setFindOpen] = useState(false)
-  const closeFind = useCallback(() => setFindOpen(false), [])
+  const closeFind = useCallback(() => {
+    setFindOpen(false)
+    setFindSeed('')
+  }, [])
   const [louisRun, setLouisRun] = useState(null)
   const [louisDone, setLouisDone] = useState(null)
   const [homeOpen, setHomeOpen] = useState(false)
   const [homeMatch, setHomeMatch] = useState(null) // null | 'capture' | 'wish'
   const [member, setMember] = useState(undefined) // undefined = still checking
+  // LOUIS = THE PERSONAL SHOPPER (owner, Dec 18, 2026): the Louis button opens the shopper; arranging a room with Louis stays in the
+  // studio's menu and My Home in 3D. A request typed into the room consultation ("find me a curved monitor…") is handed to him.
+  const [findSeed, setFindSeed] = useState('')
+  const openShopper = useCallback((seed) => {
+    setFindSeed(typeof seed === 'string' ? seed : '')
+    setFindOpen(true)
+  }, [])
+  // who is shopping: the Edit profile's gender (and the account's age) are only Louis's starting hint — he asks, and what the
+  // person says in the chat wins (a daughter on her dad's account)
+  const [shopperProfile, setShopperProfile] = useState(null)
+  useEffect(() => {
+    if (!findOpen) return
+    const dob = member?.uid ? dobOf(member.uid) : null
+    const local = dob && ageFrom(dob) > 0 ? { age: ageFrom(dob) } : {}
+    setShopperProfile((p) => ({ ...local, ...(p || {}) }))
+    if (!ON_SITE || !member) return
+    let gone = false
+    fetch('/api/me', { credentials: 'same-origin', headers: { 'X-Requested-With': 'Etude' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((me) => {
+        if (gone || !me?.authenticated) return
+        const g = me.context?.gender
+        const age = Number(me.user?.age) > 0 ? Number(me.user.age) : local.age
+        setShopperProfile({ ...(g ? { gender: g } : {}), ...(age ? { age } : {}) })
+      })
+      .catch(() => {})
+    return () => {
+      gone = true
+    }
+  }, [findOpen, member])
   const [, setShelfTick] = useState(0)
   useEffect(() => {
     if (!member) return
@@ -15202,7 +15235,7 @@ export default function App() {
             onGlove={() => setModal('glove')}
             onUpload={() => setModal('upload')}
             onAi={ai ? () => setAiOpen(true) : null}
-            onLouis={openLouis}
+            onLouis={openShopper}
             onHome3d={() => setHomeOpen(true)}
             member={member}
             onSignOut={async () => {
@@ -15254,7 +15287,7 @@ export default function App() {
           <div className={`flex flex-col items-end gap-2 ${hud ? 'pointer-events-auto' : ''}`}>
             <div className="flex items-center gap-2">
               <StylePill styleId={cfg.style} setStyle={setStyle} onCustomize={() => setModal('palette')} />
-              <LouisButton glassy onClick={() => setLouisOpen(true)} />
+              <LouisButton glassy onClick={() => openShopper()} />
               <button onClick={() => setHomeMatch('wish')} className={`${glass} flex h-11 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-white transition hover:bg-white/15`} aria-label="Lighting and wall colour">
                 <span className="h-3.5 w-3.5 rounded-full ring-1 ring-white/30" style={{ background: cfg.led ? (cfg.led.color === 'rainbow' ? RAINBOW : cfg.led.color) : cfg.wallColor || style.scene.wall }} />
                 <span className="hidden sm:inline">Glow</span>
@@ -15262,8 +15295,9 @@ export default function App() {
               <StudioMore
                 items={[
                   ai && { label: 'Ask Étude', icon: Icon.spark, run: () => setAiOpen((o) => !o) },
-                  { label: 'Louis, arrange my room', icon: Icon.spark, run: arrangeWithLouis },
-                  { label: 'Find a piece with Louis', icon: Icon.spark, run: () => setFindOpen(true) },
+                  { label: 'Louis, your personal shopper', icon: Icon.spark, run: () => openShopper() },
+                  { label: 'Louis, design this room', icon: Icon.spark, run: openLouis },
+                  { label: 'Louis, arrange my pieces', icon: Icon.spark, run: arrangeWithLouis },
                   { label: 'My Home in 3D', icon: Icon.home, run: () => setHomeOpen(true) },
                   { label: 'Mood board & proposal', icon: Icon.grid, run: openBoard },
                   { label: 'Save this room', icon: Icon.heart, run: save },
@@ -15477,9 +15511,9 @@ export default function App() {
         totalFor={louisTotalFor}
         ownedFor={louisOwnedFor}
         siteBrief={siteBrief}
-        onFind={() => {
+        onFind={(said) => {
           setLouisOpen(false)
-          setFindOpen(true)
+          openShopper(said)
         }}
       />
       <LouisConcierge
@@ -15488,6 +15522,8 @@ export default function App() {
         products={GLOBAL_PRODUCT_CATALOG}
         ai={ai}
         siteAsk={siteFind}
+        seed={findSeed}
+        profile={shopperProfile}
         onPlace={(p) => addFromCatalog(p.amazon ? { ...p.template, name: p.name, brand: p.brand, amazonAffiliateUrl: p.amazonAffiliateUrl } : p)}
         canPlace={(p) => (p.amazon ? !!p.template?.cat3d : !!p.cat3d || (p.room && p.room === cfg.room))}
       />
