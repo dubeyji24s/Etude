@@ -53,5 +53,16 @@
     "notes": "Source link check",
     "kind": "validate",
     "source": "scripts/ecology/linkcheck.mjs"
+  },
+  {
+    "id": "research-2026-12-19T23-06-49-054Z",
+    "started": "2026-12-19T23:06:49.054Z",
+    "candidates_found": 31,
+    "candidates_added_for_review": 25,
+    "auto_fixes": [],
+    "errors": [],
+    "notes": "New for review: Abacá, Biodegradable magnesium implants, BIOPAP, BioSphere Plastic, Bowen's Kale, Chinet, Dropel Fabrics, Fique, Flax, Hydrophobic light-activated adhesive, In situ bioremediation, Lemon battery, Mineral bonded wood wool board, Stover, Straw, Sustainable packaging, Synthetic biodegradable polymer, Weathertex, Wicker, Wood wool, Biodegradable plastic, PHBV, PLGA, Polycaprolactone, Polydioxanone",
+    "kind": "research",
+    "source": "Wikipedia category API (free, no key)"
   }
 ]
