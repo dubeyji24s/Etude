@@ -58,6 +58,9 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
   const endRef = useRef(null)
   const inputRef = useRef(null)
   const live = useRef(0)
+  // the latest onClose, so a parent re-render (a new arrow function) never wipes the conversation
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
 
   useEffect(() => {
     if (!open) return
@@ -67,7 +70,7 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
     setPlaced({})
     setThinking(false)
     const t = setTimeout(() => inputRef.current?.focus(), 400)
-    const esc = (e) => e.key === 'Escape' && onClose()
+    const esc = (e) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', esc)
     return () => {
       clearTimeout(t)
@@ -75,7 +78,7 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
       live.current++
     }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose])
+  }, [open])
 
   // the member's Edit profile (gender, age) can arrive after Louis opens: it is only a hint for his question
   useEffect(() => {

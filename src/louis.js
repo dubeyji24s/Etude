@@ -244,10 +244,17 @@ export function planRoom({ brief, products, room, style, budgetLeft, back, count
   const byKind = new Map()
   // a "kind" is a 3D category (chair, rug…) or a shape inside one (club, console, orchid…)
   const add = (k, p) => k && (byKind.get(k) || byKind.set(k, []).get(k)).push(p)
+  // a shape name can mean different things in different 3D kinds (a 'console' table vs an Xbox 'console'): a word that names a
+  // piece of furniture always means the furniture; electronics answer only to words no furniture uses (soundbar, turntable)
+  const TECH = new Set(['gadget', 'tech', 'tv', 'appliance'])
+  const techShapes = new Map()
   for (const p of products) {
     add(p.cat3d, p)
-    if (p.shape && p.shape !== 'base' && p.shape !== p.cat3d) add(p.shape, p)
+    if (!p.shape || p.shape === 'base' || p.shape === p.cat3d) continue
+    if (TECH.has(p.cat3d)) (techShapes.get(p.shape) || techShapes.set(p.shape, []).get(p.shape)).push(p)
+    else add(p.shape, p)
   }
+  for (const [k, ps] of techShapes) if (!byKind.has(k)) byKind.set(k, ps)
 
   // 1. what the room needs, in order: traditions first, then the member's needs, then the mood's finishing touches
   const wanted = []

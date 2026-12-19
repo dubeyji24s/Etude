@@ -7872,6 +7872,7 @@ function ExtraItem({ item, room }) {
   return (
     <group
       ref={ref}
+      userData={{ extraId: item.id }}
       position={[x, item.y || 0, z]}
       rotation-y={rot}
       onPointerDown={(e) => {
@@ -7910,6 +7911,280 @@ function ExtraItem({ item, room }) {
       )}
     </group>
   )
+}
+
+
+/* ------------------------------------------------------------------------------------------------
+ * NOTHING OVERLAPS (owner, Dec 18, 2026: "fix all errors related to getting jumbled inside each other — put the items so that
+ * nothing overlaps anything"). Pieces used to land on a fixed list of floor spots that ignored the room's own furniture (a canopy
+ * bed, the dresser, the arc lamp, an armchair) and each other. Now, after a piece is added, moved or the room's furniture changes,
+ * the studio MEASURES the real 3D models on the floor (every room, style and variant — nothing hand-typed) and slides each new piece
+ * to the nearest truly free spot, with a small walking gap. Things standing on a piece (diyas on the mandir) move with it.
+ * ---------------------------------------------------------------------------------------------- */
+const FREE = { x0: LEFT_X + 0.04, x1: 4.3, z0: WALL_Z + 0.04, z1: 1.25, cell: 0.04, gap: 0.06 }
+/** A big rug is meant to lie under the furniture; a small mat (a prayer mat, a bath mat) needs clear floor like any piece. */
+const isAreaRug = (e) => e.cat3d === 'rug' && e.size[0] * e.size[2] > 1.2
+const kindOf = (e) => (e.tier === 'upload' ? 'floor' : placeKind(e.cat3d, e.shape))
+/** Every piece standing on the floor, whatever it is (a dresser, a meditation cushion, a mandir), needs its own clear spot. */
+export const needsFloorSpot = (e) => !(e.y > 0.02) && kindOf(e) !== 'hang' && !isAreaRug(e)
+/** Decor standing on a table, dresser or mandir top must not sit inside a lamp or another piece on that top. */
+export const needsTopSpot = (e) => e.y > 0.02 && kindOf(e) === 'surface'
+export function footprintOf(e, room) {
+  const c = CAMERAS[room]?.center || [0, 0, 0]
+  const rot = e.rot ?? Math.atan2(c[0] - e.pos[0], c[2] - e.pos[1])
+  const co = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot))
+  return { w: e.size[0] * co + e.size[2] * sn, d: e.size[0] * sn + e.size[2] * co }
+}
+/** A floor grid of what is taken. `mark` adds a box (metres), `free` asks if a box is clear (constant time). */
+export function floorGrid(gap = FREE.gap) {
+  const nx = Math.ceil((FREE.x1 - FREE.x0) / FREE.cell), nz = Math.ceil((FREE.z1 - FREE.z0) / FREE.cell)
+  const occ = new Uint8Array(nx * nz)
+  let sat = null
+  const ix = (x) => Math.max(0, Math.min(nx, Math.floor((x - FREE.x0) / FREE.cell)))
+  const iz = (z) => Math.max(0, Math.min(nz, Math.floor((z - FREE.z0) / FREE.cell)))
+  const mark = (x0, x1, z0, z1) => {
+    const a = ix(x0), b = ix(x1 + FREE.cell * 0.999), c = iz(z0), d = iz(z1 + FREE.cell * 0.999)
+    for (let j = c; j < d; j++) occ.fill(1, j * nx + a, j * nx + b)
+    sat = null
+  }
+  const build = () => {
+    sat = new Uint32Array((nx + 1) * (nz + 1))
+    for (let j = 0; j < nz; j++) {
+      let row = 0
+      for (let i = 0; i < nx; i++) {
+        row += occ[j * nx + i]
+        sat[(j + 1) * (nx + 1) + i + 1] = sat[j * (nx + 1) + i + 1] + row
+      }
+    }
+  }
+  const span = (x0, x1, z0, z1) => [ix(x0), ix(x1 + FREE.cell * 0.999), iz(z0), iz(z1 + FREE.cell * 0.999)]
+  const taken = (x0, x1, z0, z1) => {
+    if (!sat) build()
+    const [a, b, c, d] = span(x0, x1, z0, z1)
+    return sat[d * (nx + 1) + b] - sat[c * (nx + 1) + b] - sat[d * (nx + 1) + a] + sat[c * (nx + 1) + a]
+  }
+  /** every cell of the box is taken (used for "is there a table top under this?") */
+  const full = (x0, x1, z0, z1) => {
+    const [a, b, c, d] = span(x0, x1, z0, z1)
+    return (b - a) * (d - c) > 0 && taken(x0, x1, z0, z1) === (b - a) * (d - c)
+  }
+  const free = (x, z, w, d) => {
+    if (x - w / 2 < FREE.x0 - 1e-6 || x + w / 2 > FREE.x1 || z - d / 2 < FREE.z0 - 1e-6 || z + d / 2 > FREE.z1) return false
+    return taken(x - w / 2 - gap, x + w / 2 + gap, z - d / 2 - gap, z + d / 2 + gap) === 0
+  }
+  return { mark, free, taken, full }
+}
+/** The nearest free spot to (px, pz) for a w × d piece; `along` keeps a wall piece on its wall ('x' = slide along x only). */
+export function nearestFree(grid, w, d, px, pz, along) {
+  if (grid.free(px, pz, w, d)) return [px, pz]
+  let best = null
+  const step = 0.05
+  const tryAt = (x, z) => {
+    if (!grid.free(x, z, w, d)) return
+    const dist = Math.hypot(x - px, z - pz) + (z + d / 2 > 0.95 ? 0.6 : 0) // keep the front of the room open when there's a choice
+    if (!best || dist < best[2]) best = [x, z, dist]
+  }
+  if (along === 'x') for (let x = FREE.x0 + w / 2; x <= FREE.x1 - w / 2; x += step) tryAt(x, pz)
+  else if (along === 'z') for (let z = FREE.z0 + d / 2; z <= FREE.z1 - d / 2; z += step) tryAt(px, z)
+  if (!best) for (let x = FREE.x0 + w / 2; x <= FREE.x1 - w / 2; x += step) for (let z = FREE.z0 + d / 2; z <= FREE.z1 - d / 2; z += step) tryAt(x, z)
+  return best ? [Math.round(best[0] * 100) / 100, Math.round(best[1] * 100) / 100] : null
+}
+const _box = new THREE.Box3()
+/** The boxes of every visible model in the room (its own furniture + the pieces added), each with the piece it belongs to. */
+function sceneBoxes(scene) {
+  const out = []
+  for (const name of ['etude-base', 'etude-extras']) {
+    const root = scene.getObjectByName(name)
+    root?.traverseVisible((o) => {
+      if (!o.isMesh) return
+      let id = null
+      for (let p = o; p && p !== root && !id; p = p.parent) id = p.userData?.extraId || null
+      const m = o.material
+      if (m && !Array.isArray(m) && m.transparent && m.opacity < 0.08) return
+      _box.setFromObject(o)
+      if (_box.isEmpty() || _box.max.y - _box.min.y > 2.6) return
+      if (_box.max.x < LEFT_X + 0.16 || _box.max.z < WALL_Z + 0.16) return // trims, art and windows flat on a wall
+      if (_box.max.x - _box.min.x > 6 || _box.max.z - _box.min.z > 6) return
+      out.push({ id, x0: _box.min.x, x1: _box.max.x, y0: _box.min.y, y1: _box.max.y, z0: _box.min.z, z1: _box.max.z })
+    })
+  }
+  return out
+}
+/** Everything on the floor, except the pieces in `skip`. */
+function floorFromBoxes(boxes, skip) {
+  const grid = floorGrid()
+  for (const b of boxes) if (!(b.id && skip.has(b.id)) && b.y0 <= 0.5 && b.y1 >= 0.06) grid.mark(b.x0, b.x1, b.z0, b.z1)
+  return grid
+}
+/** For a piece standing on a top at height y: what fills the space it would take (`room`), and where a top is (`top`). */
+function topGrids(boxes, skip, y, h) {
+  const room = floorGrid(0.015), top = floorGrid(0)
+  for (const b of boxes) {
+    if (b.id && skip.has(b.id)) continue
+    if (b.y1 > y + 0.02 && b.y0 < y + Math.min(h, 0.45)) room.mark(b.x0, b.x1, b.z0, b.z1)
+    else if (b.y1 >= y - 0.05 && b.y1 <= y + 0.02) top.mark(b.x0, b.x1, b.z0, b.z1)
+  }
+  return { room, top }
+}
+/** The nearest spot on the same top where a small piece stands clear of everything (null if there is none within reach). */
+function nearestOnTop(g, w, d, px, pz) {
+  const fits = (x, z) => g.room.free(x, z, w, d) && g.top.full(x - 0.03, x + 0.03, z - 0.03, z + 0.03)
+  if (fits(px, pz)) return [px, pz]
+  let best = null
+  for (let dx = -0.6; dx <= 0.6001; dx += 0.03)
+    for (let dz = -0.6; dz <= 0.6001; dz += 0.03) {
+      const dist = Math.hypot(dx, dz)
+      if ((!best || dist < best[2]) && fits(px + dx, pz + dz)) best = [px + dx, pz + dz, dist]
+    }
+  return best ? [Math.round(best[0] * 1000) / 1000, Math.round(best[1] * 1000) / 1000] : null
+}
+/** The real outline of a piece as drawn (its 3D model can be wider than its listed size), relative to where it stands. */
+function extentOf(boxes, e, room, band) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+  for (const b of boxes)
+    if (b.id === e.id && (!band || band(b))) {
+      x0 = Math.min(x0, b.x0); x1 = Math.max(x1, b.x1); z0 = Math.min(z0, b.z0); z1 = Math.max(z1, b.z1)
+    }
+  const f = footprintOf(e, room)
+  if (x0 === Infinity) return { x0: -f.w / 2, x1: f.w / 2, z0: -f.d / 2, z1: f.d / 2 }
+  // never smaller than its listed size (a model still loading draws a placeholder)
+  return { x0: Math.min(x0 - e.pos[0], -f.w / 2), x1: Math.max(x1 - e.pos[0], f.w / 2), z0: Math.min(z0 - e.pos[1], -f.d / 2), z1: Math.max(z1 - e.pos[1], f.d / 2) }
+}
+const onFloorBand = (b) => b.y0 <= 0.5 && b.y1 >= 0.06
+/** The yaw a piece is drawn with; kept fixed once it is settled, so moving it never turns it into its neighbours. */
+const yawOf = (e, room) => {
+  const c = CAMERAS[room]?.center || [0, 0, 0]
+  return e.rot ?? Math.atan2(c[0] - e.pos[0], c[2] - e.pos[1])
+}
+/** Where each piece in `todo` should stand so nothing overlaps; returns { id: { pos } } plus riders that move with them.
+ * A piece with no clear floor left anywhere in the room gets { away: true }: it is kept out rather than jammed into something. */
+export function settleSpots(grid, room, extras, todo, boxes = []) {
+  const out = {}
+  for (const e of [...todo].sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0))) {
+    const x = extentOf(boxes, e, room, onFloorBand)
+    const w = x.x1 - x.x0, d = x.z1 - x.z0, cx = (x.x0 + x.x1) / 2, cz = (x.z0 + x.z1) / 2
+    const kind = kindOf(e)
+    const rot = yawOf(e, room)
+    const along = kind === 'wall' ? (Math.abs(Math.sin(rot)) > 0.7 ? 'z' : 'x') : null
+    const c = nearestFree(grid, w, d, e.pos[0] + cx, e.pos[1] + cz, along)
+    if (!c) {
+      out[e.id] = { away: true }
+      continue
+    }
+    const at = [Math.round((c[0] - cx) * 1000) / 1000, Math.round((c[1] - cz) * 1000) / 1000]
+    grid.mark(c[0] - w / 2, c[0] + w / 2, c[1] - d / 2, c[1] + d / 2)
+    out[e.id] = { settled: true, rot }
+    if (Math.abs(at[0] - e.pos[0]) > 0.005 || Math.abs(at[1] - e.pos[1]) > 0.005) {
+      out[e.id].pos = at
+      const dx = at[0] - e.pos[0], dz = at[1] - e.pos[1]
+      // riders keep standing on it; they are checked on their new top in the next pass
+      for (const r of extras)
+        if (r.y > 0.02 && !out[r.id] && r.pos[0] >= e.pos[0] + x.x0 - 0.02 && r.pos[0] <= e.pos[0] + x.x1 + 0.02 && r.pos[1] >= e.pos[1] + x.z0 - 0.02 && r.pos[1] <= e.pos[1] + x.z1 + 0.02)
+          out[r.id] = { pos: [r.pos[0] + dx, r.pos[1] + dz], settled: false }
+    }
+  }
+  return out
+}
+/** Pieces that are themselves a top to style (a mandir console, a side table, a desk Louis or the member added). */
+const TOP_CATS = new Set(['table', 'sidetable', 'desk', 'cabinet', 'nightstand', 'console'])
+const extraTops = (extras) =>
+  extras.filter((e) => !(e.y > 0.02) && TOP_CATS.has(e.cat3d) && e.size[1] >= 0.3 && e.size[1] <= 1.2).map((e) => ({ x: e.pos[0], z: e.pos[1], y: e.size[1] }))
+/** Decor on tops: each one slides to the nearest clear place on its own top; if that top is full (a bonsai beside a nightstand
+ * lamp), it moves to the nearest other top in the room that has room for it. Never off a top, never into a lamp or another piece. */
+export function settleTops(boxes, room, todo, spots = []) {
+  const out = {}
+  const skip = new Set(todo.map((e) => e.id))
+  const placed = []
+  const gridsAt = (y, h) => {
+    const g = topGrids(boxes, skip, y, h)
+    for (const p of placed) if (p.y1 > y + 0.02 && p.y0 < y + Math.min(h, 0.45)) g.room.mark(p.x0, p.x1, p.z0, p.z1)
+    return g
+  }
+  for (const e of [...todo].sort((a, b) => (a.addedAt || 0) - (b.addedAt || 0))) {
+    const x = extentOf(boxes, e, room, (b) => b.y0 >= e.y - 0.03)
+    const f = { w: x.x1 - x.x0, d: x.z1 - x.z0 }
+    let y = e.y
+    let at = nearestOnTop(gridsAt(e.y, e.size[1]), f.w, f.d, e.pos[0], e.pos[1])
+    if (!at)
+      for (const sp of [...spots].sort((a, b) => Math.hypot(a.x - e.pos[0], a.z - e.pos[1]) - Math.hypot(b.x - e.pos[0], b.z - e.pos[1]))) {
+        if (Math.hypot(sp.x - e.pos[0], sp.z - e.pos[1]) < 0.3 && Math.abs(sp.y - e.y) < 0.03) continue // the top it is already on
+        at = nearestOnTop(gridsAt(sp.y, e.size[1]), f.w, f.d, sp.x, sp.z)
+        if (at) {
+          y = sp.y
+          break
+        }
+      }
+    if (!at) {
+      out[e.id] = { away: true }
+      continue
+    }
+    const pos = at
+    placed.push({ x0: pos[0] - f.w / 2, x1: pos[0] + f.w / 2, z0: pos[1] - f.d / 2, z1: pos[1] + f.d / 2, y0: y, y1: y + e.size[1] })
+    out[e.id] = { settled: true }
+    if (at && (Math.abs(at[0] - e.pos[0]) > 0.003 || Math.abs(at[1] - e.pos[1]) > 0.003 || y !== e.y)) Object.assign(out[e.id], { pos: at, y })
+  }
+  return out
+}
+function OverlapGuard({ room, extras, base, settle, spots }) {
+  const scene = useThree((s) => s.scene)
+  // decor standing on something (a vase on an added coffee table) is not "on the floor": it never blocks a floor spot
+  const ridersOf = (list) => list.filter((e) => e.y > 0.02).map((e) => e.id)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    // test hook: for every piece on the floor or on a top, how much of its real outline is covered by anything else (0 = nothing
+    // overlaps) and, for decor, whether a top is really under it
+    window.__overlapReport = () => {
+      const boxes = sceneBoxes(scene)
+      const riders = ridersOf(extras)
+      return extras.filter((e) => needsFloorSpot(e) || needsTopSpot(e)).map((e) => {
+        if (needsFloorSpot(e)) {
+          const g = floorFromBoxes(boxes, new Set([e.id, ...riders]))
+          const cells = boxes.filter((b) => b.id === e.id && onFloorBand(b)).reduce((n, b) => n + g.taken(b.x0 + 0.02, b.x1 - 0.02, b.z0 + 0.02, b.z1 - 0.02), 0)
+          return { name: e.name, on: 'floor', cells, settled: !!e.settled, pos: e.pos }
+        }
+        const f = footprintOf(e, room)
+        const box = [e.pos[0] - f.w / 2 + 0.02, e.pos[0] + f.w / 2 - 0.02, e.pos[1] - f.d / 2 + 0.02, e.pos[1] + f.d / 2 - 0.02]
+        const g = topGrids(boxes, new Set([e.id]), e.y, e.size[1])
+        return { name: e.name, on: 'top', cells: g.room.taken(...box), onTop: g.top.full(e.pos[0] - 0.03, e.pos[0] + 0.03, e.pos[1] - 0.03, e.pos[1] + 0.03), settled: !!e.settled, pos: e.pos, y: e.y }
+      })
+    }
+    window.__boxesNear = (x, z, r = 0.3) => sceneBoxes(scene).filter((b) => b.x1 > x - r && b.x0 < x + r && b.z1 > z - r && b.z0 < z + r).map((b) => [b.id, ...[b.x0, b.x1, b.y0, b.y1, b.z0, b.z1].map((v) => Math.round(v * 100) / 100)])
+  }, [extras, room, scene])
+  const latest = useRef({ extras, spots, settle, room })
+  latest.current = { extras, spots, settle, room }
+  const measure = useCallback(
+    (floorIds, topIds) => {
+      const { extras: list, spots: sp, settle: done, room: r } = latest.current
+      const floor = list.filter((e) => floorIds.has(e.id))
+      const tops = list.filter((e) => topIds.has(e.id))
+      const boxes = sceneBoxes(scene)
+      if (floor.length) done(r, settleSpots(floorFromBoxes(boxes, new Set([...floor.map((e) => e.id), ...ridersOf(list)])), r, list, floor, boxes))
+      else if (tops.length) done(r, settleTops(boxes, r, tops, [...(sp || []), ...extraTops(list)]))
+    },
+    [scene]
+  )
+  const last = useRef({ room: null, base: null })
+  const recheck = useRef(null)
+  useEffect(() => () => clearTimeout(recheck.current), [])
+  useEffect(() => {
+    const changed = last.current.room === room && last.current.base !== null && last.current.base !== base
+    last.current = { room, base }
+    // a model can finish loading after it was measured (bigger than its placeholder), and the room's own furniture can change
+    // (a canopy bed is bigger): once the room has been quiet for a moment, look at everything again — floor, then tops
+    clearTimeout(recheck.current)
+    recheck.current = setTimeout(() => {
+      measure(new Set(latest.current.extras.filter(needsFloorSpot).map((e) => e.id)), new Set())
+      recheck.current = setTimeout(() => measure(new Set(), new Set(latest.current.extras.filter(needsTopSpot).map((e) => e.id))), 900)
+    }, 2500)
+    // floor pieces first (things on them move with them), then the decor on tops
+    const floor = extras.filter((e) => needsFloorSpot(e) && (!e.settled || changed))
+    const tops = floor.length ? [] : extras.filter((e) => needsTopSpot(e) && (!e.settled || changed))
+    if (!floor.length && !tops.length) return
+    // wait for the new models to be drawn, then measure
+    const t = setTimeout(() => measure(new Set(floor.map((e) => e.id)), new Set(tops.map((e) => e.id))), changed ? 900 : 300)
+    return () => clearTimeout(t)
+  }, [room, extras, base, measure])
+  return null
 }
 
 function Extras({ items, room }) {
@@ -8139,7 +8414,7 @@ function LedStrips({ led }) {
   )
 }
 
-export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, lite = false, film = false, penthouse = false }) {
+export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick, registry, moveExtra, settleExtras = null, lite = false, film = false, penthouse = false }) {
   const style = STYLE_BY_ID[cfg.style]
   const mats = useStyleMaterials(style)
   const fixed = useFixedMaterials()
@@ -8179,6 +8454,10 @@ export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick,
   }, [])
   const interactive = stage === 'studio' && !showcase
   const rc = cfg[cfg.room]
+  // the room's own furniture as a key: when it changes (a bigger bed, a new variant), pieces are checked for overlaps again
+  // eslint-disable-next-line no-unused-vars
+  const baseKey = useMemo(() => { const { extras, ...rest } = rc || {}; return JSON.stringify(rest) }, [rc])
+  const topSpots = useMemo(() => surfaceSpots(cfg.room, rc || {}), [cfg.room, baseKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const ctx = useMemo(
     () => ({ mats, fixed, live, style, room: cfg.room, rc, setHovered, onPick, registry, interactive, moveExtra: interactive ? moveExtra : null, pick: (slot, v) => resolvePick(cfg.room, style.id, rc, slot, v) }),
     [mats, fixed, live, style, cfg.room, rc, setHovered, onPick, registry, interactive, moveExtra]
@@ -8214,14 +8493,19 @@ export function Scene({ cfg, stage, preset, nonce, showcase, setHovered, onPick,
       </Environment>
 
       {cfg.room !== 'patio' && cfg.room !== 'balcony' && <RoomShell cove={rc.cove} glass={penthouse} />}
-      {isOffice && <Office o={rc} />}
-      {cfg.room === 'bedroom' && <Bedroom b={rc} />}
-      {cfg.room === 'living' && <Living l={rc} />}
-      {cfg.room === 'kitchen' && <Kitchen k={rc} />}
-      {cfg.room === 'kids' && <KidsRoom c={rc} />}
-      {cfg.room === 'patio' && <Patio p={rc} />}
-      {cfg.room === 'balcony' && <Balcony b={rc} />}
-      <Extras items={rc.extras || []} room={cfg.room} />
+      <group name="etude-base">
+        {isOffice && <Office o={rc} />}
+        {cfg.room === 'bedroom' && <Bedroom b={rc} />}
+        {cfg.room === 'living' && <Living l={rc} />}
+        {cfg.room === 'kitchen' && <Kitchen k={rc} />}
+        {cfg.room === 'kids' && <KidsRoom c={rc} />}
+        {cfg.room === 'patio' && <Patio p={rc} />}
+        {cfg.room === 'balcony' && <Balcony b={rc} />}
+      </group>
+      <group name="etude-extras">
+        <Extras items={rc.extras || []} room={cfg.room} />
+      </group>
+      {settleExtras && <OverlapGuard room={cfg.room} extras={rc.extras || []} base={baseKey} settle={settleExtras} spots={topSpots} />}
       {cfg.led && cfg.room !== 'patio' && cfg.room !== 'balcony' && <LedStrips led={cfg.led} />}
 
       <ContactShadows key={`f${shadowKey}`} frames={90} position={[0.6, 0.016, -1.2]} scale={[8, 6]} resolution={1024} blur={2.6} far={1.6} opacity={0.5} color="#000000" />
@@ -14733,9 +15017,45 @@ export default function App() {
     [mutate]
   )
   const moveExtra = useCallback(
-    (id, x, z, rot) => setCfg({ ...cfgRef.current, [cfgRef.current.room]: { ...cfgRef.current[cfgRef.current.room], extras: (cfgRef.current[cfgRef.current.room].extras || []).map((e) => (e.id === id ? { ...e, pos: [x, z], rot } : e)) } }),
+    (id, x, z, rot) => setCfg({ ...cfgRef.current, [cfgRef.current.room]: { ...cfgRef.current[cfgRef.current.room], extras: (cfgRef.current[cfgRef.current.room].extras || []).map((e) => (e.id === id ? { ...e, pos: [x, z], rot, settled: false } : e)) } }),
     [setCfg]
   )
+  const settleExtras = useCallback(
+    (room, upd) => {
+      const c = cfgRef.current
+      if (!c[room]) return
+      const list = c[room].extras || []
+      // only real changes are saved (a re-check that finds everything in place changes nothing, and so never loops)
+      const same = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-4) : a === b)
+      upd = Object.fromEntries(Object.entries(upd).filter(([id, u]) => {
+        const e = list.find((x) => x.id === id)
+        return e && Object.entries(u).some(([k, v]) => !same(e[k], v))
+      }))
+      if (!Object.keys(upd).length) return
+      // no clear floor or table top left anywhere: keep it out of the room rather than inside another piece, and say so
+      const away = list.filter((e) => upd[e.id]?.away)
+      setCfg({ ...c, [room]: { ...c[room], extras: list.filter((e) => !upd[e.id]?.away).map((e) => (upd[e.id] ? { ...e, ...upd[e.id] } : e)) } })
+      if (away.length) {
+        const names = away.map((e) => `“${e.name}”`).join(', ')
+        notify(`There is no clear ${away.some((e) => e.y > 0.02) ? 'spot' : 'floor'} left in this room for ${names}, so I kept it out — nothing overlaps. Remove a piece or choose a smaller one, then add it again.`)
+      }
+    },
+    [setCfg, notify]
+  )
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    // test hooks: walk to a room, drop catalogue pieces, drag one, re-arrange, change a piece of the room's own furniture
+    window.__studio = {
+      room: (r) => setRoom(r),
+      budget: (b) => setBudget(b ?? Infinity),
+      drop: (ids) => ids.map((id) => dropExtra({ ...PRODUCT_INDEX[id], baseId: id }, id)),
+      finds: () => FIND_PRODUCTS.map((p) => ({ id: p.id, cat3d: p.cat3d, shape: p.shape, size: p.size })),
+      move: (id, x, z) => moveExtra(id, x, z),
+      clear: () => setCfg({ ...cfgRef.current, [cfgRef.current.room]: { ...cfgRef.current[cfgRef.current.room], extras: [] } }),
+      extras: () => cfgRef.current[cfgRef.current.room].extras || [],
+      variant: (slot, v) => mutate((c) => ({ ...c, [c.room]: { ...c[c.room], ...(ACTIVATE[c.room]?.[slot]?.(v) || {}) } })),
+    }
+  })
   const removeExtra = useCallback((id) => mutate((c) => ({ ...c, [c.room]: { ...c[c.room], extras: c[c.room].extras.filter((e) => e.id !== id) } })), [mutate])
 
   const dropExtra = useCallback(
@@ -14814,7 +15134,8 @@ export default function App() {
       notify('Louis: add a few pieces first, then I will arrange them for you. The room\'s own furniture is already placed by our designers.')
       return
     }
-    mutate((c2) => ({ ...c2, [c2.room]: { ...c2[c2.room], extras: r.extras } }), 'Louis arranged your room')
+    // every re-placed piece is measured again, so nothing lands inside the room's own furniture or another piece
+    mutate((c2) => ({ ...c2, [c2.room]: { ...c2[c2.room], extras: r.extras.map((e) => ({ ...e, settled: false })) } }), 'Louis arranged your room')
     setDrawer((d) => ({ ...d, open: false }))
     setPreset('overhead')
     notify(`Louis arranged ${r.moved} of your ${r.total} pieces: seats face the ${c.room === 'living' || (rc.extras || []).some((e) => e.cat3d === 'tv') ? 'TV' : 'room'}, tall pieces stand against the walls, nothing blocks the view. Your setup crew follows this exact plan.`)
@@ -15066,18 +15387,25 @@ export default function App() {
     setPreset('full')
     let altar = null
     const placed = []
+    const ids = []
     const total = plan.pieces.length
     plan.pieces.forEach((pc, i) => {
       setTimeout(() => {
         if (louisRan.current !== run) return
         const p = pc.product
         const size = p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8]
+        // the mandir may have slid to a clear spot since it was placed: its diyas and flowers follow where it really stands
+        if (altar?.id) {
+          const now = (cfgRef.current[room]?.extras || []).find((e) => e.id === altar.id)
+          if (now) altar = { ...altar, pos: now.pos, rot: now.rot ?? altar.rot }
+        }
         const force = louisPlace(pc.place, room, size, altar)
         const lim = budgetRef.current
         budgetRef.current = Infinity // Louis already kept the plan inside the budget: no pop-up mid-arrangement
         const id = dropExtra({ ...p, baseId: p.id, louis: pc.why, ...(force ? { forcePlace: force } : {}) }, `Louis · ${p.name}`)
         budgetRef.current = lim
-        if (pc.place.kind === 'altar' && force) altar = { pos: force.pos, rot: force.rot, w: size[0], h: size[1] }
+        ids.push(id)
+        if (pc.place.kind === 'altar' && force) altar = { id, pos: force.pos, rot: force.rot, w: size[0], h: size[1] }
         setHighlight(id)
         placed.push(p.name)
         setLouisRun({ i: i + 1, n: total, label: `${p.name}`, why: pc.why })
@@ -15086,8 +15414,12 @@ export default function App() {
             if (louisRan.current !== run) return
             setLouisRun(null)
             setHighlight(null)
-            setLouisDone({ summary: plan.summary, notes, count: total, before })
-            const body = `${total} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits this room's budget.`
+            // honest count: a piece with no clear spot left in the room was kept out (nothing overlaps)
+            const here = new Set((cfgRef.current[room]?.extras || []).map((e) => e.id))
+            const count = ids.filter((x) => here.has(x)).length
+            const kept = total - count
+            setLouisDone({ summary: plan.summary, notes: kept ? [`${kept} piece${kept > 1 ? 's' : ''} had no clear spot left in this room, so I kept ${kept > 1 ? 'them' : 'it'} out rather than crowd your furniture.`, ...notes] : notes, count, before })
+            const body = `${count} pieces are set in your ${ROOM_BY_ID[room].short.toLowerCase()}. Every one fits this room's budget.`
             try {
               if ('Notification' in window && Notification.permission === 'granted') new Notification('Louis · Your room is ready', { body, icon: '/favicon.svg', tag: 'louis-room' })
             } catch {
@@ -15102,7 +15434,7 @@ export default function App() {
               }
               document.addEventListener('visibilitychange', back)
             }
-          }, 900)
+          }, 1400)
         }
       }, 700 + lead + i * 850)
     })
@@ -15208,7 +15540,7 @@ export default function App() {
         >
           {/* slower devices get a lighter render instead of a stutter; it sharpens again when there is room */}
           <PerformanceMonitor bounds={PERF_BOUNDS} onDecline={() => setQ({ dpr: dprFloor(), lite: true })} onIncline={() => setQ({ dpr: Math.min(1.75, window.devicePixelRatio || 1), lite: false })} flipflops={3} onFallback={() => setQ({ dpr: dprFloor(), lite: true })} />
-          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} lite={q.lite} />
+          <Scene cfg={sceneCfg} stage={stage} preset={preset} nonce={nonce} showcase={showcase} setHovered={setHovered} onPick={onPick} registry={registry} moveExtra={moveExtra} settleExtras={settleExtras} lite={q.lite} />
         </Canvas>
       </div>
       {hud && <SceneLabels registry={registry} hovered={hovered} items={items} lookup={lookup} />}

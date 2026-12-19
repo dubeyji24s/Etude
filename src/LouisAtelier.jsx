@@ -83,15 +83,18 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
   const [brief, setBrief] = useState(null)
   const inputRef = useRef(null)
 
+  // the latest onClose, so a parent re-render (a new arrow function) never restarts the consultation
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
     setStep(0)
     setBrief(null)
     setTimeout(() => inputRef.current?.focus(), 450)
-    const esc = (e) => e.key === 'Escape' && onClose()
+    const esc = (e) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
-  }, [open, onClose])
+  }, [open])
 
   const auto = useMemo(() => readBrief(text).traditions, [text])
   const chosen = useMemo(() => [...new Set([...trads, ...auto])], [trads, auto])
