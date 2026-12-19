@@ -23,5 +23,35 @@
     "notes": "17 file(s) rewritten",
     "kind": "autofix",
     "source": "scripts/ecology/autofix.mjs"
+  },
+  {
+    "id": "validate-2026-12-19T23-06-16-484Z",
+    "started": "2026-12-19T23:06:16.484Z",
+    "candidates_found": 0,
+    "candidates_added_for_review": 0,
+    "auto_fixes": [
+      "gots: ok",
+      "fsc: ok",
+      "oekotex: ok",
+      "european-bioplastics: ok",
+      "tuv-austria: ok",
+      "bpi: ok",
+      "epa-compost: ok",
+      "epa-pfas: ok",
+      "emf: ok",
+      "eu-sup: ok",
+      "c2c: ok",
+      "ibi: ok",
+      "unep: ok",
+      "wikipedia: ok"
+    ],
+    "errors": [
+      "astm: could not check (blocked or timed out) — left as is",
+      "textile-exchange: could not check (blocked or timed out) — left as is",
+      "india-pwm: could not check (blocked or timed out) — left as is"
+    ],
+    "notes": "Source link check",
+    "kind": "validate",
+    "source": "scripts/ecology/linkcheck.mjs"
   }
 ]
