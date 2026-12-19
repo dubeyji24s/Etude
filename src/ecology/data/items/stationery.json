@@ -1,0 +1,505 @@
+[
+  {
+    "slug": "refillable-metal-pen",
+    "name": "Refillable metal pen",
+    "category": "stationery",
+    "aliases": [
+      "metal ballpoint",
+      "refillable pen",
+      "brass pen"
+    ],
+    "materials": [
+      "brass / aluminium / steel",
+      "ink refill"
+    ],
+    "summary": "One body for decades — only the small refill is replaced.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Refills are usually plastic or metal tubes — choose metal refills where available.",
+      "Body is recyclable as scrap metal."
+    ],
+    "components": [
+      {
+        "name": "Body",
+        "material": "metal",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Refill",
+        "material": "plastic or metal tube + ink",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "fountain-pen-bottled-ink",
+    "name": "Fountain pen with bottled ink",
+    "category": "stationery",
+    "aliases": [
+      "fountain pen",
+      "ink pen"
+    ],
+    "materials": [
+      "metal or resin body",
+      "steel nib",
+      "glass ink bottle"
+    ],
+    "summary": "Refill from a glass bottle instead of throwing away pens or cartridges.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Use a converter, not plastic cartridges.",
+      "Many Indian fountain pens are made of ebonite (hard rubber) and last a lifetime."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-ballpoint-pen",
+    "name": "Wooden ballpoint pen",
+    "category": "stationery",
+    "aliases": [
+      "wood pen",
+      "bamboo pen"
+    ],
+    "materials": [
+      "wood or bamboo",
+      "plastic or metal refill",
+      "metal clip"
+    ],
+    "summary": "Less plastic than a normal pen, but a multi-part item.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "If it can't be refilled, it's still a disposable pen.",
+      "Separate clip, spring and refill."
+    ],
+    "components": [
+      {
+        "name": "Barrel",
+        "material": "wood / bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Refill",
+        "material": "plastic tube + ink",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Clip and spring",
+        "material": "steel",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cardboard-kraft-pen",
+    "name": "Recycled cardboard / kraft-paper pen",
+    "category": "stationery",
+    "aliases": [
+      "paper pen",
+      "kraft pen",
+      "cardboard pen"
+    ],
+    "materials": [
+      "rolled recycled paper",
+      "plastic tip + refill"
+    ],
+    "summary": "A paper barrel cuts plastic, but the tip and refill are still plastic.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Usually not refillable — still a throwaway pen.",
+      "Pull out the refill before composting the barrel."
+    ],
+    "components": [
+      {
+        "name": "Barrel",
+        "material": "recycled paper",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Tip, cap and refill",
+        "material": "plastic + ink",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "seed-paper-pencil",
+    "name": "Plantable seed pencil",
+    "category": "stationery",
+    "aliases": [
+      "seed pencil",
+      "plantable pencil",
+      "sprout pencil"
+    ],
+    "materials": [
+      "cedar or recycled paper",
+      "graphite",
+      "seed capsule"
+    ],
+    "summary": "When it gets short, plant the end and a herb or flower grows.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Graphite and clay core are inert minerals — harmless in soil.",
+      "Paint on the barrel should be water-based.",
+      "Some capsules are gelatin; others are plant-based."
+    ],
+    "components": [
+      {
+        "name": "Barrel",
+        "material": "wood or rolled paper",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Core",
+        "material": "graphite + clay",
+        "end_of_life_type": "home_compostable",
+        "note": "Inert mineral; does not decompose but is harmless."
+      },
+      {
+        "name": "Seed capsule",
+        "material": "plant-based or gelatin capsule",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "soil-health"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "fsc-graphite-pencil",
+    "name": "FSC wooden pencil",
+    "category": "stationery",
+    "aliases": [
+      "pencil",
+      "graphite pencil"
+    ],
+    "materials": [
+      "FSC wood",
+      "graphite",
+      "water-based paint"
+    ],
+    "summary": "Wood from responsibly managed forests; the stub composts.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Eraser and metal ferrule (if any) don't compost — snap them off.",
+      "Unpainted pencils are best."
+    ],
+    "components": [
+      {
+        "name": "Wood and core",
+        "material": "FSC wood + graphite",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Ferrule",
+        "material": "aluminium",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Eraser",
+        "material": "synthetic or natural rubber",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "fsc",
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "soy-based-ink",
+    "name": "Soy-based printing ink",
+    "category": "stationery",
+    "aliases": [
+      "soy ink",
+      "vegetable ink"
+    ],
+    "materials": [
+      "soybean oil vehicle",
+      "pigments"
+    ],
+    "summary": "Replaces much of the petroleum in printing ink, and makes paper easier to de-ink for recycling.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Pigments are often still synthetic.",
+      "'Soy ink' can mean a small soy percentage — check the claim."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "algae-ink",
+    "name": "Algae-based ink",
+    "category": "stationery",
+    "aliases": [
+      "algae pen ink",
+      "algae ink"
+    ],
+    "materials": [
+      "algae-derived pigment"
+    ],
+    "summary": "An emerging ink made from algae instead of carbon black from fossil fuels.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Still new: limited independent data on performance and life cycle.",
+      "The pen or cartridge holding it decides the real footprint."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.5,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "recycled-paper-notebook",
+    "name": "Recycled paper notebook",
+    "category": "stationery",
+    "aliases": [
+      "notebook",
+      "copy",
+      "diary"
+    ],
+    "materials": [
+      "recycled paper",
+      "binding"
+    ],
+    "summary": "Paper made from used paper saves trees, water and energy.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Spiral wire or plastic covers must be removed before paper recycling.",
+      "Stitched or glued bindings recycle with the paper."
+    ],
+    "components": [
+      {
+        "name": "Pages and card cover",
+        "material": "recycled paper",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Spiral",
+        "material": "steel or plastic",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "recycling",
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "kraft-envelopes",
+    "name": "Kraft paper envelopes",
+    "category": "stationery",
+    "aliases": [
+      "envelope",
+      "brown envelope"
+    ],
+    "materials": [
+      "kraft paper",
+      "glue"
+    ],
+    "summary": "Plain paper envelopes recycle or compost; window envelopes have a plastic film.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Tear out plastic windows.",
+      "Bubble-lined envelopes are mixed plastic — avoid."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "natural-rubber-eraser",
+    "name": "Natural rubber eraser",
+    "category": "stationery",
+    "aliases": [
+      "eraser",
+      "rubber"
+    ],
+    "materials": [
+      "natural rubber"
+    ],
+    "summary": "Most erasers are PVC; natural rubber ones avoid that plastic.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "Natural rubber breaks down slowly in soil (years).",
+      "Eraser crumbs still shouldn't go down the drain."
+    ],
+    "components": [],
+    "certifications": [],
+    "avoid": "PVC/vinyl erasers labelled 'rubber'.",
+    "root_ids": [
+      "biodegradation-soil-marine"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.6,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "stone-paper",
+    "name": "'Stone paper' notebook (check)",
+    "category": "stationery",
+    "aliases": [
+      "stone paper",
+      "mineral paper",
+      "rich mineral paper"
+    ],
+    "materials": [
+      "calcium carbonate",
+      "HDPE plastic binder"
+    ],
+    "summary": "Marketed as tree-free, but it is mineral powder bound with plastic (HDPE).",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Not compostable and not recyclable with paper — it contaminates paper recycling.",
+      "Photodegrades in sunlight into fragments rather than truly biodegrading."
+    ],
+    "components": [
+      {
+        "name": "Filler",
+        "material": "calcium carbonate (limestone)",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Binder",
+        "material": "HDPE",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "avoid": "'Eco stone paper' claims of biodegradability.",
+    "greenwash_warning": true,
+    "root_ids": [
+      "microplastics",
+      "recycling"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "paper-washi-tape",
+    "name": "Paper tape (washi / kraft gummed tape)",
+    "category": "stationery",
+    "aliases": [
+      "washi",
+      "paper tape",
+      "gummed tape"
+    ],
+    "materials": [
+      "paper",
+      "adhesive"
+    ],
+    "summary": "Paper-backed tape can go into paper recycling with the box; plastic tape cannot.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Water-activated gummed kraft tape (starch glue) is the best.",
+      "Washi tape adhesives are usually acrylic — tiny amount, still recycles with paper."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

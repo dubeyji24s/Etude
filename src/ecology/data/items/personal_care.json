@@ -1,0 +1,347 @@
+[
+  {
+    "slug": "shampoo-bar",
+    "name": "Shampoo bar in paper wrap",
+    "category": "personal_care",
+    "aliases": [
+      "shampoo bar",
+      "solid shampoo"
+    ],
+    "materials": [
+      "solid shampoo",
+      "paper / card wrap"
+    ],
+    "summary": "A solid bar replaces 2–3 plastic bottles and the water shipped inside them.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "The bar is used up; the paper wrap composts or recycles.",
+      "Some bars contain synthetic surfactants — fine for rivers in normal amounts, but check for microplastic glitter."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "watersheds"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "safety-razor",
+    "name": "Metal safety razor",
+    "category": "personal_care",
+    "aliases": [
+      "safety razor",
+      "double edge razor",
+      "ustra"
+    ],
+    "materials": [
+      "stainless steel / brass handle",
+      "steel blades"
+    ],
+    "summary": "A lifetime handle with steel blades that recycle — replaces plastic cartridges.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Collect used blades in a tin (blade bank) and take them to metal recycling.",
+      "Never loose in recycling bins — injury risk for workers."
+    ],
+    "components": [
+      {
+        "name": "Handle",
+        "material": "steel / brass",
+        "end_of_life_type": "reusable"
+      },
+      {
+        "name": "Blades",
+        "material": "steel",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "menstrual-cup",
+    "name": "Menstrual cup",
+    "category": "personal_care",
+    "aliases": [
+      "period cup"
+    ],
+    "materials": [
+      "medical-grade silicone"
+    ],
+    "summary": "One cup can last up to about 10 years, replacing thousands of pads or tampons.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Silicone does not biodegrade and is rarely recycled — long life is the benefit.",
+      "Boil between cycles."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "lca"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "organic-cotton-tampons",
+    "name": "Organic cotton tampons (no applicator)",
+    "category": "personal_care",
+    "aliases": [
+      "tampons",
+      "organic tampons"
+    ],
+    "materials": [
+      "organic cotton",
+      "cotton string"
+    ],
+    "summary": "100% organic cotton, no plastic applicator.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Used menstrual products: follow local rules — many councils say general waste, not home compost.",
+      "Never flush.",
+      "Strings in some brands are polyester."
+    ],
+    "components": [],
+    "certifications": [
+      "gots"
+    ],
+    "root_ids": [
+      "watersheds"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "loofah-sponge",
+    "name": "Natural loofah sponge",
+    "category": "personal_care",
+    "aliases": [
+      "loofah",
+      "luffa",
+      "turai sponge",
+      "gilki"
+    ],
+    "materials": [
+      "dried luffa gourd"
+    ],
+    "summary": "A dried gourd — grows on a vine in Indian gardens and composts completely.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Dry between uses; replace every 1–2 months.",
+      "Cut into pieces for the compost."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "konjac-sponge",
+    "name": "Konjac sponge",
+    "category": "personal_care",
+    "aliases": [
+      "konjac"
+    ],
+    "materials": [
+      "konjac root fibre"
+    ],
+    "summary": "A gentle face sponge from konjac root; composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Lasts about 2–3 months.",
+      "Remove the cord if it is synthetic."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-hairbrush",
+    "name": "Wooden hairbrush with natural bristles",
+    "category": "personal_care",
+    "aliases": [
+      "hairbrush",
+      "boar bristle brush",
+      "wooden pin brush"
+    ],
+    "materials": [
+      "wood",
+      "natural rubber cushion",
+      "boar or wooden pins"
+    ],
+    "summary": "Wood body and natural pins avoid plastic; the cushion decides compostability.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Cushions are often synthetic rubber.",
+      "Boar bristles are animal-derived."
+    ],
+    "components": [
+      {
+        "name": "Body",
+        "material": "wood",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Pins",
+        "material": "wood or boar bristle",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Cushion",
+        "material": "natural or synthetic rubber",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "silk-dental-floss",
+    "name": "Silk dental floss in glass",
+    "category": "personal_care",
+    "aliases": [
+      "dental floss",
+      "silk floss",
+      "floss"
+    ],
+    "materials": [
+      "silk + candelilla or beeswax",
+      "glass container"
+    ],
+    "summary": "Silk floss composts; most floss is nylon or PTFE (a PFAS).",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Avoid PTFE 'glide' floss — it is a PFAS.",
+      "Refill the glass container."
+    ],
+    "components": [
+      {
+        "name": "Floss",
+        "material": "silk + wax",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Container",
+        "material": "glass + steel lid",
+        "end_of_life_type": "reusable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "pfas"
+    ],
+    "source_ids": [
+      "epa-pfas"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "toothpaste-tablets",
+    "name": "Toothpaste tablets in a glass jar",
+    "category": "personal_care",
+    "aliases": [
+      "toothpaste tabs",
+      "tooth tablets"
+    ],
+    "materials": [
+      "tablets",
+      "glass jar",
+      "refill pouch"
+    ],
+    "summary": "No squeezed-out plastic tube; refill the jar.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Check fluoride content with your dentist.",
+      "Refill pouches may be compostable film — check the certificate."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "deodorant-cardboard-tube",
+    "name": "Deodorant in a cardboard push-up tube",
+    "category": "personal_care",
+    "aliases": [
+      "natural deodorant",
+      "plastic free deodorant"
+    ],
+    "materials": [
+      "paperboard tube",
+      "wax-based balm"
+    ],
+    "summary": "A paperboard tube replaces a plastic stick.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "The inside is often wax-coated — tear up and compost or general waste depending on the coating."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  }
+]

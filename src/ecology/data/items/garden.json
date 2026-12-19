@@ -1,0 +1,364 @@
+[
+  {
+    "slug": "coir-pots",
+    "name": "Coir seedling pots",
+    "category": "garden",
+    "aliases": [
+      "coir pot",
+      "coconut pot"
+    ],
+    "materials": [
+      "coconut coir",
+      "natural latex binder (some)"
+    ],
+    "summary": "Plant the whole pot — roots grow through.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Some are bound with latex; break down slower.",
+      "Tear the rim below soil level to stop wicking."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "soil-health"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "peat-free-compost",
+    "name": "Peat-free potting mix",
+    "category": "garden",
+    "aliases": [
+      "potting soil",
+      "peat free",
+      "cocopeat"
+    ],
+    "materials": [
+      "compost",
+      "coir",
+      "bark"
+    ],
+    "summary": "Peat bogs store huge amounts of carbon; peat-free mixes leave them in place.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Cocopeat needs washing (salt) and is shipped long distances.",
+      "Bag is plastic — reuse it."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "soil-health",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "jute-garden-twine",
+    "name": "Jute garden twine",
+    "category": "garden",
+    "aliases": [
+      "jute twine",
+      "sutli"
+    ],
+    "materials": [
+      "jute"
+    ],
+    "summary": "Ties plants without plastic; rots away in a season.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Oiled jute (batching oil) is slower and less clean."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "biochar-soil-amendment",
+    "name": "Biochar soil amendment",
+    "category": "garden",
+    "aliases": [
+      "biochar",
+      "bio char"
+    ],
+    "materials": [
+      "pyrolysed plant waste"
+    ],
+    "summary": "Improves water and nutrient holding, and locks carbon in soil for a long time.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "It is designed NOT to break down quickly — it stays in soil for decades or more.",
+      "'Charge' it with compost or liquid feed first; raw biochar can absorb nutrients from plants.",
+      "Only from waste biomass; dose matters (typically a few % of soil volume)."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "biochar",
+      "soil-health"
+    ],
+    "source_ids": [
+      "ibi"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-plant-labels",
+    "name": "Wooden plant labels",
+    "category": "garden",
+    "aliases": [
+      "plant markers",
+      "plant tags"
+    ],
+    "materials": [
+      "untreated wood"
+    ],
+    "summary": "Replace plastic plant tags.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Write with pencil, not permanent marker."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "terracotta-olla",
+    "name": "Terracotta olla (buried clay irrigation pot)",
+    "category": "garden",
+    "aliases": [
+      "olla",
+      "clay irrigation pot"
+    ],
+    "materials": [
+      "unglazed fired clay"
+    ],
+    "summary": "An unglazed pot buried by plants seeps water slowly to the roots — can save a lot of watering.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Lasts years; broken pieces are inert."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "watersheds",
+      "soil-health"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-garden-canes",
+    "name": "Bamboo garden canes",
+    "category": "garden",
+    "aliases": [
+      "bamboo stakes",
+      "plant support"
+    ],
+    "materials": [
+      "bamboo"
+    ],
+    "summary": "Plant supports that last several seasons, then rot.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Plastic-coated steel stakes are the non-eco alternative."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "burlap-sacks",
+    "name": "Burlap / hessian sacks",
+    "category": "garden",
+    "aliases": [
+      "burlap",
+      "hessian",
+      "gunny bag",
+      "bori"
+    ],
+    "materials": [
+      "jute"
+    ],
+    "summary": "Frost covers, weed barriers, potato bags — then mulch.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Many 'gunny bags' now are woven polypropylene — check by burning a thread (plastic melts and beads)."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "soil-health"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "soil-biodegradable-mulch-film",
+    "name": "Soil-biodegradable mulch film",
+    "category": "garden",
+    "aliases": [
+      "mulch film",
+      "biodegradable mulch"
+    ],
+    "materials": [
+      "PBAT / PLA / starch blends"
+    ],
+    "summary": "Farm film certified to be ploughed in and break down in soil.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "Only films certified to EN 17033 or OK biodegradable SOIL qualify.",
+      "Breaks down over months to two years depending on climate.",
+      "Normal 'degradable' black film is oxo-plastic — avoid."
+    ],
+    "components": [],
+    "certifications": [
+      "ok-biodegradable"
+    ],
+    "root_ids": [
+      "ok-biodegradable",
+      "biodegradation-soil-marine"
+    ],
+    "source_ids": [
+      "tuv-austria",
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-worm-bin",
+    "name": "Wooden worm compost bin (vermicompost)",
+    "category": "garden",
+    "aliases": [
+      "vermicompost",
+      "worm bin",
+      "kenchua khad"
+    ],
+    "materials": [
+      "untreated wood"
+    ],
+    "summary": "Worms turn kitchen scraps into rich compost in a balcony box.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Use untreated wood; keep shaded and moist.",
+      "Red wigglers (Eisenia fetida) are the usual worms."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home",
+      "soil-health"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "seed-balls",
+    "name": "Seed balls",
+    "category": "garden",
+    "aliases": [
+      "seed bombs",
+      "beej gola"
+    ],
+    "materials": [
+      "clay",
+      "compost",
+      "native seeds"
+    ],
+    "summary": "Clay-and-compost balls that protect seeds until rain.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Use NATIVE seeds only — never invasive species.",
+      "Throw only where you have permission."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "soil-health"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "newspaper-seed-pots",
+    "name": "Newspaper seed pots",
+    "category": "garden",
+    "aliases": [
+      "paper pots"
+    ],
+    "materials": [
+      "newspaper"
+    ],
+    "summary": "Fold old newspaper into pots and plant them whole.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Avoid glossy magazine paper."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "circularity",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

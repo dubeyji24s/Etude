@@ -1,0 +1,331 @@
+[
+  {
+    "slug": "bio-acetate-frames",
+    "name": "Bio-acetate glasses frames",
+    "category": "eyewear",
+    "aliases": [
+      "bio acetate",
+      "eco acetate frames"
+    ],
+    "materials": [
+      "cellulose acetate with bio-based plasticiser",
+      "metal core wire and hinges",
+      "lenses"
+    ],
+    "summary": "Frames from cotton/wood cellulose with a plant-based plasticiser instead of a phthalate — the frame material can biodegrade, but only under specific conditions.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Biodegradation claims for bio-acetate are based on industrial/lab conditions — it will not vanish in a garden.",
+      "Hinges and the core wire are metal; lenses are a separate material.",
+      "Best: keep frames for years and replace only lenses."
+    ],
+    "components": [
+      {
+        "name": "Frame front and temples",
+        "material": "bio-acetate (cellulose acetate + bio-plasticiser)",
+        "end_of_life_type": "industrial_compostable",
+        "note": "Industrial conditions only."
+      },
+      {
+        "name": "Hinges and core wire",
+        "material": "nickel silver / steel",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Lenses",
+        "material": "CR-39, polycarbonate or mineral glass",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "bio-based-vs-biodegradable",
+      "compost-industrial"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.68,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "conventional-acetate-frames",
+    "name": "Conventional acetate frames",
+    "category": "eyewear",
+    "aliases": [
+      "acetate frames",
+      "zyl"
+    ],
+    "materials": [
+      "cellulose acetate + phthalate plasticiser"
+    ],
+    "summary": "Plant-cellulose based and durable, but the usual plasticisers are not eco and it doesn't biodegrade in practice.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Not compostable.",
+      "Keep and reuse; donate old glasses."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wood-frame-glasses",
+    "name": "Wooden frame glasses",
+    "category": "eyewear",
+    "aliases": [
+      "wood frames",
+      "wooden spectacles"
+    ],
+    "materials": [
+      "laminated wood",
+      "resin",
+      "metal hinges"
+    ],
+    "summary": "Thin wood layers are glued with resin for strength, so frames are not simply compostable.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Laminating resin and lacquer are plastics.",
+      "Hinges and screws are metal."
+    ],
+    "components": [
+      {
+        "name": "Frame",
+        "material": "wood laminate + resin",
+        "end_of_life_type": "mixed_check_components"
+      },
+      {
+        "name": "Hinges",
+        "material": "steel",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Lenses",
+        "material": "varies",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-sunglasses",
+    "name": "Bamboo-arm sunglasses",
+    "category": "eyewear",
+    "aliases": [
+      "bamboo sunglasses",
+      "wooden sunglasses"
+    ],
+    "materials": [
+      "bamboo temples",
+      "plastic front",
+      "polycarbonate lenses"
+    ],
+    "summary": "Usually only the arms are bamboo — the front and lenses are plastic.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Polycarbonate lenses are not biodegradable or commonly recycled.",
+      "'Eco sunglasses' marketing often ignores the lenses."
+    ],
+    "components": [
+      {
+        "name": "Temples (arms)",
+        "material": "bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Front",
+        "material": "plastic (PC/acetate)",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Lenses",
+        "material": "polycarbonate",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Hinges",
+        "material": "metal",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "recycled-metal-frames",
+    "name": "Titanium / stainless steel frames",
+    "category": "eyewear",
+    "aliases": [
+      "metal frames",
+      "titanium glasses"
+    ],
+    "materials": [
+      "titanium or stainless steel",
+      "nose pads"
+    ],
+    "summary": "Light, very durable and recyclable as metal; repairable.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Nose pads are silicone or PVC — replaceable.",
+      "Recycled-content titanium is better still."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "mineral-glass-lenses",
+    "name": "Mineral glass lenses",
+    "category": "eyewear",
+    "aliases": [
+      "glass lenses"
+    ],
+    "materials": [
+      "mineral glass"
+    ],
+    "summary": "Highly scratch-resistant and long-lasting; made from abundant minerals.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Not biodegradable (glass is inert) and not accepted in bottle recycling due to coatings.",
+      "Heavier and can shatter — not recommended for children or sports.",
+      "Long life is the eco benefit."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "lca"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cr39-lenses",
+    "name": "CR-39 plastic lenses",
+    "category": "eyewear",
+    "aliases": [
+      "cr39",
+      "plastic lenses",
+      "resin lenses"
+    ],
+    "materials": [
+      "CR-39 thermoset resin"
+    ],
+    "summary": "The common light plastic lens — a thermoset, so it cannot be melted and recycled.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Not biodegradable and not recyclable in practice.",
+      "Keep scratch-free with a case to extend life."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "polycarbonate-lenses",
+    "name": "Polycarbonate lenses",
+    "category": "eyewear",
+    "aliases": [
+      "pc lenses",
+      "impact resistant lenses"
+    ],
+    "materials": [
+      "polycarbonate"
+    ],
+    "summary": "Impact-resistant (safety, sports, kids) but a fossil plastic with no eco end of life in practice.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Technically recyclable as a thermoplastic, but lenses are almost never collected.",
+      "Choose it for safety where needed; make it last."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling",
+      "microplastics"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "castor-nylon-frames",
+    "name": "Castor-oil nylon frames",
+    "category": "eyewear",
+    "aliases": [
+      "bio nylon frames",
+      "plant based frames"
+    ],
+    "materials": [
+      "bio-based polyamide (castor oil)"
+    ],
+    "summary": "Made from castor beans instead of oil — bio-based, but NOT biodegradable.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Behaves like normal nylon at end of life.",
+      "Lower fossil-carbon input is the real benefit."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

@@ -1,0 +1,366 @@
+[
+  {
+    "slug": "fsc-hardwood-blocks",
+    "name": "Untreated FSC hardwood blocks",
+    "category": "toys",
+    "aliases": [
+      "wooden blocks",
+      "building blocks"
+    ],
+    "materials": [
+      "FSC beech / maple"
+    ],
+    "summary": "Plain hardwood blocks last for generations; untreated wood composts at the very end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Pass them on — they outlive childhood.",
+      "Untreated wood is home compostable but slow; small pieces faster."
+    ],
+    "components": [],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "fsc",
+      "reuse"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "water-based-painted-wooden-toy",
+    "name": "Wooden toy with water-based paint",
+    "category": "toys",
+    "aliases": [
+      "painted wooden toy",
+      "channapatna toys"
+    ],
+    "materials": [
+      "wood",
+      "water-based paint or lac"
+    ],
+    "summary": "Look for toy-safety tested paints (EN 71-3 / BIS IS 9873); Channapatna toys use natural lac colours.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Safety first: check for EN 71-3 or IS 9873 (heavy metals in paint).",
+      "Painted wood composts more slowly; paint residue stays."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "natural-rubber-teether",
+    "name": "Natural rubber teether",
+    "category": "toys",
+    "aliases": [
+      "teether",
+      "teething toy"
+    ],
+    "materials": [
+      "natural Hevea rubber"
+    ],
+    "summary": "100% natural rubber teethers avoid PVC and phthalates.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "Slow: natural rubber biodegrades in soil over years.",
+      "Latex allergy risk — check with a paediatrician.",
+      "One-piece designs avoid trapped water and mould."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "biodegradation-soil-marine"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "organic-cotton-plush",
+    "name": "Organic cotton soft toy",
+    "category": "toys",
+    "aliases": [
+      "soft toy",
+      "plush",
+      "teddy"
+    ],
+    "materials": [
+      "organic cotton",
+      "stuffing"
+    ],
+    "summary": "The shell is organic; what's inside decides the end of life.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Most stuffing is polyester fibrefill — choose wool, kapok or cotton fill.",
+      "Safety eyes are plastic; embroidered eyes are better."
+    ],
+    "components": [
+      {
+        "name": "Shell",
+        "material": "organic cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Stuffing",
+        "material": "polyester (common) or wool / kapok",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [
+      "gots"
+    ],
+    "root_ids": [
+      "textile-fibres",
+      "gots"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-puzzle",
+    "name": "Wooden jigsaw puzzle",
+    "category": "toys",
+    "aliases": [
+      "wood puzzle"
+    ],
+    "materials": [
+      "plywood or solid wood"
+    ],
+    "summary": "Reusable for years; plywood pieces contain glue.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Plywood/MDF uses resin glues — not clean compost.",
+      "Solid-wood puzzles are better."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-stacking-rings",
+    "name": "Wooden stacking rings",
+    "category": "toys",
+    "aliases": [
+      "stacker",
+      "ring stacker"
+    ],
+    "materials": [
+      "solid wood",
+      "plant oil finish"
+    ],
+    "summary": "A classic first toy, solid wood with oil finish.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Hand-wash; re-oil."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "beeswax-crayons",
+    "name": "Beeswax crayons",
+    "category": "toys",
+    "aliases": [
+      "crayons",
+      "wax crayons"
+    ],
+    "materials": [
+      "beeswax",
+      "pigments"
+    ],
+    "summary": "Beeswax instead of paraffin (from oil).",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Pigments are usually synthetic but tested safe (EN 71).",
+      "Beeswax breaks down slowly; stubs can be melted into new crayons."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "felted-wool-balls",
+    "name": "Felted wool balls",
+    "category": "toys",
+    "aliases": [
+      "felt balls",
+      "wool balls"
+    ],
+    "materials": [
+      "wool"
+    ],
+    "summary": "Soft, safe toys and garlands made of pure wool.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Acid dyes are synthetic; still small quantity.",
+      "Choking hazard under 3 years."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cardboard-playhouse",
+    "name": "Cardboard playhouse",
+    "category": "toys",
+    "aliases": [
+      "cardboard house",
+      "cardboard toy"
+    ],
+    "materials": [
+      "corrugated cardboard",
+      "ink"
+    ],
+    "summary": "Fun for months, then recycled with paper or composted.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Remove plastic tape and laminated parts.",
+      "Shredded plain cardboard also composts."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wooden-ride-on-toy",
+    "name": "Wooden ride-on / push toy",
+    "category": "toys",
+    "aliases": [
+      "balance bike",
+      "push walker"
+    ],
+    "materials": [
+      "wood",
+      "metal axles",
+      "rubber tyres"
+    ],
+    "summary": "Durable, repairable — a multi-part toy for passing on.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Tyres are often synthetic rubber or EVA.",
+      "Check for EN 71 / IS 9873 safety marks."
+    ],
+    "components": [
+      {
+        "name": "Body",
+        "material": "wood / plywood",
+        "end_of_life_type": "reusable"
+      },
+      {
+        "name": "Axles, bolts",
+        "material": "steel",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Tyres",
+        "material": "natural or synthetic rubber",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "sugarcane-pe-toys",
+    "name": "'Plant-based plastic' toys (sugarcane PE)",
+    "category": "toys",
+    "aliases": [
+      "bioplastic toys",
+      "plant plastic toys",
+      "sugarcane toys"
+    ],
+    "materials": [
+      "bio-polyethylene from sugarcane"
+    ],
+    "summary": "Bio-based polyethylene uses sugarcane instead of oil, but it is chemically the same plastic — it does NOT biodegrade.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Recyclable only where polyethylene toys are collected (rarely).",
+      "Never compostable — don't believe 'eco/biodegradable' labels on it."
+    ],
+    "components": [],
+    "certifications": [],
+    "greenwash_warning": true,
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  }
+]

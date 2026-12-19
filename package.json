@@ -10,7 +10,12 @@
     "preview": "vite preview",
     "build:artifact": "VITE_ARTIFACT=1 vite build",
     "test:roomfit": "node scripts/test-roomfit.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json",
+    "ecology:validate": "node scripts/ecology/validate.mjs",
+    "ecology:fix": "node scripts/ecology/autofix.mjs",
+    "ecology:links": "node scripts/ecology/linkcheck.mjs",
+    "ecology:research": "node scripts/ecology/research.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -27,8 +32,12 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.2.0",
     "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "seed-2026-12-19",
+    "started": "2026-12-19T00:00:00Z",
+    "kind": "seed",
+    "source": "Hand-written seed by the Étude build agent, checked against the named public sources in sources.json",
+    "candidates_found": 0,
+    "candidates_added_for_review": 0,
+    "auto_fixes": [],
+    "errors": [],
+    "notes": "First catalog. Items marked needs_review are shown with a warning until a person confirms them. Nothing in this seed is lab-tested by Étude."
+  },
+  {
+    "id": "autofix-2026-12-19T17-18-36-198Z",
+    "started": "2026-12-19T17:18:36.198Z",
+    "candidates_found": 0,
+    "candidates_added_for_review": 0,
+    "auto_fixes": [
+      "formatting / field order",
+      "synonyms cleaned"
+    ],
+    "errors": [],
+    "notes": "17 file(s) rewritten",
+    "kind": "autofix",
+    "source": "scripts/ecology/autofix.mjs"
+  }
+]

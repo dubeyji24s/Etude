@@ -1,0 +1,436 @@
+[
+  {
+    "slug": "gots-organic-cotton-towel",
+    "name": "GOTS organic cotton bath towel",
+    "category": "bedding_bath",
+    "aliases": [
+      "organic towel",
+      "bath towel"
+    ],
+    "materials": [
+      "organic cotton terry"
+    ],
+    "summary": "Certified organic cotton with restricted dyes; when worn out, the towel composts at home once cut into strips.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Check the label: some 'organic' towels have polyester hanging loops or borders — cut them off.",
+      "Use old towels as cleaning cloths first; compost at the very end."
+    ],
+    "components": [],
+    "certifications": [
+      "gots",
+      "oeko-tex"
+    ],
+    "better_choice": "GOTS label with licence number; undyed or light colours.",
+    "home_item": true,
+    "root_ids": [
+      "gots",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-bed-sheets",
+    "name": "Linen bed sheet set",
+    "category": "bedding_bath",
+    "aliases": [
+      "linen sheets",
+      "flax bedding"
+    ],
+    "materials": [
+      "linen"
+    ],
+    "summary": "Flax linen lasts for many years, softens with washing, and composts at home at the end.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Fitted sheets have elastic (synthetic rubber/polyester) — cut it out.",
+      "Duvet covers may have plastic buttons or a zip."
+    ],
+    "components": [
+      {
+        "name": "Linen fabric",
+        "material": "linen",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Fitted-sheet elastic",
+        "material": "polyester + synthetic rubber",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Closures",
+        "material": "wood/coconut buttons or a plastic/metal zip",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [
+      "oeko-tex"
+    ],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres",
+      "dyes"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "oekotex"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "hemp-sheets",
+    "name": "Hemp bed sheets",
+    "category": "bedding_bath",
+    "aliases": [
+      "hemp bedding"
+    ],
+    "materials": [
+      "hemp",
+      "sometimes cotton"
+    ],
+    "summary": "Very durable, low-input fibre; pure hemp or hemp-cotton cloth composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Remove fitted-sheet elastic and labels first.",
+      "Hemp-polyester blends are not compostable."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-lyocell-sheets",
+    "name": "Bamboo lyocell sheets",
+    "category": "bedding_bath",
+    "aliases": [
+      "bamboo sheets",
+      "bamboo bedding"
+    ],
+    "materials": [
+      "bamboo-pulp lyocell"
+    ],
+    "summary": "Bamboo pulp turned into fibre in a closed solvent loop — the better kind of 'bamboo' sheet.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Chemical processing trade-off: the bamboo plant is dissolved and re-spun; it is not a raw natural fibre.",
+      "Most 'bamboo' sheets are bamboo VISCOSE (rayon), which commonly uses carbon disulphide — ask which process.",
+      "Compostable only if unblended and without synthetic finishes."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Labelled 'lyocell from bamboo' with OEKO-TEX testing.",
+    "avoid": "'Bamboo' sheets that are viscose/rayon but marketed as natural.",
+    "home_item": true,
+    "root_ids": [
+      "lyocell-process",
+      "dyes"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-viscose-sheets",
+    "name": "Bamboo viscose (rayon) sheets",
+    "category": "bedding_bath",
+    "aliases": [
+      "bamboo rayon",
+      "bamboo viscose"
+    ],
+    "materials": [
+      "viscose from bamboo pulp"
+    ],
+    "summary": "Soft and plant-derived, but made with harsh chemistry; the fibre biodegrades, the process is the problem.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Viscose production commonly uses carbon disulphide and sodium hydroxide; poorly run mills pollute air and rivers.",
+      "The finished cellulose fibre does compost if unblended — slowly.",
+      "Several regulators (e.g. US FTC) require it to be labelled 'rayon/viscose from bamboo', not 'bamboo'."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Choose bamboo lyocell, linen or organic cotton instead.",
+    "root_ids": [
+      "lyocell-process",
+      "watersheds"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "organic-cotton-duvet-cover",
+    "name": "Organic cotton duvet cover",
+    "category": "bedding_bath",
+    "aliases": [
+      "quilt cover",
+      "razai cover",
+      "duvet"
+    ],
+    "materials": [
+      "organic cotton",
+      "buttons"
+    ],
+    "summary": "Organic cotton percale or sateen; separate the closures before composting.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Plastic snaps and zips do not compost.",
+      "Sateen may have a silicone softener finish."
+    ],
+    "components": [
+      {
+        "name": "Fabric",
+        "material": "organic cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Closures",
+        "material": "coconut shell / wood buttons or plastic snaps",
+        "end_of_life_type": "mixed_check_components",
+        "note": "Choose coconut or wood."
+      }
+    ],
+    "certifications": [
+      "gots"
+    ],
+    "home_item": true,
+    "root_ids": [
+      "gots",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wool-filled-comforter",
+    "name": "Wool-filled comforter",
+    "category": "bedding_bath",
+    "aliases": [
+      "wool duvet",
+      "wool quilt",
+      "razai"
+    ],
+    "materials": [
+      "wool batting",
+      "cotton cover"
+    ],
+    "summary": "Wool fill breathes and regulates temperature without polyester; both fill and cotton shell are natural.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Check that the batting has no polyester 'binder' fibres.",
+      "Takes a long time to compost — re-use fill for pet beds or insulation first."
+    ],
+    "components": [
+      {
+        "name": "Fill",
+        "material": "wool",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Shell",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "kapok-pillow",
+    "name": "Kapok-filled pillow",
+    "category": "bedding_bath",
+    "aliases": [
+      "kapok",
+      "silk cotton pillow",
+      "semal pillow"
+    ],
+    "materials": [
+      "kapok fibre",
+      "cotton cover"
+    ],
+    "summary": "Kapok (semal / silk-cotton tree) seed fluff is a traditional plant fill that needs no irrigation or pesticides.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Some 'kapok' pillows are blended with polyester fibre — check.",
+      "Remove zip before composting."
+    ],
+    "components": [
+      {
+        "name": "Fill",
+        "material": "kapok",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Cover",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.68,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "natural-latex-pillow",
+    "name": "Natural latex pillow",
+    "category": "bedding_bath",
+    "aliases": [
+      "latex pillow",
+      "rubber pillow"
+    ],
+    "materials": [
+      "natural latex (Hevea)",
+      "cotton cover"
+    ],
+    "summary": "Natural latex from rubber trees is long-lasting; pure natural latex slowly biodegrades.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "'Latex' is often blended with synthetic (SBR) latex — ask for 100% natural.",
+      "Natural latex breaks down over years, faster when shredded; not quick home compost.",
+      "Latex allergy warning."
+    ],
+    "components": [
+      {
+        "name": "Core",
+        "material": "natural latex (or blend)",
+        "end_of_life_type": "biodegradable_marine_or_soil",
+        "note": "Pure natural latex only — slow."
+      },
+      {
+        "name": "Cover",
+        "material": "organic cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "biodegradation-soil-marine"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.62,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "buckwheat-hull-pillow",
+    "name": "Buckwheat hull pillow",
+    "category": "bedding_bath",
+    "aliases": [
+      "buckwheat pillow"
+    ],
+    "materials": [
+      "buckwheat hulls",
+      "cotton cover"
+    ],
+    "summary": "Hulls are a farm by-product; they and the cotton cover both compost at home — remove the zip first.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Remove the zip.",
+      "Hulls can be used as garden mulch."
+    ],
+    "components": [
+      {
+        "name": "Fill",
+        "material": "buckwheat hulls",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Cover",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Zip",
+        "material": "metal or nylon",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-waffle-towel",
+    "name": "Linen waffle towel",
+    "category": "bedding_bath",
+    "aliases": [
+      "waffle towel",
+      "linen towel",
+      "gamcha"
+    ],
+    "materials": [
+      "linen"
+    ],
+    "summary": "Thin, quick-drying linen — dries faster (less energy) and composts at the end.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Cut off polyester loops or labels."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

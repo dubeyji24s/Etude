@@ -1,0 +1,121 @@
+[
+  {
+    "id": "gots",
+    "name": "Global Organic Textile Standard",
+    "url": "https://global-standard.org/",
+    "publisher": "Global Standard gGmbH",
+    "kind": "standard"
+  },
+  {
+    "id": "fsc",
+    "name": "Forest Stewardship Council",
+    "url": "https://fsc.org/",
+    "publisher": "FSC International",
+    "kind": "standard"
+  },
+  {
+    "id": "oekotex",
+    "name": "OEKO-TEX Standard 100",
+    "url": "https://www.oeko-tex.com/",
+    "publisher": "OEKO-TEX Association",
+    "kind": "standard"
+  },
+  {
+    "id": "european-bioplastics",
+    "name": "European Bioplastics — compostability (EN 13432) and bio-based vs biodegradable",
+    "url": "https://www.european-bioplastics.org/",
+    "publisher": "European Bioplastics e.V.",
+    "kind": "nonprofit"
+  },
+  {
+    "id": "astm",
+    "name": "ASTM D6400 — compostable plastics in municipal/industrial facilities",
+    "url": "https://www.astm.org/",
+    "publisher": "ASTM International",
+    "kind": "standard"
+  },
+  {
+    "id": "tuv-austria",
+    "name": "TÜV AUSTRIA OK compost HOME / OK biodegradable SOIL, WATER, MARINE",
+    "url": "https://www.tuvaustria.com/",
+    "publisher": "TÜV AUSTRIA",
+    "kind": "standard"
+  },
+  {
+    "id": "bpi",
+    "name": "Biodegradable Products Institute (industrial compost certification)",
+    "url": "https://bpiworld.org/",
+    "publisher": "BPI",
+    "kind": "standard"
+  },
+  {
+    "id": "epa-compost",
+    "name": "Composting at home",
+    "url": "https://www.epa.gov/recycle/composting-home",
+    "publisher": "US Environmental Protection Agency",
+    "kind": "government"
+  },
+  {
+    "id": "epa-pfas",
+    "name": "PFAS explained",
+    "url": "https://www.epa.gov/pfas",
+    "publisher": "US Environmental Protection Agency",
+    "kind": "government"
+  },
+  {
+    "id": "emf",
+    "name": "Circular economy introduction",
+    "url": "https://www.ellenmacarthurfoundation.org/",
+    "publisher": "Ellen MacArthur Foundation",
+    "kind": "nonprofit"
+  },
+  {
+    "id": "textile-exchange",
+    "name": "Textile Exchange — preferred fibres and materials",
+    "url": "https://textileexchange.org/",
+    "publisher": "Textile Exchange",
+    "kind": "nonprofit"
+  },
+  {
+    "id": "eu-sup",
+    "name": "EU Single-Use Plastics Directive (also restricts oxo-degradable plastics)",
+    "url": "https://environment.ec.europa.eu/topics/plastics/single-use-plastics_en",
+    "publisher": "European Commission",
+    "kind": "government"
+  },
+  {
+    "id": "c2c",
+    "name": "Cradle to Cradle Certified",
+    "url": "https://c2ccertified.org/",
+    "publisher": "Cradle to Cradle Products Innovation Institute",
+    "kind": "standard"
+  },
+  {
+    "id": "ibi",
+    "name": "International Biochar Initiative",
+    "url": "https://biochar-international.org/",
+    "publisher": "International Biochar Initiative",
+    "kind": "nonprofit"
+  },
+  {
+    "id": "unep",
+    "name": "UN Environment Programme — plastic pollution and watersheds",
+    "url": "https://www.unep.org/",
+    "publisher": "United Nations Environment Programme",
+    "kind": "government"
+  },
+  {
+    "id": "india-pwm",
+    "name": "India — Plastic Waste Management Rules (single-use plastic ban, 2022)",
+    "url": "https://cpcb.nic.in/",
+    "publisher": "Central Pollution Control Board, India",
+    "kind": "government"
+  },
+  {
+    "id": "wikipedia",
+    "name": "Wikipedia — general material background (used only as a starting point)",
+    "url": "https://en.wikipedia.org/",
+    "publisher": "Wikimedia Foundation",
+    "kind": "reference"
+  }
+]

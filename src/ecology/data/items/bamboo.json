@@ -1,0 +1,428 @@
+[
+  {
+    "slug": "bamboo-toothbrush",
+    "name": "Bamboo toothbrush",
+    "category": "bamboo",
+    "aliases": [
+      "eco toothbrush",
+      "wooden toothbrush"
+    ],
+    "materials": [
+      "bamboo",
+      "nylon bristles"
+    ],
+    "summary": "The handle composts; the bristles almost always do not.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Bristles are usually nylon-6 or nylon-4 — pull them out with pliers before composting the handle.",
+      "'Plant-based' or castor-oil bristles are bio-based nylon, still not home compostable.",
+      "Boar bristles are compostable but animal-derived."
+    ],
+    "components": [
+      {
+        "name": "Handle",
+        "material": "bamboo (sometimes waxed)",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Bristles",
+        "material": "nylon (or bio-based nylon)",
+        "end_of_life_type": "not_recoverable",
+        "note": "Pull out before composting."
+      }
+    ],
+    "certifications": [],
+    "better_choice": "Unvarnished handle, packaged in plain card.",
+    "avoid": "'100% biodegradable toothbrush' claims with nylon bristles.",
+    "root_ids": [
+      "bio-based-vs-biodegradable",
+      "microplastics"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.92,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-utensil-set",
+    "name": "Bamboo travel cutlery set",
+    "category": "bamboo",
+    "aliases": [
+      "bamboo cutlery",
+      "bamboo spoon fork"
+    ],
+    "materials": [
+      "bamboo",
+      "cotton pouch"
+    ],
+    "summary": "Reusable spoon, fork, knife and chopsticks in a cloth pouch replace hundreds of disposables.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Hand-wash and oil occasionally.",
+      "At the end, the bamboo pieces and cotton pouch compost at home (cut small)."
+    ],
+    "components": [
+      {
+        "name": "Utensils",
+        "material": "bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Pouch",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-cutting-board",
+    "name": "Bamboo cutting board",
+    "category": "bamboo",
+    "aliases": [
+      "chopping board",
+      "bamboo board"
+    ],
+    "materials": [
+      "laminated bamboo strips",
+      "adhesive"
+    ],
+    "summary": "Fast-renewing material and long-lasting, but strips are glued together.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "The glue (often urea- or melamine-formaldehyde) means it is not clean compost — prefer boards labelled formaldehyde-free.",
+      "Oil with food-safe mineral or coconut oil to extend life.",
+      "End of life: burn as fuel only if your local rules allow, or general waste."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Formaldehyde-free adhesive, FSC bamboo; or a single-piece hardwood board.",
+    "home_item": true,
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-serving-tray",
+    "name": "Bamboo serving tray",
+    "category": "bamboo",
+    "aliases": [
+      "bamboo tray"
+    ],
+    "materials": [
+      "bamboo",
+      "lacquer"
+    ],
+    "summary": "Durable home tray; the finish decides how eco it is at the end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Polyurethane lacquer is a plastic coating — not compostable.",
+      "Oiled or waxed finishes are better."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-planter",
+    "name": "Bamboo planter (solid cane)",
+    "category": "bamboo",
+    "aliases": [
+      "bamboo pot",
+      "bamboo plant pot"
+    ],
+    "materials": [
+      "solid bamboo"
+    ],
+    "summary": "A pot cut or woven from real bamboo cane breaks down in soil over time.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Many 'bamboo planters' are actually bamboo FIBRE + melamine resin — those are NOT compostable (see bamboo-fibre tableware).",
+      "Use a liner; wet soil shortens its life."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-fibre-melamine-tableware",
+    "name": "'Bamboo fibre' melamine tableware (avoid)",
+    "category": "bamboo",
+    "aliases": [
+      "bamboo fiber plates",
+      "bamboo cups kids",
+      "bamboo melamine"
+    ],
+    "materials": [
+      "bamboo powder",
+      "melamine-formaldehyde resin"
+    ],
+    "summary": "Sold as natural and biodegradable, but it is bamboo powder held together with melamine plastic.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "NOT compostable or biodegradable — the melamine binder is a thermoset plastic.",
+      "The EU banned bamboo-melamine food contact plastics (2021) because melamine and formaldehyde can migrate into hot food.",
+      "Cannot be recycled either."
+    ],
+    "components": [
+      {
+        "name": "Filler",
+        "material": "bamboo powder",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Binder",
+        "material": "melamine-formaldehyde resin",
+        "end_of_life_type": "not_recoverable",
+        "note": "Inseparable from the filler."
+      }
+    ],
+    "certifications": [],
+    "avoid": "Any kids' cup or plate described as 'bamboo fibre, biodegradable'.",
+    "greenwash_warning": true,
+    "root_ids": [
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "eu-sup",
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-dish-brush",
+    "name": "Bamboo dish brush with plant bristles",
+    "category": "bamboo",
+    "aliases": [
+      "dish brush",
+      "sisal brush",
+      "tampico brush"
+    ],
+    "materials": [
+      "bamboo or beech",
+      "sisal / tampico / coconut fibre"
+    ],
+    "summary": "Plant-fibre bristles in a wooden head — the whole brush composts at home.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "The bristles are held by a small metal wire or staple — remove it.",
+      "Replaceable-head versions save the handle."
+    ],
+    "components": [
+      {
+        "name": "Head and handle",
+        "material": "bamboo or beech",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Bristles",
+        "material": "sisal / tampico / coir",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Wire",
+        "material": "stainless steel",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-comb",
+    "name": "Bamboo or neem-wood comb",
+    "category": "bamboo",
+    "aliases": [
+      "wooden comb",
+      "neem comb",
+      "kangi"
+    ],
+    "materials": [
+      "bamboo or neem wood"
+    ],
+    "summary": "A single-material comb that lasts years and composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Varnished combs break down more slowly."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-charcoal-bag",
+    "name": "Bamboo charcoal air-freshening bag",
+    "category": "bamboo",
+    "aliases": [
+      "charcoal bag",
+      "activated charcoal bag"
+    ],
+    "materials": [
+      "bamboo charcoal",
+      "linen or cotton bag"
+    ],
+    "summary": "Absorbs odours and moisture; refresh in sunlight; at the end, crush into soil.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Recharge in the sun monthly; lasts 1–2 years.",
+      "Charcoal does not 'compost' — it stays in soil for a long time, like biochar (good for soil in small amounts).",
+      "Bag must be natural fibre."
+    ],
+    "components": [
+      {
+        "name": "Charcoal",
+        "material": "bamboo charcoal",
+        "end_of_life_type": "biodegradable_marine_or_soil",
+        "note": "Stable in soil; acts like biochar."
+      },
+      {
+        "name": "Bag",
+        "material": "linen / cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "biochar"
+    ],
+    "source_ids": [
+      "ibi"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-steamer-basket",
+    "name": "Bamboo steamer basket",
+    "category": "bamboo",
+    "aliases": [
+      "dim sum steamer",
+      "bamboo steamer"
+    ],
+    "materials": [
+      "bamboo",
+      "plant fibre lashing"
+    ],
+    "summary": "Traditional, plastic-free steamer that lasts years.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Some include metal staples; remove them."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-roller-blinds",
+    "name": "Bamboo roller blinds",
+    "category": "bamboo",
+    "aliases": [
+      "bamboo blinds",
+      "chik",
+      "chiks"
+    ],
+    "materials": [
+      "bamboo slats",
+      "cotton or polyester cord",
+      "plastic/metal mechanism"
+    ],
+    "summary": "Natural shade that cuts heat gain; the cords and mechanism end differently from the slats.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Separate the slats from cords and the roller.",
+      "Child safety: tie back cords."
+    ],
+    "components": [
+      {
+        "name": "Slats",
+        "material": "bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Cord",
+        "material": "cotton or polyester",
+        "end_of_life_type": "mixed_check_components"
+      },
+      {
+        "name": "Roller / brackets",
+        "material": "metal or plastic",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

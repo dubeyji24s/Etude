@@ -1,0 +1,268 @@
+[
+  {
+    "slug": "soapnuts-reetha",
+    "name": "Soapnuts (reetha)",
+    "category": "cleaning",
+    "aliases": [
+      "soapnut",
+      "reetha",
+      "ritha",
+      "soap nut"
+    ],
+    "materials": [
+      "dried Sapindus fruit shells"
+    ],
+    "summary": "Natural saponin washes clothes and hair; the used shells compost.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Weaker on heavy grease and in hard water.",
+      "Boil to make a liquid; reuse shells 3–4 times."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "watersheds",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "castile-soap",
+    "name": "Castile (plant-oil) soap",
+    "category": "cleaning",
+    "aliases": [
+      "castile",
+      "liquid soap",
+      "olive soap"
+    ],
+    "materials": [
+      "saponified plant oils"
+    ],
+    "summary": "Simple vegetable-oil soap that biodegrades readily in wastewater treatment.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "Breaks down readily in treated wastewater within days to weeks — but never use any soap directly in rivers or lakes.",
+      "Bars in paper beat liquids in plastic bottles."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "watersheds"
+    ],
+    "source_ids": [
+      "unep"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "vinegar-citrus-cleaner",
+    "name": "Vinegar + citrus peel cleaner",
+    "category": "cleaning",
+    "aliases": [
+      "vinegar cleaner",
+      "homemade cleaner",
+      "bio enzyme"
+    ],
+    "materials": [
+      "vinegar",
+      "citrus peels"
+    ],
+    "summary": "Peels steeped in vinegar make an all-purpose cleaner; peels compost after.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Don't use on marble or natural stone (acid etches it).",
+      "Never mix vinegar with bleach."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "watersheds",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "coir-broom",
+    "name": "Coconut coir or grass broom (jhadu)",
+    "category": "cleaning",
+    "aliases": [
+      "jhadu",
+      "broom",
+      "phool jhadu",
+      "seenk jhadu"
+    ],
+    "materials": [
+      "coconut midrib / grass",
+      "binding"
+    ],
+    "summary": "Traditional Indian brooms are plant fibres — compostable except plastic grips.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many have plastic handle grips or plastic binding.",
+      "The fibres compost slowly."
+    ],
+    "components": [
+      {
+        "name": "Bristles",
+        "material": "coconut midrib / grass",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Grip / binding",
+        "material": "plastic or cloth",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-mop-pads",
+    "name": "Washable cotton mop pads",
+    "category": "cleaning",
+    "aliases": [
+      "mop pad",
+      "pocha cloth"
+    ],
+    "materials": [
+      "cotton"
+    ],
+    "summary": "Replace disposable mop sheets and microfibre (which sheds plastic).",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Compost at the end only if not soaked in harsh chemicals."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "microplastics"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "glass-spray-bottle",
+    "name": "Refillable glass spray bottle",
+    "category": "cleaning",
+    "aliases": [
+      "spray bottle"
+    ],
+    "materials": [
+      "glass bottle",
+      "plastic trigger"
+    ],
+    "summary": "Refill with concentrate or homemade cleaner; the trigger is plastic.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Triggers contain a metal spring and mixed plastics — not recyclable.",
+      "Use a silicone sleeve against breakage."
+    ],
+    "components": [
+      {
+        "name": "Bottle",
+        "material": "glass",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Trigger",
+        "material": "mixed plastics + steel spring",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wool-dryer-balls",
+    "name": "Wool dryer balls",
+    "category": "cleaning",
+    "aliases": [
+      "dryer balls"
+    ],
+    "materials": [
+      "wool"
+    ],
+    "summary": "Replace single-use dryer sheets; shorten drying time.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Compost at the end."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "laundry-detergent-sheets",
+    "name": "Laundry detergent sheets (check)",
+    "category": "cleaning",
+    "aliases": [
+      "laundry strips",
+      "detergent sheets",
+      "pods"
+    ],
+    "materials": [
+      "detergent",
+      "PVA / PVOH film"
+    ],
+    "summary": "Light, plastic-free packaging — but the sheet itself is held together with PVA, a water-soluble polymer.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "PVA dissolves, but full biodegradation depends on wastewater treatment conditions; scientists disagree on how much is broken down.",
+      "Treat claims of '100% biodegradable' with caution."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "watersheds",
+      "microplastics"
+    ],
+    "source_ids": [
+      "unep"
+    ],
+    "confidence_score": 0.5,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  }
+]

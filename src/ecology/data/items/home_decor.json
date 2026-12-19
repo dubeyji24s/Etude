@@ -1,0 +1,1074 @@
+[
+  {
+    "slug": "rattan-basket",
+    "name": "Rattan basket",
+    "category": "home_decor",
+    "aliases": [
+      "cane basket",
+      "rattan storage"
+    ],
+    "materials": [
+      "rattan cane"
+    ],
+    "summary": "Rattan is a climbing palm harvested from living forests without felling trees; a pure rattan basket composts.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Many 'rattan look' baskets are plastic (PE resin wicker) — check the material line.",
+      "Lacquered or painted baskets break down slowly.",
+      "Rattan is thick: it can take a year or more in a heap; break it up."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Natural or oil-finished rattan, sustainably harvested.",
+    "avoid": "'All-weather wicker' (plastic).",
+    "home_item": true,
+    "root_ids": [
+      "forestry",
+      "compost-home"
+    ],
+    "source_ids": [
+      "fsc",
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "seagrass-basket",
+    "name": "Seagrass basket",
+    "category": "home_decor",
+    "aliases": [
+      "sea grass basket",
+      "belly basket"
+    ],
+    "materials": [
+      "seagrass",
+      "metal or wood frame (some)"
+    ],
+    "summary": "Woven from fast-growing marsh grass; the weave composts, wire frames don't.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many seagrass baskets have a hidden steel-wire frame — remove it.",
+      "Plastic liners in some designs."
+    ],
+    "components": [
+      {
+        "name": "Weave",
+        "material": "seagrass",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Frame",
+        "material": "steel wire (some)",
+        "end_of_life_type": "recyclable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "water-hyacinth-basket",
+    "name": "Water hyacinth basket",
+    "category": "home_decor",
+    "aliases": [
+      "hyacinth basket",
+      "jalkumbhi basket"
+    ],
+    "materials": [
+      "water hyacinth stems"
+    ],
+    "summary": "Made from an invasive water weed that chokes lakes — using it helps clear waterways.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Check for metal frames or plastic liners.",
+      "Keep dry to prevent mould."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "watersheds",
+      "compost-home"
+    ],
+    "source_ids": [
+      "unep"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "jute-rug",
+    "name": "Jute rug",
+    "category": "home_decor",
+    "aliases": [
+      "jute carpet",
+      "jute dhurrie",
+      "natural fibre rug"
+    ],
+    "materials": [
+      "jute",
+      "backing (some)"
+    ],
+    "summary": "Jute is a rain-fed Indian/Bangladeshi fibre; a plain woven jute rug composts at the end.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many jute rugs have a synthetic latex or PVC backing — that part is not compostable.",
+      "Jute-look rugs may be polypropylene — read the label.",
+      "Sheds fibres at first; keep dry (it stains with water)."
+    ],
+    "components": [
+      {
+        "name": "Weave",
+        "material": "jute",
+        "end_of_life_type": "home_compostable",
+        "note": "Cut into strips."
+      },
+      {
+        "name": "Backing",
+        "material": "synthetic latex / PVC (on some)",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "better_choice": "Hand-woven, backing-free jute with a natural-rubber or felt under-rug.",
+    "avoid": "Polypropylene 'jute look'.",
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "sisal-rug",
+    "name": "Sisal rug",
+    "category": "home_decor",
+    "aliases": [
+      "sisal carpet"
+    ],
+    "materials": [
+      "sisal (agave)",
+      "latex backing (most)"
+    ],
+    "summary": "Tough agave fibre; usually latex-backed.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Backings vary: natural latex is slow-biodegradable; synthetic latex is not."
+    ],
+    "components": [
+      {
+        "name": "Weave",
+        "material": "sisal",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Backing",
+        "material": "latex (natural or synthetic)",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wool-rug",
+    "name": "Hand-knotted wool rug",
+    "category": "home_decor",
+    "aliases": [
+      "wool carpet",
+      "kashmiri rug",
+      "bhadohi rug"
+    ],
+    "materials": [
+      "wool pile",
+      "cotton warp"
+    ],
+    "summary": "Lasts for decades, and both wool pile and cotton warp are natural fibres.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Hand-TUFTED rugs have a glued synthetic latex backing — not the same as hand-knotted.",
+      "Synthetic dyes and moth-proofing chemicals are common.",
+      "Child labour risk in rug supply chains — look for GoodWeave."
+    ],
+    "components": [
+      {
+        "name": "Pile",
+        "material": "wool",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Foundation",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres",
+      "reuse"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "terracotta-planter",
+    "name": "Terracotta planter",
+    "category": "home_decor",
+    "aliases": [
+      "terracotta pot",
+      "clay pot",
+      "gamla",
+      "mitti pot"
+    ],
+    "materials": [
+      "fired clay"
+    ],
+    "summary": "Unglazed fired clay — breathes, keeps roots healthy, and lasts for years.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Fired clay doesn't biodegrade, but broken pieces are inert — use as drainage crocks or crush into garden paths.",
+      "Kiln firing uses energy; long use is the eco part.",
+      "Painted 'terracotta-look' pots may be plastic."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "soil-health",
+      "reuse"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "ceramic-planter",
+    "name": "Glazed ceramic planter",
+    "category": "home_decor",
+    "aliases": [
+      "ceramic pot",
+      "stoneware planter",
+      "ceramic vase"
+    ],
+    "materials": [
+      "glazed stoneware / earthenware"
+    ],
+    "summary": "Long-lasting and inert; not compostable and not recyclable with glass.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Ceramic contaminates glass recycling — never put it in the glass bin.",
+      "Broken pieces: drainage crocks or mosaic."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cork-coasters",
+    "name": "Cork coasters",
+    "category": "home_decor",
+    "aliases": [
+      "cork coaster",
+      "cork mat"
+    ],
+    "materials": [
+      "cork bark granules",
+      "binder"
+    ],
+    "summary": "Cork is bark peeled from living oaks every ~9 years — the trees are not cut down.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Most coasters are AGGLOMERATED cork held with a polyurethane binder — not clean compost.",
+      "Solid natural-cork pieces compost slowly.",
+      "Cork can also be collected for recycling where schemes exist."
+    ],
+    "components": [
+      {
+        "name": "Cork granules",
+        "material": "cork oak bark",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Binder",
+        "material": "polyurethane (common) or natural",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "beeswax-candle",
+    "name": "Beeswax candle",
+    "category": "home_decor",
+    "aliases": [
+      "beeswax candles",
+      "pillar candle",
+      "taper candle"
+    ],
+    "materials": [
+      "beeswax",
+      "cotton wick"
+    ],
+    "summary": "Natural wax, cotton wick, no paraffin — clean-burning and plastic-free.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Container candles: the glass, tin or ceramic is separate — reuse or recycle it.",
+      "Wick tabs are metal; some cheap wicks have a zinc core.",
+      "Choose 100% beeswax (many are blended with paraffin)."
+    ],
+    "components": [
+      {
+        "name": "Wax",
+        "material": "beeswax",
+        "end_of_life_type": "home_compostable",
+        "note": "Leftover wax melts into new candles."
+      },
+      {
+        "name": "Wick",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Wick tab",
+        "material": "metal",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Container (if any)",
+        "material": "glass / ceramic / tin",
+        "end_of_life_type": "reusable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "soy-wax-candle",
+    "name": "Soy wax candle",
+    "category": "home_decor",
+    "aliases": [
+      "soy candle",
+      "scented candle"
+    ],
+    "materials": [
+      "soy wax",
+      "fragrance",
+      "wick"
+    ],
+    "summary": "Plant wax instead of paraffin; check for blends and synthetic fragrance.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "'Soy blend' can be mostly paraffin.",
+      "Soy farming is linked to deforestation in some regions.",
+      "Fragrance oils are usually synthetic."
+    ],
+    "components": [
+      {
+        "name": "Wax",
+        "material": "soy wax (check for paraffin blend)",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Wick",
+        "material": "cotton or wood",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Jar",
+        "material": "glass",
+        "end_of_life_type": "reusable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "forestry"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "dried-botanicals",
+    "name": "Dried flowers and grasses",
+    "category": "home_decor",
+    "aliases": [
+      "dried flowers",
+      "pampas grass",
+      "dried stems",
+      "bunny tail"
+    ],
+    "materials": [
+      "dried plants",
+      "sometimes dye / spray"
+    ],
+    "summary": "Last for months to years without water; plain dried stems compost.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Bleached, dyed, glittered or lacquer-sprayed stems are not clean compost.",
+      "Pampas grass is invasive in some regions — don't plant seeds.",
+      "Foam blocks (floral foam) are a plastic — avoid."
+    ],
+    "components": [],
+    "certifications": [],
+    "avoid": "Floral foam and glitter.",
+    "home_item": true,
+    "root_ids": [
+      "compost-home",
+      "microplastics"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-cushion-cover",
+    "name": "Linen cushion cover",
+    "category": "home_decor",
+    "aliases": [
+      "cushion cover",
+      "pillow cover",
+      "linen pillow"
+    ],
+    "materials": [
+      "linen",
+      "zip",
+      "insert"
+    ],
+    "summary": "Natural linen cover; choose a natural insert too.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Most inserts are polyester — choose kapok, wool or feather.",
+      "Zips are nylon/metal; envelope-back covers avoid them."
+    ],
+    "components": [
+      {
+        "name": "Cover",
+        "material": "linen",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Zip",
+        "material": "nylon or metal",
+        "end_of_life_type": "mixed_check_components"
+      },
+      {
+        "name": "Insert",
+        "material": "polyester (common) or kapok / feather",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wool-throw",
+    "name": "Wool throw blanket",
+    "category": "home_decor",
+    "aliases": [
+      "throw",
+      "blanket",
+      "shawl"
+    ],
+    "materials": [
+      "wool"
+    ],
+    "summary": "Warm, long-lasting and compostable at the end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Acrylic 'wool-feel' throws are plastic.",
+      "Wool composts at the end (cut up, slow)."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "reclaimed-wood-frame",
+    "name": "Reclaimed wood picture frame",
+    "category": "home_decor",
+    "aliases": [
+      "photo frame",
+      "wooden frame"
+    ],
+    "materials": [
+      "reclaimed wood",
+      "glass",
+      "backing board"
+    ],
+    "summary": "Gives old timber a second life.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Glass is window/picture glass — not for bottle recycling.",
+      "MDF backing contains resin."
+    ],
+    "components": [
+      {
+        "name": "Frame",
+        "material": "reclaimed wood",
+        "end_of_life_type": "reusable"
+      },
+      {
+        "name": "Glazing",
+        "material": "glass",
+        "end_of_life_type": "reusable"
+      },
+      {
+        "name": "Back",
+        "material": "MDF or card",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "circularity",
+      "forestry"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "fsc-solid-wood-furniture",
+    "name": "FSC solid wood furniture",
+    "category": "home_decor",
+    "aliases": [
+      "solid wood table",
+      "oak furniture",
+      "teak furniture",
+      "sheesham"
+    ],
+    "materials": [
+      "FSC solid wood",
+      "finish",
+      "hardware"
+    ],
+    "summary": "Solid wood can be repaired and refinished for generations — the most eco furniture is the one you keep.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Ask for FSC or reclaimed timber; teak and sheesham are often illegally logged.",
+      "Veneered MDF/particleboard ('engineered wood') uses formaldehyde resins and can't be refinished.",
+      "Oil or water-based finishes are better than PU lacquer."
+    ],
+    "components": [],
+    "certifications": [
+      "fsc"
+    ],
+    "home_item": true,
+    "root_ids": [
+      "fsc",
+      "forestry",
+      "circularity"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "recycled-glass-vase",
+    "name": "Recycled glass vase",
+    "category": "home_decor",
+    "aliases": [
+      "glass vase",
+      "recycled glass"
+    ],
+    "materials": [
+      "recycled glass"
+    ],
+    "summary": "Made from waste glass — melting cullet uses less energy than raw materials.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Decorative glass may not be accepted in bottle recycling."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "recycling",
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "macrame-wall-hanging",
+    "name": "Cotton or hemp macramé wall hanging",
+    "category": "home_decor",
+    "aliases": [
+      "macrame",
+      "wall hanging"
+    ],
+    "materials": [
+      "cotton or hemp cord",
+      "wooden dowel"
+    ],
+    "summary": "Natural cord on a wood dowel — both compost.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Check the cord isn't polyester or polypropylene.",
+      "Metal rings: remove."
+    ],
+    "components": [
+      {
+        "name": "Cord",
+        "material": "cotton / hemp",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Dowel",
+        "material": "wood",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "coir-doormat",
+    "name": "Coir doormat",
+    "category": "home_decor",
+    "aliases": [
+      "coconut doormat",
+      "door mat",
+      "payedan"
+    ],
+    "materials": [
+      "coconut coir",
+      "backing (some)"
+    ],
+    "summary": "Coconut husk fibre — a by-product of the coconut industry in Kerala and Tamil Nadu.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many coir mats have a PVC backing — not compostable.",
+      "Printed designs may use synthetic paint."
+    ],
+    "components": [
+      {
+        "name": "Fibre",
+        "material": "coir",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Backing",
+        "material": "PVC (on some)",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "paper-lantern-lamp",
+    "name": "Rice-paper lantern lamp",
+    "category": "home_decor",
+    "aliases": [
+      "paper lamp",
+      "paper lantern",
+      "akari"
+    ],
+    "materials": [
+      "paper (washi / mulberry)",
+      "bamboo or wire ribs",
+      "electrical parts"
+    ],
+    "summary": "Paper and bamboo shade; the electrical parts are separate e-waste.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "The cord, socket and bulb are e-waste — take them to an e-waste collection.",
+      "Use an LED bulb (cool, efficient)."
+    ],
+    "components": [
+      {
+        "name": "Shade",
+        "material": "paper + bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Ribs",
+        "material": "bamboo or steel wire",
+        "end_of_life_type": "mixed_check_components"
+      },
+      {
+        "name": "Cord and socket",
+        "material": "copper, PVC",
+        "end_of_life_type": "recyclable",
+        "note": "E-waste collection."
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "jute-basket-pouf",
+    "name": "Jute basket or pouf",
+    "category": "home_decor",
+    "aliases": [
+      "jute pouf",
+      "jute basket",
+      "jute ottoman"
+    ],
+    "materials": [
+      "jute",
+      "filling (poufs)"
+    ],
+    "summary": "Braided jute is a rain-fed natural fibre; a basket composts, a pouf depends on its filling.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Pouf fillings are often polystyrene beads or polyester — choose cotton waste, coir or wool fill.",
+      "Some baskets have a plastic or wire rim."
+    ],
+    "components": [
+      {
+        "name": "Braided shell",
+        "material": "jute",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Filling (poufs)",
+        "material": "polystyrene / polyester (common) or cotton / coir",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres",
+      "compost-home"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "rattan-cane-furniture",
+    "name": "Natural rattan and cane furniture",
+    "category": "home_decor",
+    "aliases": [
+      "rattan chair",
+      "cane chair",
+      "wicker chair",
+      "cane headboard",
+      "peacock chair"
+    ],
+    "materials": [
+      "rattan",
+      "cane webbing",
+      "wood frame (some)",
+      "cushion"
+    ],
+    "summary": "Rattan regrows quickly in living forests; natural rattan furniture is light, repairable and long-lived.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "'All-weather wicker' outdoor sets are PE plastic, not rattan.",
+      "Cushions are usually polyester foam — choose cotton/linen covers.",
+      "Cane webbing can be re-woven instead of replacing the piece."
+    ],
+    "components": [
+      {
+        "name": "Frame and weave",
+        "material": "rattan / cane",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Cushion",
+        "material": "foam + fabric",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "forestry",
+      "circularity"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-upholstered-furniture",
+    "name": "Linen-covered sofa, chair or bed",
+    "category": "home_decor",
+    "aliases": [
+      "linen sofa",
+      "linen chair",
+      "linen bed",
+      "upholstered"
+    ],
+    "materials": [
+      "linen cover",
+      "foam",
+      "wood/metal frame"
+    ],
+    "summary": "The natural linen cover is the eco part; the foam inside is usually polyurethane.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Polyurethane foam does not biodegrade — ask for natural latex, coir or wool padding.",
+      "Removable, washable covers make it last much longer.",
+      "'Performance linen' is usually a polyester blend."
+    ],
+    "components": [
+      {
+        "name": "Cover",
+        "material": "linen",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Padding",
+        "material": "polyurethane foam (common) or latex / coir / wool",
+        "end_of_life_type": "mixed_check_components"
+      },
+      {
+        "name": "Frame",
+        "material": "solid wood, plywood or steel",
+        "end_of_life_type": "reusable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres",
+      "circularity"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-home-textiles",
+    "name": "Cotton bedding, throws and poufs",
+    "category": "home_decor",
+    "aliases": [
+      "cotton bedsheet",
+      "cotton throw",
+      "cotton duvet",
+      "cotton pouf"
+    ],
+    "materials": [
+      "cotton"
+    ],
+    "summary": "Natural fibre that composts when worn out — but conventional cotton uses a lot of water and pesticide.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Look for GOTS organic or BCI cotton.",
+      "Remove polyester fill, zips and labels.",
+      "Cotton-polyester blends are not compostable."
+    ],
+    "components": [
+      {
+        "name": "Fabric",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Fill / trims",
+        "material": "polyester fill, zips, labels (vary)",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [
+      "gots"
+    ],
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres",
+      "gots"
+    ],
+    "source_ids": [
+      "gots",
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-lamp-shade",
+    "name": "Linen or cotton lamp shade",
+    "category": "home_decor",
+    "aliases": [
+      "lamp shade",
+      "fabric shade",
+      "drum shade"
+    ],
+    "materials": [
+      "linen or cotton",
+      "frame",
+      "electrical parts"
+    ],
+    "summary": "A natural-fabric shade on a metal frame; the cord, switch and bulb are separate e-waste.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many shades are laminated to a PVC/styrene liner — check before composting the fabric.",
+      "Take cord, socket and bulb to e-waste collection; use LED bulbs."
+    ],
+    "components": [
+      {
+        "name": "Fabric",
+        "material": "linen / cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Liner",
+        "material": "PVC or styrene laminate (many)",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Frame",
+        "material": "steel",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Electrics",
+        "material": "copper, PVC, LED",
+        "end_of_life_type": "recyclable",
+        "note": "E-waste collection."
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "recycling",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "emf"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

@@ -1,0 +1,378 @@
+[
+  {
+    "slug": "beeswax-food-wrap",
+    "name": "Beeswax food wraps",
+    "category": "kitchen",
+    "aliases": [
+      "beeswax wrap",
+      "wax wrap",
+      "cling film alternative"
+    ],
+    "materials": [
+      "cotton",
+      "beeswax",
+      "pine resin",
+      "jojoba oil"
+    ],
+    "summary": "Cotton coated with beeswax and resin — reusable for about a year, then compostable.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Wash in cool water only.",
+      "Not for raw meat.",
+      "At the end, cut into strips and compost or use as fire-starters."
+    ],
+    "components": [
+      {
+        "name": "Fabric",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Coating",
+        "material": "beeswax + resin + oil",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cast-iron-pan",
+    "name": "Cast iron pan / kadhai",
+    "category": "kitchen",
+    "aliases": [
+      "cast iron",
+      "iron kadai",
+      "lohe ki kadhai",
+      "tawa"
+    ],
+    "materials": [
+      "cast iron"
+    ],
+    "summary": "Lasts generations with seasoning, no PFAS non-stick coating, recyclable as scrap iron.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Avoid PTFE non-stick pans: the coating is a PFAS and wears off.",
+      "Re-season with oil."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse",
+      "pfas"
+    ],
+    "source_ids": [
+      "epa-pfas",
+      "emf"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "stainless-lunchbox",
+    "name": "Stainless steel lunch box (tiffin)",
+    "category": "kitchen",
+    "aliases": [
+      "tiffin",
+      "dabba",
+      "steel lunch box"
+    ],
+    "materials": [
+      "stainless steel"
+    ],
+    "summary": "The Indian tiffin — decades of use, recyclable at the end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Silicone seals (if any) are separate."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse",
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "glass-jars-bamboo-lids",
+    "name": "Glass storage jars with bamboo lids",
+    "category": "kitchen",
+    "aliases": [
+      "glass jars",
+      "storage jars",
+      "pantry jars"
+    ],
+    "materials": [
+      "glass",
+      "bamboo lid",
+      "silicone seal"
+    ],
+    "summary": "See what you have, refill from bulk stores — three materials, three end-of-life routes.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Separate the seal before recycling glass."
+    ],
+    "components": [
+      {
+        "name": "Jar",
+        "material": "glass",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Lid",
+        "material": "bamboo",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Seal",
+        "material": "silicone",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse",
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "coconut-coir-scrubber",
+    "name": "Coconut coir scrubber",
+    "category": "kitchen",
+    "aliases": [
+      "coir scrub",
+      "coconut scrubber",
+      "nariyal jaali"
+    ],
+    "materials": [
+      "coconut husk fibre"
+    ],
+    "summary": "Replaces plastic scourers that shed microplastics into drains.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Slow to compost (coir is tough) — months to a year."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "microplastics",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "swedish-dishcloth",
+    "name": "Cellulose sponge cloth (Swedish dishcloth)",
+    "category": "kitchen",
+    "aliases": [
+      "sponge cloth",
+      "swedish dish cloth"
+    ],
+    "materials": [
+      "cellulose (wood pulp)",
+      "cotton"
+    ],
+    "summary": "Absorbent, washable for months, compostable at the end.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Printed designs use inks; fine in small amounts.",
+      "Microwaving to sanitise works for many brands — check."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "silicone-food-bags",
+    "name": "Reusable silicone food bags",
+    "category": "kitchen",
+    "aliases": [
+      "silicone bags",
+      "stasher"
+    ],
+    "materials": [
+      "food-grade silicone"
+    ],
+    "summary": "Replace hundreds of zip-lock bags; not biodegradable.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Silicone is not biodegradable and is rarely recycled — use for years.",
+      "Better than single-use plastic only if used many times."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "lca"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "compost-caddy",
+    "name": "Kitchen compost caddy",
+    "category": "kitchen",
+    "aliases": [
+      "compost bin",
+      "kitchen bin",
+      "kitchen caddy"
+    ],
+    "materials": [
+      "steel / ceramic",
+      "charcoal filter"
+    ],
+    "summary": "Collects food scraps for composting — the item that makes all the others work.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Line with newspaper or certified OK compost HOME liners.",
+      "Empty every 2–3 days."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "compost-home",
+      "circularity"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-bread-bag",
+    "name": "Linen bread bag",
+    "category": "kitchen",
+    "aliases": [
+      "bread bag",
+      "roti cloth"
+    ],
+    "materials": [
+      "linen"
+    ],
+    "summary": "Keeps bread and rotis fresh without plastic.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Compost at the end (cut up)."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "clay-water-pot-matka",
+    "name": "Clay water pot (matka / surahi)",
+    "category": "kitchen",
+    "aliases": [
+      "matka",
+      "surahi",
+      "clay pot",
+      "ghada"
+    ],
+    "materials": [
+      "unglazed fired clay"
+    ],
+    "summary": "Cools water by evaporation through the clay — no electricity.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Clean weekly; replace when cracked.",
+      "Broken pieces are inert — use as plant drainage."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "soil-health",
+      "reuse"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "copper-bottle",
+    "name": "Copper water bottle",
+    "category": "kitchen",
+    "aliases": [
+      "copper bottle",
+      "tamba bottle"
+    ],
+    "materials": [
+      "copper"
+    ],
+    "summary": "Lasts for years; copper is highly recyclable.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Store only water — acidic drinks dissolve copper.",
+      "Health claims are not part of this eco rating."
+    ],
+    "components": [],
+    "certifications": [],
+    "home_item": true,
+    "root_ids": [
+      "reuse",
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]

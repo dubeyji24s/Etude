@@ -1,0 +1,478 @@
+[
+  {
+    "slug": "wooden-cutlery",
+    "name": "Wooden (birch) disposable cutlery",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "wooden spoon",
+      "wooden fork",
+      "ice cream spoon"
+    ],
+    "materials": [
+      "birch wood"
+    ],
+    "summary": "Uncoated wooden spoons and forks compost at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Single-use is still waste — reusable cutlery is better.",
+      "Waxed pieces break down a little more slowly."
+    ],
+    "components": [],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "compost-home",
+      "forestry"
+    ],
+    "source_ids": [
+      "epa-compost",
+      "fsc"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bagasse-plates",
+    "name": "Bagasse (sugarcane) plates and bowls",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "sugarcane plates",
+      "bagasse tableware"
+    ],
+    "materials": [
+      "sugarcane bagasse"
+    ],
+    "summary": "Moulded from sugarcane pulp left after juicing.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Many bagasse bowls are made grease-proof with PFAS — ask for 'PFAS-free' or 'no added fluorine'.",
+      "Thick pieces break down faster in industrial compost; home compost takes months.",
+      "Only certified OK compost HOME items are proven for a home heap."
+    ],
+    "components": [],
+    "certifications": [
+      "ok-compost-home",
+      "bpi"
+    ],
+    "root_ids": [
+      "pfas",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-pfas",
+      "bpi",
+      "tuv-austria"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "paper-plates",
+    "name": "Paper plates and cups",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "paper cup",
+      "paper plate"
+    ],
+    "materials": [
+      "paperboard",
+      "coating"
+    ],
+    "summary": "Most paper cups and plates have a thin plastic (PE) lining — they are not simply compostable.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "PE-lined cups need special recycling mills.",
+      "PLA-lined cups need industrial compost.",
+      "Uncoated plain paper plates compost at home."
+    ],
+    "components": [
+      {
+        "name": "Board",
+        "material": "paperboard",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Lining",
+        "material": "PE (common), PLA or aqueous coating",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "pla",
+      "recycling"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "areca-palm-leaf-plates",
+    "name": "Areca palm leaf plates",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "palm leaf plates",
+      "areca plates",
+      "supari plates"
+    ],
+    "materials": [
+      "fallen areca palm sheath"
+    ],
+    "summary": "Pressed from naturally fallen leaf sheaths with only heat and water — no glue or coating.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Breaks down in about 2 months in a home heap.",
+      "Not for very hot oily curries for long periods (may soften)."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "sal-leaf-pattal",
+    "name": "Sal / banana leaf plates (pattal, dona)",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "pattal",
+      "dona",
+      "leaf plate",
+      "banana leaf"
+    ],
+    "materials": [
+      "sal leaves",
+      "neem or bamboo pins"
+    ],
+    "summary": "India's traditional disposable plates: leaves stitched with twigs.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Machine-pressed versions sometimes have a plastic or foil backing — avoid those."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "mycelium-packaging",
+    "name": "Mycelium packaging",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "mushroom packaging",
+      "mycelium foam"
+    ],
+    "materials": [
+      "fungal mycelium grown on hemp / farm waste"
+    ],
+    "summary": "Grown, not manufactured: fungus binds farm waste into a shaped foam replacement.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Break into pieces for the compost; breaks down in about 30–45 days per producers' tests.",
+      "Still limited availability; heavier than polystyrene."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "mycelium",
+      "compost-home"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "moulded-pulp-tray",
+    "name": "Moulded pulp egg trays and inserts",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "egg carton",
+      "pulp tray",
+      "egg tray"
+    ],
+    "materials": [
+      "recycled paper pulp"
+    ],
+    "summary": "Made from recycled paper; recycles again or composts.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Great as compost 'browns' and seed-starter trays."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "pla-cup",
+    "name": "PLA clear 'compostable' cups",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "pla cup",
+      "corn cup",
+      "compostable cup"
+    ],
+    "materials": [
+      "PLA"
+    ],
+    "summary": "Clear plant-based plastic cups — industrial compost only.",
+    "end_of_life_type": "industrial_compostable",
+    "conditions_and_caveats": [
+      "Needs industrial composting at about 58 °C; does nothing in a home heap for a long time.",
+      "Looks like PET — contaminates plastic recycling.",
+      "Without an industrial composter nearby it is landfill."
+    ],
+    "components": [],
+    "certifications": [
+      "en-13432",
+      "astm-d6400",
+      "bpi"
+    ],
+    "root_ids": [
+      "pla",
+      "compost-industrial"
+    ],
+    "source_ids": [
+      "european-bioplastics",
+      "bpi"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "kraft-paper-bag",
+    "name": "Kraft paper bag",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "paper bag",
+      "brown bag"
+    ],
+    "materials": [
+      "kraft paper"
+    ],
+    "summary": "Recyclable and compostable — but heavier than plastic, so reuse it.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Food-greasy bags: compost instead of recycling.",
+      "Reuse several times to beat plastic on footprint."
+    ],
+    "components": [],
+    "certifications": [
+      "fsc"
+    ],
+    "root_ids": [
+      "recycling",
+      "lca"
+    ],
+    "source_ids": [
+      "fsc",
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cellulose-film",
+    "name": "Wood-pulp cellulose film",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "cellulose bag",
+      "cellophane",
+      "glassine window"
+    ],
+    "materials": [
+      "regenerated cellulose",
+      "coating"
+    ],
+    "summary": "Clear film made from wood pulp; some grades are certified home compostable.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Only grades certified OK compost HOME qualify; many 'cellophane' bags today are actually polypropylene.",
+      "Coatings matter."
+    ],
+    "components": [],
+    "certifications": [
+      "ok-compost-home"
+    ],
+    "root_ids": [
+      "ok-compost-home"
+    ],
+    "source_ids": [
+      "tuv-austria"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "home-compostable-bin-liner",
+    "name": "Certified home-compostable bin liners",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "compostable bags",
+      "garbage bag",
+      "bin bags"
+    ],
+    "materials": [
+      "starch blends / PBAT"
+    ],
+    "summary": "Bags certified to break down in home compost — the certificate is everything.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Look for 'OK compost HOME' or AS 5810. Bags marked only EN 13432 are industrial-only.",
+      "Often contain PBAT (a fossil-based compostable polymer).",
+      "They start breaking down in storage — use within months."
+    ],
+    "components": [],
+    "certifications": [
+      "ok-compost-home"
+    ],
+    "root_ids": [
+      "ok-compost-home",
+      "compost-home"
+    ],
+    "source_ids": [
+      "tuv-austria"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "corrugated-cardboard-box",
+    "name": "Corrugated cardboard box",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "cardboard box",
+      "carton",
+      "shipping box"
+    ],
+    "materials": [
+      "corrugated board",
+      "tape"
+    ],
+    "summary": "One of the most-recycled materials; also good compost 'browns'.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "Remove plastic tape and labels.",
+      "Wax-coated produce boxes don't recycle."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "recycling"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "starch-packing-peanuts",
+    "name": "Starch packing peanuts",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "packing peanuts",
+      "loose fill"
+    ],
+    "materials": [
+      "corn or potato starch"
+    ],
+    "summary": "Dissolve in water — test one under the tap. Polystyrene peanuts don't.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Dissolve in water or compost; don't pour large amounts down drains."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "oxo-degradable-bag",
+    "name": "'Oxo-degradable' plastic bag (avoid)",
+    "category": "foodservice_packaging",
+    "aliases": [
+      "degradable bag",
+      "oxo bag",
+      "d2w"
+    ],
+    "materials": [
+      "polyethylene + pro-oxidant additive"
+    ],
+    "summary": "Sold as 'degradable'; it only fragments into microplastics.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "NOT biodegradable or compostable — it crumbles into microplastic.",
+      "Restricted in the EU since 2021, and the additive can weaken recycled plastic.",
+      "Shown here so you can spot and avoid it."
+    ],
+    "components": [
+      {
+        "name": "Film",
+        "material": "polyethylene",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Additive",
+        "material": "pro-oxidant metal salts",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "avoid": "Any bag labelled 'oxo-degradable' or 'degradable' without a compost certificate.",
+    "greenwash_warning": true,
+    "root_ids": [
+      "oxo-degradable",
+      "microplastics"
+    ],
+    "source_ids": [
+      "eu-sup",
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  }
+]

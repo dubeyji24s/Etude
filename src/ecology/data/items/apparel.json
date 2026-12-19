@@ -1,0 +1,487 @@
+[
+  {
+    "slug": "organic-cotton-tshirt",
+    "name": "Organic cotton T-shirt (GOTS)",
+    "category": "apparel",
+    "aliases": [
+      "organic tee",
+      "cotton tee"
+    ],
+    "materials": [
+      "organic cotton"
+    ],
+    "summary": "Cotton grown without synthetic pesticides; the fabric itself breaks down in a home compost heap when cut up.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Sewing thread and the care label are often polyester — cut them out before composting.",
+      "Screen prints are usually plastisol (PVC) ink: cut printed areas off.",
+      "Best end of life: wear it for years, then reuse as rags."
+    ],
+    "components": [
+      {
+        "name": "Body fabric",
+        "material": "organic cotton jersey",
+        "end_of_life_type": "home_compostable",
+        "note": "Cut into small strips."
+      },
+      {
+        "name": "Sewing thread",
+        "material": "often polyester (ask for cotton thread)",
+        "end_of_life_type": "not_recoverable",
+        "note": "Polyester thread does not biodegrade."
+      },
+      {
+        "name": "Neck label",
+        "material": "polyester satin",
+        "end_of_life_type": "not_recoverable",
+        "note": "Cut out before composting."
+      }
+    ],
+    "certifications": [
+      "gots"
+    ],
+    "better_choice": "GOTS 'organic' (95%+) with cotton thread and no plastic print.",
+    "avoid": "Cotton-polyester blends sold as 'eco'.",
+    "root_ids": [
+      "textile-fibres",
+      "gots",
+      "dyes"
+    ],
+    "source_ids": [
+      "gots",
+      "textile-exchange"
+    ],
+    "confidence_score": 0.88,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "hemp-shirt",
+    "name": "Hemp shirt",
+    "category": "apparel",
+    "aliases": [
+      "hemp clothing"
+    ],
+    "materials": [
+      "hemp"
+    ],
+    "summary": "Hemp grows fast with little water and no pesticides needed; pure hemp cloth composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Only if 100% hemp (or hemp-linen/cotton) — many hemp shirts are blended with polyester or elastane.",
+      "Remove plastic buttons and polyester thread first.",
+      "Cut into small pieces; takes several months."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "100% hemp, natural or low-impact dye, corozo or wood buttons.",
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "linen-shirt",
+    "name": "Linen shirt",
+    "category": "apparel",
+    "aliases": [
+      "flax shirt"
+    ],
+    "materials": [
+      "linen (flax)"
+    ],
+    "summary": "Flax needs little irrigation in its home climates; undyed linen fabric composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Wrinkle-free linen may carry resin finishes — less compost-friendly.",
+      "Remove buttons and labels."
+    ],
+    "components": [],
+    "certifications": [
+      "oeko-tex"
+    ],
+    "better_choice": "European or OEKO-TEX tested linen, undyed or natural shades.",
+    "root_ids": [
+      "textile-fibres",
+      "dyes"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "tencel-lyocell-dress",
+    "name": "Lyocell (TENCEL™-type) dress",
+    "category": "apparel",
+    "aliases": [
+      "tencel dress",
+      "lyocell"
+    ],
+    "materials": [
+      "lyocell (wood cellulose)"
+    ],
+    "summary": "A wood-pulp fibre made in a closed loop that recovers almost all its solvent; the fibre itself is compostable.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Compostable only when unblended — many lyocell garments contain elastane or polyester.",
+      "Chemically processed (solvent is recycled) — still a manufactured fibre, not a raw plant.",
+      "Dark synthetic dyes slow breakdown."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Branded closed-loop lyocell, unblended.",
+    "avoid": "Generic viscose/rayon sold as 'natural'.",
+    "root_ids": [
+      "lyocell-process",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "merino-wool-sweater",
+    "name": "Merino wool sweater",
+    "category": "apparel",
+    "aliases": [
+      "woollen sweater",
+      "jumper"
+    ],
+    "materials": [
+      "merino wool"
+    ],
+    "summary": "Wool lasts for decades with care and is a protein fibre that biodegrades in soil and compost.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "'Superwash' (machine-washable) wool usually has a polymer coating — it breaks down more slowly.",
+      "Cut into small pieces; wool can take 6–12 months.",
+      "Animal welfare: look for mulesing-free (e.g. RWS)."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Non-superwash, mulesing-free wool; repair rather than replace.",
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "recycled-polyester-jacket",
+    "name": "Recycled polyester jacket",
+    "category": "apparel",
+    "aliases": [
+      "rpet jacket",
+      "recycled fleece"
+    ],
+    "materials": [
+      "recycled polyester (rPET)"
+    ],
+    "summary": "Uses old bottles instead of new oil, but it is still plastic: it never biodegrades and sheds microfibres in the wash.",
+    "end_of_life_type": "recyclable",
+    "conditions_and_caveats": [
+      "NOT biodegradable or compostable in any setting.",
+      "Textile-to-textile recycling exists but is rare — most ends in landfill or incineration.",
+      "Wash less, in a microfibre-catching bag, cold and full loads."
+    ],
+    "components": [],
+    "certifications": [],
+    "better_choice": "Buy only for real performance needs; keep it for many years.",
+    "avoid": "Calling it 'biodegradable'.",
+    "root_ids": [
+      "microplastics",
+      "recycling",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange",
+      "unep"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "organic-cotton-jeans",
+    "name": "Organic cotton jeans",
+    "category": "apparel",
+    "aliases": [
+      "denim",
+      "jeans"
+    ],
+    "materials": [
+      "organic cotton denim",
+      "metal",
+      "leather or PU patch"
+    ],
+    "summary": "The denim is compostable, but jeans are a multi-part item: rivets, zip, thread, patch and stretch fibre all end differently.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Most 'stretch' jeans contain 1–3% elastane — that part never biodegrades.",
+      "Indigo dye is synthetic; the fabric still composts slowly if cut small.",
+      "Better: resell, donate or turn into rags."
+    ],
+    "components": [
+      {
+        "name": "Denim fabric",
+        "material": "organic cotton (rigid, no elastane)",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Rivets and button",
+        "material": "copper / brass / steel",
+        "end_of_life_type": "recyclable",
+        "note": "Cut off; scrap metal."
+      },
+      {
+        "name": "Zip",
+        "material": "metal teeth on polyester tape",
+        "end_of_life_type": "mixed_check_components",
+        "note": "Cut out; not compostable."
+      },
+      {
+        "name": "Back patch",
+        "material": "leather, jacron paper or PU",
+        "end_of_life_type": "mixed_check_components",
+        "note": "PU patches are plastic."
+      },
+      {
+        "name": "Thread",
+        "material": "polyester or poly-core cotton",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [
+      "gots"
+    ],
+    "better_choice": "Rigid 100% organic cotton, button fly, jacron (paper) patch.",
+    "root_ids": [
+      "textile-fibres",
+      "dyes",
+      "gots"
+    ],
+    "source_ids": [
+      "gots",
+      "textile-exchange"
+    ],
+    "confidence_score": 0.85,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "wool-socks",
+    "name": "Wool socks",
+    "category": "apparel",
+    "aliases": [
+      "merino socks"
+    ],
+    "materials": [
+      "wool",
+      "nylon",
+      "elastane"
+    ],
+    "summary": "Hard-wearing socks need a little nylon and elastane, so they are not fully compostable.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Typical blend: 70–85% wool + nylon + elastane. Only the wool part breaks down.",
+      "Darn holes to make them last."
+    ],
+    "components": [
+      {
+        "name": "Wool yarn",
+        "material": "wool",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Reinforcement",
+        "material": "nylon + elastane",
+        "end_of_life_type": "not_recoverable",
+        "note": "Does not biodegrade."
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "silk-scarf",
+    "name": "Silk scarf (peace / ahimsa silk)",
+    "category": "apparel",
+    "aliases": [
+      "silk",
+      "ahimsa silk",
+      "eri silk"
+    ],
+    "materials": [
+      "silk"
+    ],
+    "summary": "Silk is a protein fibre that biodegrades; peace (ahimsa/eri) silk lets the moth leave the cocoon.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Heavy metal-salt weighting (used on some cheap silk) is not compost-friendly.",
+      "Breaks down slowly; cut small."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.72,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "canvas-sneakers-natural-rubber",
+    "name": "Canvas sneakers with natural-rubber soles",
+    "category": "apparel",
+    "aliases": [
+      "sneakers",
+      "shoes"
+    ],
+    "materials": [
+      "cotton canvas",
+      "natural rubber",
+      "glue"
+    ],
+    "summary": "Better than all-plastic trainers, but shoes are glued multi-part items — not compostable as a whole.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Natural rubber soles are often blended with synthetic rubber.",
+      "Glues, eyelets, laces and foam insoles must be separated.",
+      "Resole/repair to extend life."
+    ],
+    "components": [
+      {
+        "name": "Upper",
+        "material": "organic cotton canvas",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Sole",
+        "material": "natural rubber (often blended)",
+        "end_of_life_type": "mixed_check_components",
+        "note": "Pure natural rubber biodegrades over years; blends do not."
+      },
+      {
+        "name": "Eyelets",
+        "material": "metal",
+        "end_of_life_type": "recyclable"
+      },
+      {
+        "name": "Insole",
+        "material": "EVA foam or cork-latex",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "textile-fibres",
+      "circularity"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.7,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "khadi-cotton-kurta",
+    "name": "Khadi cotton kurta",
+    "category": "apparel",
+    "aliases": [
+      "khadi",
+      "handspun cotton",
+      "kurta"
+    ],
+    "materials": [
+      "hand-spun, hand-woven cotton"
+    ],
+    "summary": "Hand-spun, hand-woven cloth made with almost no machine energy; the cotton fabric composts at home.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Khadi is not automatically organic — the cotton may be conventionally grown.",
+      "Remove plastic buttons and polyester thread before composting."
+    ],
+    "components": [
+      {
+        "name": "Fabric",
+        "material": "khadi cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Buttons",
+        "material": "plastic, coconut shell or wood",
+        "end_of_life_type": "mixed_check_components",
+        "note": "Coconut and wood buttons compost; plastic does not."
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.75,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "corozo-buttons",
+    "name": "Corozo (tagua nut) buttons",
+    "category": "apparel",
+    "aliases": [
+      "tagua buttons",
+      "nut buttons",
+      "vegetable ivory"
+    ],
+    "materials": [
+      "tagua palm nut"
+    ],
+    "summary": "Buttons carved from the hard seed of the tagua palm — a natural, plastic-free alternative.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Very hard; it does biodegrade but over a long time — move them to your next garment instead.",
+      "Some are lacquered."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "confidence_score": 0.65,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  }
+]

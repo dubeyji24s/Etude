@@ -1,0 +1,287 @@
+[
+  {
+    "slug": "wheat-rye-stem-straw",
+    "name": "Wheat / rye stem straws",
+    "category": "straws",
+    "aliases": [
+      "grass straw",
+      "hay straw",
+      "wheat straw"
+    ],
+    "materials": [
+      "dried cereal stem"
+    ],
+    "summary": "The original straw: a hollow plant stem, a farm by-product.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Not gluten-free (trace risk for coeliacs).",
+      "Single-use; fine for drinks, not for very hot liquids."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bamboo-straw",
+    "name": "Bamboo straws",
+    "category": "straws",
+    "aliases": [
+      "bamboo straws",
+      "reusable bamboo straw"
+    ],
+    "materials": [
+      "bamboo"
+    ],
+    "summary": "Reusable for months with a cleaning brush, then composts.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Dry fully after washing to avoid mould.",
+      "Comes with a brush — choose one with plant bristles."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "pla-straw",
+    "name": "PLA 'compostable' straws",
+    "category": "straws",
+    "aliases": [
+      "pla straw",
+      "corn straw",
+      "bioplastic straw",
+      "plant plastic straw"
+    ],
+    "materials": [
+      "PLA"
+    ],
+    "summary": "Looks and behaves like plastic; it composts ONLY in industrial facilities.",
+    "end_of_life_type": "industrial_compostable",
+    "conditions_and_caveats": [
+      "Needs industrial composting at about 58 °C (EN 13432 / ASTM D6400). In a home heap, soil or sea it lasts for years.",
+      "Most Indian cities have no industrial composter that accepts it — it ends in landfill.",
+      "Contaminates PET recycling if mixed in."
+    ],
+    "components": [],
+    "certifications": [
+      "en-13432",
+      "astm-d6400"
+    ],
+    "avoid": "Calling it 'biodegradable'.",
+    "root_ids": [
+      "pla",
+      "compost-industrial"
+    ],
+    "source_ids": [
+      "european-bioplastics",
+      "astm",
+      "bpi"
+    ],
+    "confidence_score": 0.92,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "pha-straw",
+    "name": "PHA straws",
+    "category": "straws",
+    "aliases": [
+      "pha straw",
+      "marine biodegradable straw"
+    ],
+    "materials": [
+      "PHA"
+    ],
+    "summary": "One of the few plastic-like straws certified to biodegrade in soil and sea — slowly.",
+    "end_of_life_type": "biodegradable_marine_or_soil",
+    "conditions_and_caveats": [
+      "Only grades carrying OK biodegradable MARINE / SOIL certification qualify; check the certificate.",
+      "Takes months in nature, not days — still litter while it lasts.",
+      "Often blended with PLA or other polymers; blends may not qualify."
+    ],
+    "components": [],
+    "certifications": [
+      "ok-biodegradable"
+    ],
+    "root_ids": [
+      "pha",
+      "biodegradation-soil-marine"
+    ],
+    "source_ids": [
+      "tuv-austria",
+      "european-bioplastics"
+    ],
+    "confidence_score": 0.74,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "paper-straw",
+    "name": "Paper straws",
+    "category": "straws",
+    "aliases": [
+      "paper straws"
+    ],
+    "materials": [
+      "paper",
+      "glue",
+      "sometimes coatings"
+    ],
+    "summary": "Compostable in principle, but coatings matter.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Some studies (e.g. a 2023 Belgian study) found PFAS in many paper straws — look for 'PFAS-free'.",
+      "Food-soiled paper is usually rejected by paper recycling: compost instead.",
+      "Glue and inks must be food-safe."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "pfas",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-pfas",
+      "epa-compost"
+    ],
+    "confidence_score": 0.76,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "stainless-steel-straw",
+    "name": "Stainless steel straws",
+    "category": "straws",
+    "aliases": [
+      "metal straw",
+      "steel straw"
+    ],
+    "materials": [
+      "food-grade stainless steel"
+    ],
+    "summary": "Lasts for years; recyclable as scrap steel at the end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Higher making footprint — eco only if you actually reuse it many times.",
+      "Not for small children (rigid) — use silicone tips or glass with care."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "lca"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.9,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "glass-straw",
+    "name": "Glass straws",
+    "category": "straws",
+    "aliases": [
+      "borosilicate straw"
+    ],
+    "materials": [
+      "borosilicate glass"
+    ],
+    "summary": "Reusable, easy to see that it's clean, and inert.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Borosilicate glass is not accepted in normal bottle recycling.",
+      "Can break — not for children."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "rice-pasta-straw",
+    "name": "Rice / pasta straws",
+    "category": "straws",
+    "aliases": [
+      "edible straw",
+      "rice straw",
+      "pasta straw"
+    ],
+    "materials": [
+      "rice flour or durum wheat",
+      "tapioca starch"
+    ],
+    "summary": "Edible straws that soften after use and compost at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Gets soft in hot drinks after 20–30 minutes.",
+      "Wheat pasta versions contain gluten."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "bagasse-straw",
+    "name": "Sugarcane bagasse straws",
+    "category": "straws",
+    "aliases": [
+      "sugarcane straw"
+    ],
+    "materials": [
+      "bagasse fibre",
+      "binder"
+    ],
+    "summary": "Made from sugarcane waste — but many contain PLA or other binders.",
+    "end_of_life_type": "industrial_compostable",
+    "conditions_and_caveats": [
+      "Check the certificate: blends with PLA need industrial composting.",
+      "Only versions certified OK compost HOME can go in a home heap."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "pla",
+      "compost-industrial"
+    ],
+    "source_ids": [
+      "european-bioplastics",
+      "tuv-austria"
+    ],
+    "confidence_score": 0.66,
+    "verification_status": "needs_review",
+    "last_reviewed": "2026-12-19"
+  }
+]

@@ -36,7 +36,9 @@ import { matchRooms, layoutRoom } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
 import { QIBLA } from './louis.js'
 import { fmtInr, toUsd, toInr, ceilInr } from './currency.js'
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ecoMatchFor, isLuxury } from './ecology/ecoMatch.ts'
+import { useCatalogMode, setCatalogMode } from './ecology/ecoMode.js'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
 import { PRODUCT_FINDER_URL } from './firebase.config.js'
 import * as THREE from 'three'
@@ -413,6 +415,12 @@ export const ROOMS = [
 ]
 /** Running on the Étude website (not the Claude preview): The Edit and Louis live on the same site. */
 const ON_SITE = !import.meta.env.VITE_ARTIFACT
+// ÉTUDE ECOLOGY (owner, Dec 19, 2026): nexaedits.com/ecology — loads only when opened.
+const EcologySection = lazy(() => import('./EcologySection.jsx'))
+const ECO_PATH = '/ecology'
+const atEcology = () => typeof window !== 'undefined' && (window.location.pathname.replace(/\/+$/, '') === ECO_PATH || window.location.hash === '#ecology')
+/** Opens the Ecology page (optionally at one record) from anywhere in the app. */
+export const openEcology = (slug) => window.dispatchEvent(new CustomEvent('etude-ecology', { detail: { slug } }))
 const ROOM_BY_ID = Object.fromEntries(ROOMS.map((r) => [r.id, r]))
 
 /**
@@ -8705,23 +8713,40 @@ function LouisButton({ onClick, glassy, compact }) {
   )
 }
 
-function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, onLouis, budget, total, count, member, onSignOut }) {
+function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, onLouis, onEcology, budget, total, count, member, onSignOut }) {
   return (
     <nav className="pointer-events-auto flex items-center justify-between gap-3 px-3 py-4 min-[360px]:px-4 sm:px-6 sm:py-5 md:px-12 md:py-7">
       <Wordmark onClick={onHome} />
       <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
         {ON_SITE && (
           <>
-            <a href="/edit" className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+            <a href="/edit" className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
               The Edit
             </a>
           </>
         )}
-        <button onClick={onCatalog} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white lg:block">
+        <button onClick={onCatalog} className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white lg:block">
           Catalogue
         </button>
+        {onEcology && (
+          <a
+            href={ON_SITE ? ECO_PATH : '#ecology'}
+            onClick={(e) => {
+              e.preventDefault()
+              onEcology()
+            }}
+            className="hidden h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] text-[#bfe6c2]/90 transition hover:text-white min-[430px]:flex"
+            aria-label="Ecology — eco-friendly and biodegradable items"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4" aria-hidden="true">
+              <path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M5 19c3-4 6-6.5 10-8.5" strokeLinecap="round" />
+            </svg>
+            <span className="hidden md:inline">Ecology</span>
+          </a>
+        )}
         {!ON_SITE && (
-          <button onClick={onGlove} className="hidden rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+          <button onClick={onGlove} className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white xl:block">
             White-Glove Setup
           </button>
         )}
@@ -9602,6 +9627,31 @@ function BuyLinks({ p, compact = false }) {
   )
 }
 
+/** Leaf badge on any home product made of an eco material (owner, Dec 19: luxury OR eco — the member chooses). */
+function EcoTag({ p }) {
+  const m = ecoMatchFor(p)
+  if (!m) return null
+  const strong = m.level === 'strong'
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        openEcology(m.slug)
+      }}
+      title={`${m.note} Material match from the product name — check the listing. Tap for the full end-of-life breakdown.`}
+      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-[1px] text-[10px] normal-case tracking-normal transition hover:bg-[#9fd6a4]/20 ${strong ? 'border-[#9fd6a4]/50 text-[#bfe6c2]' : 'border-[#9fd6a4]/25 text-[#9fd6a4]/80'}`}
+      data-eco={m.slug}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-2.5 w-2.5" aria-hidden="true">
+        <path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M5 19c3-4 6-6.5 10-8.5" strokeLinecap="round" />
+      </svg>
+      {m.label}{strong ? '' : ' · partly'}
+    </button>
+  )
+}
+
 function RoomRow({ p, cfg, highlight, rowRef, onTier, onRemove }) {
   const alts = p.slot && p.tier !== 'find' && p.tier !== 'upload' && !p.extra ? candidatesFor(cfg.room, cfg.style, p.slot, p.variant) : []
   return (
@@ -9610,7 +9660,7 @@ function RoomRow({ p, cfg, highlight, rowRef, onTier, onRemove }) {
         {p.image && <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/15" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-white/40">
-            {p.brand} {p.isSponsored && <SponsoredBadge />} <Badge label={p.badge} />
+            {p.brand} {p.isSponsored && <SponsoredBadge />} <Badge label={p.badge} /> <EcoTag p={p} />
           </div>
           <div className="mt-0.5 text-[13px] leading-snug text-white/90">
                     {p.swatch && <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-white/30" style={{ background: p.swatch }} />}
@@ -9653,8 +9703,9 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState('All')
   const [limit, setLimit] = useState(60)
+  const mode = useCatalogMode() // 'all' | 'eco' | 'luxury' — the member's choice, every room and every style
   const dq = useDeferredValue(q)
-  useEffect(() => setLimit(60), [dq, group])
+  useEffect(() => setLimit(60), [dq, group, mode])
   const custom = cfg.style === 'custom'
   const results = useMemo(() => {
     const terms = dq.toLowerCase().split(/\s+/).filter(Boolean)
@@ -9666,17 +9717,19 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
     return source.filter((p) => {
       if (p.tier === 'signature' && !p.styles.includes(sty)) return false
       if (group !== 'All' && p.group !== group) return false
+      if (mode === 'eco' && !ecoMatchFor(p)) return false
+      if (mode === 'luxury' && !isLuxury(p)) return false
       if (!terms.every((t) => p.keywords.includes(t))) return false
       const k = `${p.name}|${p.price}`
       if (seen.has(k)) return false
       seen.add(k)
       return true
     })
-      .map((p) => ({ p, s: (p.badge === '#1 Viral' ? 3 : p.badge ? 1.5 : 0) + p.rating + (p.room === cfg.room ? 1.2 : 0) + (p.tier === 'find' ? 0.8 : 0) }))
+      .map((p) => ({ p, s: (p.badge === '#1 Viral' ? 3 : p.badge ? 1.5 : 0) + p.rating + (p.room === cfg.room ? 1.2 : 0) + (p.tier === 'find' ? 0.8 : 0) + (mode === 'eco' && ecoMatchFor(p)?.level === 'strong' ? 2 : 0) }))
       .sort((a, b) => b.s - a.s)
       .map((x) => x.p)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dq, group, cfg.style, cfg.room, cfg.palette])
+  }, [dq, group, mode, cfg.style, cfg.room, cfg.palette])
   const suggestions = ['recliner', 'books', 'wingback', 'candles', 'bean bag', 'wall art', 'pillows', 'monstera', 'oled']
   return (
     <div className="pb-4">
@@ -9699,6 +9752,31 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
             </button>
           )}
         </label>
+        <div className="mt-2.5 flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1" role="group" aria-label="Show all, eco choices or luxury">
+          {[
+            ['all', 'All'],
+            ['eco', 'Eco choices'],
+            ['luxury', 'Luxury'],
+          ].map(([id, label]) => (
+            <button key={id} onClick={() => setCatalogMode(id)} aria-pressed={mode === id} data-mode={id} className={`flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11.5px] transition ${mode === id ? (id === 'eco' ? 'bg-[#9fd6a4] text-black' : 'bg-white text-black') : 'text-white/60 hover:text-white'}`}>
+              {id === 'eco' && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3 w-3" aria-hidden="true">
+                  <path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M5 19c3-4 6-6.5 10-8.5" strokeLinecap="round" />
+                </svg>
+              )}
+              {label}
+            </button>
+          ))}
+        </div>
+        {mode === 'eco' && (
+          <div className="mt-2 text-[11px] leading-snug text-white/50">
+            Pieces made of natural materials. The leaf is read from the product name — check the listing.{' '}
+            <button onClick={() => openEcology()} className="text-[#bfe6c2] underline decoration-[#9fd6a4]/40 underline-offset-2 hover:text-white">
+              How each one ends its life
+            </button>
+          </div>
+        )}
         <div className="no-scrollbar mt-2.5 flex gap-1.5 overflow-x-auto">
           {CATALOG_GROUPS.map((g) => (
             <button key={g} onClick={() => setGroup(g)} className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] transition ${group === g ? 'border-white bg-white text-black' : 'border-white/12 text-white/60 hover:text-white'}`}>
@@ -9717,7 +9795,7 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
           </div>
         )}
       </div>
-      <div className="text-[11px] text-white/35">{results.length} pieces{group !== 'All' ? ` in ${group}` : ''} · prices are Amazon's live prices</div>
+      <div className="text-[11px] text-white/35">{results.length} {mode === 'eco' ? 'eco ' : mode === 'luxury' ? 'luxury ' : ''}pieces{group !== 'All' ? ` in ${group}` : ''} · prices are Amazon's live prices</div>
       <div className="mt-2 space-y-1.5">
         {results.slice(0, limit).map((p) => {
           const here = inRoomIds.has(p.id)
@@ -9728,7 +9806,7 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
               <div className="flex items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.12em] text-white/40">
-                    {p.brand} <Badge label={p.badge} />
+                    {p.brand} <Badge label={p.badge} /> <EcoTag p={p} />
                   </div>
                   <div className="mt-0.5 text-[13px] leading-snug text-white/90">
                     {p.swatch && <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-white/30" style={{ background: p.swatch }} />}
@@ -14797,6 +14875,30 @@ export default function App() {
   const [louisRun, setLouisRun] = useState(null)
   const [louisDone, setLouisDone] = useState(null)
   const [homeOpen, setHomeOpen] = useState(false)
+  // ECOLOGY page: its own address on the site (/ecology), #ecology in the preview. Back button closes it.
+  const [eco, setEco] = useState(() => (atEcology() ? { slug: null } : null))
+  const openEco = useCallback((slug = null) => {
+    setEco({ slug, key: Date.now() })
+    if (!atEcology()) window.history.pushState({ eco: 1 }, '', ON_SITE ? ECO_PATH : '#ecology')
+  }, [])
+  const closeEco = useCallback(() => {
+    setEco(null)
+    if (atEcology()) {
+      if (window.history.state?.eco) window.history.back()
+      else window.history.replaceState(null, '', ON_SITE ? '/' : window.location.pathname + window.location.search)
+    }
+  }, [])
+  useEffect(() => {
+    const onPop = () => setEco((e) => (atEcology() ? e || { slug: null } : null))
+    const onOpen = (ev) => openEco(ev.detail?.slug || null)
+    window.addEventListener('popstate', onPop)
+    window.addEventListener('etude-ecology', onOpen)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('etude-ecology', onOpen)
+    }
+  }, [openEco])
+  const ecoCount = useMemo(() => new Set(GLOBAL_PRODUCT_CATALOG.filter((p) => ecoMatchFor(p)).map((p) => p.name)).size, [])
   const [homeMatch, setHomeMatch] = useState(null) // null | 'capture' | 'wish'
   const [member, setMember] = useState(undefined) // undefined = still checking
   // LOUIS = THE PERSONAL SHOPPER (owner, Dec 18, 2026): the Louis button opens the shopper; arranging a room with Louis stays in the
@@ -15528,7 +15630,7 @@ export default function App() {
       <div className={`absolute inset-0 transition-opacity duration-[1600ms] ${ready ? 'opacity-100' : 'opacity-0'}`}>
         <Canvas
           shadows="soft"
-          frameloop={homeOpen ? 'never' : 'always'}
+          frameloop={homeOpen || eco ? 'never' : 'always'}
           dpr={dpr}
           camera={{ position: [7, 4.5, 7], fov: 36, near: 0.05, far: 60 }}
           gl={{ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
@@ -15569,6 +15671,7 @@ export default function App() {
             onAi={ai ? () => setAiOpen(true) : null}
             onLouis={openShopper}
             onHome3d={() => setHomeOpen(true)}
+            onEcology={() => openEco()}
             member={member}
             onSignOut={async () => {
               await signOut()
@@ -15631,6 +15734,7 @@ export default function App() {
                   { label: 'Louis, design this room', icon: Icon.spark, run: openLouis },
                   { label: 'Louis, arrange my pieces', icon: Icon.spark, run: arrangeWithLouis },
                   { label: 'My Home in 3D', icon: Icon.home, run: () => setHomeOpen(true) },
+                  { label: 'Ecology · eco choices', icon: Icon.spark, run: () => openEco() },
                   { label: 'Mood board & proposal', icon: Icon.grid, run: openBoard },
                   { label: 'Save this room', icon: Icon.heart, run: save },
                   { label: 'Add a piece from a photo', icon: Icon.upload, run: () => setModal('upload') },
@@ -15771,6 +15875,21 @@ export default function App() {
         </button>
       )}
       <UploadModal open={modal === 'upload'} onClose={() => setModal(null)} onPlace={placeUpload} accent={accent} z={homeOpen ? 'z-[75]' : undefined} />
+      {eco && (
+        <Suspense fallback={<div className="fixed inset-0 z-[80] grid place-items-center bg-[#0b0a09] text-[13px] text-white/50">Opening Ecology…</div>}>
+          <EcologySection
+            key={eco.key}
+            initialSlug={eco.slug}
+            ecoCount={ecoCount}
+            onClose={closeEco}
+            onEcoStudio={() => {
+              closeEco()
+              setCatalogMode('eco')
+              setDrawer({ open: true, tab: 'catalog' })
+            }}
+          />
+        </Suspense>
+      )}
       <HomeStudio
         open={homeOpen}
         onClose={() => setHomeOpen(false)}

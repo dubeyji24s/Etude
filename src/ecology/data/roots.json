@@ -1,0 +1,466 @@
+[
+  {
+    "id": "compost-home",
+    "name": "Home compost",
+    "kind": "process",
+    "summary": "A heap, bin or pit where food scraps, leaves and plant fibres are broken down by bacteria, fungi and worms at garden temperatures (usually 20–40 °C, sometimes warmer in the middle).",
+    "why_it_matters": "Only things that break down at these low temperatures can honestly be called home compostable. Most 'compostable' plastics cannot.",
+    "related": [
+      "compost-industrial",
+      "soil-health",
+      "ok-compost-home"
+    ],
+    "source_ids": [
+      "epa-compost",
+      "tuv-austria"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "compost-industrial",
+    "name": "Industrial compost",
+    "kind": "process",
+    "summary": "Large managed sites that hold material at about 55–60 °C with controlled moisture and turning for weeks to months.",
+    "why_it_matters": "PLA and most 'compostable' cups and cutlery need this. If your city has no such site (most Indian cities don't accept them), they end up in landfill like plastic.",
+    "related": [
+      "compost-home",
+      "en-13432",
+      "astm-d6400",
+      "bpi"
+    ],
+    "source_ids": [
+      "european-bioplastics",
+      "astm",
+      "bpi"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "biodegradation-soil-marine",
+    "name": "Biodegradation in soil and sea",
+    "kind": "process",
+    "summary": "Breakdown by microbes in open soil or sea water — far colder and slower than compost. Only some materials (natural fibres, PHA) are certified for it.",
+    "why_it_matters": "'Biodegradable' with no conditions or time limit means nearly nothing: given centuries, many things degrade. Look for a named test such as OK biodegradable SOIL or MARINE.",
+    "related": [
+      "ok-biodegradable",
+      "microplastics",
+      "watersheds"
+    ],
+    "source_ids": [
+      "tuv-austria",
+      "european-bioplastics"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "mycelium",
+    "name": "Mycelium",
+    "kind": "concept",
+    "summary": "The root-like network of fungi. It digests wood and plant matter in soil and can be grown on farm waste into packaging and leather-like sheets.",
+    "why_it_matters": "Mycelium is nature's recycler: it returns carbon and nutrients to the soil. Grown mycelium packaging is home compostable.",
+    "related": [
+      "soil-health",
+      "compost-home",
+      "circularity"
+    ],
+    "source_ids": [
+      "wikipedia"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "biochar",
+    "name": "Biochar",
+    "kind": "concept",
+    "summary": "Charcoal made by heating plant waste with little oxygen (pyrolysis), then added to soil.",
+    "why_it_matters": "It can hold water and nutrients in soil and lock carbon away for a long time. It should be 'charged' with compost before use and comes from waste biomass, not cut forests.",
+    "related": [
+      "soil-health",
+      "compost-home"
+    ],
+    "source_ids": [
+      "ibi"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "soil-health",
+    "name": "Soil health",
+    "kind": "system",
+    "summary": "Living soil: microbes, fungi, worms, organic matter and structure that hold water and feed plants.",
+    "why_it_matters": "Compost, mulch and biochar build it; peat digging, chemical overuse and plastic fragments harm it.",
+    "related": [
+      "compost-home",
+      "biochar",
+      "mycelium",
+      "watersheds"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "watersheds",
+    "name": "Watersheds",
+    "kind": "system",
+    "summary": "All the land that drains into one river, lake or sea. What we throw away on land travels downhill into it.",
+    "why_it_matters": "Plastic fragments, dyes, and cleaning chemicals reach rivers through drains and rain. Natural fibres, plant soaps and fewer microplastics protect the water we drink.",
+    "related": [
+      "microplastics",
+      "biodegradation-soil-marine",
+      "dyes"
+    ],
+    "source_ids": [
+      "unep"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "circularity",
+    "name": "Circularity (circular economy)",
+    "kind": "concept",
+    "summary": "Design out waste: keep products in use (repair, refill, reuse), then return materials either to nature (compost) or to industry (recycling).",
+    "why_it_matters": "The most eco item is usually the one used for the longest time. A durable steel straw used 1,000 times beats 1,000 'compostable' ones.",
+    "related": [
+      "reuse",
+      "compost-home",
+      "recycling"
+    ],
+    "source_ids": [
+      "emf",
+      "c2c"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "reuse",
+    "name": "Reuse and refill",
+    "kind": "concept",
+    "summary": "Using the same object many times — refillable pens, glass jars, cloth bags.",
+    "why_it_matters": "Reuse avoids making new things at all, which is where most of an item's footprint sits.",
+    "related": [
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "recycling",
+    "name": "Recycling",
+    "kind": "process",
+    "summary": "Melting or pulping a material back into new material. Works well for metals, glass, paper and card; poorly for mixed plastics and blended textiles.",
+    "why_it_matters": "'Recyclable' only counts where a collection stream exists. Mixed materials glued together are usually not recycled.",
+    "related": [
+      "circularity"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "microplastics",
+    "name": "Microplastics",
+    "kind": "concept",
+    "summary": "Plastic pieces under 5 mm — from breaking-down plastic, synthetic clothing fibres shed in the wash, and tyre dust.",
+    "why_it_matters": "They reach rivers, sea and soil and do not return to nature. Natural fibres and fewer plastics reduce them.",
+    "related": [
+      "watersheds",
+      "oxo-degradable"
+    ],
+    "source_ids": [
+      "unep"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "bio-based-vs-biodegradable",
+    "name": "Bio-based is not the same as biodegradable",
+    "kind": "concept",
+    "summary": "Bio-based means made from plants. Biodegradable means microbes can break it down. Sugarcane polyethylene is bio-based but not biodegradable; some fossil plastics are biodegradable.",
+    "why_it_matters": "'Plant-based plastic' toys and bottles usually behave exactly like normal plastic at end of life.",
+    "related": [
+      "compost-industrial",
+      "pla"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "pla",
+    "name": "PLA (polylactic acid)",
+    "kind": "concept",
+    "summary": "A plastic made from fermented plant sugars, used in 'compostable' cups, straws and cutlery.",
+    "why_it_matters": "It needs industrial compost (about 58 °C). In a home heap, soil or the sea it lasts for years, and it contaminates normal plastic recycling.",
+    "related": [
+      "compost-industrial",
+      "bio-based-vs-biodegradable"
+    ],
+    "source_ids": [
+      "european-bioplastics",
+      "bpi"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "pha",
+    "name": "PHA (polyhydroxyalkanoates)",
+    "kind": "concept",
+    "summary": "Polyesters made by bacteria. Some PHA grades are certified to biodegrade in soil and sea water.",
+    "why_it_matters": "One of the few plastics that can break down outside a factory — but slowly (months), and only the certified grades.",
+    "related": [
+      "biodegradation-soil-marine",
+      "ok-biodegradable"
+    ],
+    "source_ids": [
+      "tuv-austria",
+      "european-bioplastics"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "oxo-degradable",
+    "name": "Oxo-degradable plastic (avoid)",
+    "kind": "concept",
+    "summary": "Normal plastic with additives that make it crumble into fragments in sunlight and heat.",
+    "why_it_matters": "It does not biodegrade — it just becomes microplastic faster. The EU restricted it in 2021. Bags sold as 'degradable' are often this.",
+    "related": [
+      "microplastics"
+    ],
+    "source_ids": [
+      "eu-sup",
+      "european-bioplastics"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "pfas",
+    "name": "PFAS ('forever chemicals')",
+    "kind": "concept",
+    "summary": "Fluorinated chemicals used for grease and water resistance — in some paper plates, bagasse bowls, paper straws and outdoor fabrics.",
+    "why_it_matters": "They do not break down and can end up in compost, soil and water. Ask for 'PFAS-free' on moulded fibre and paper food ware.",
+    "related": [
+      "watersheds",
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-pfas"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "dyes",
+    "name": "Dyes and finishes",
+    "kind": "concept",
+    "summary": "Colours, wrinkle-free resins, flame retardants and water repellents added to textiles and wood.",
+    "why_it_matters": "A natural fibre with heavy synthetic finishes is less compost-friendly. Undyed or low-impact dyed items (OEKO-TEX/GOTS) are safer for skin, compost and rivers.",
+    "related": [
+      "watersheds",
+      "gots",
+      "oeko-tex"
+    ],
+    "source_ids": [
+      "oekotex",
+      "gots"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "lyocell-process",
+    "name": "Lyocell closed loop vs viscose",
+    "kind": "process",
+    "summary": "Both turn wood or bamboo pulp into fibre. Lyocell (e.g. TENCEL™ Lyocell) dissolves pulp in a solvent that is recovered and reused (around 99%). Viscose/rayon commonly uses carbon disulphide, which is toxic and often released.",
+    "why_it_matters": "'Bamboo fabric' is almost always bamboo viscose — a chemically processed fibre, not natural bamboo. Lyocell is the cleaner route; the resulting cellulose fibre is compostable if undyed and unblended.",
+    "related": [
+      "dyes",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "textile-fibres",
+    "name": "Natural vs synthetic fibres",
+    "kind": "concept",
+    "summary": "Plant fibres (cotton, linen, hemp, jute) and animal fibres (wool, silk) biodegrade; polyester, nylon, acrylic and elastane do not.",
+    "why_it_matters": "A 95% cotton / 5% elastane fabric cannot be fully composted. Sewing thread is often polyester — even in '100% cotton' garments.",
+    "related": [
+      "microplastics",
+      "lyocell-process",
+      "dyes"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "forestry",
+    "name": "Responsible forestry",
+    "kind": "system",
+    "summary": "Wood, cork, rattan and paper from forests managed so they regrow and keep their wildlife.",
+    "why_it_matters": "FSC-certified wood and paper, reclaimed timber and fast-renewing plants (bamboo, rattan, cork bark) avoid deforestation.",
+    "related": [
+      "fsc"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "gots",
+    "name": "GOTS — Global Organic Textile Standard",
+    "kind": "standard",
+    "summary": "Certifies textiles with at least 70% organic fibre ('made with organic') or 95% ('organic'), and restricts harmful dyes and chemicals through the whole supply chain.",
+    "why_it_matters": "The strongest common label for organic cotton, linen and wool clothing, towels and sheets.",
+    "related": [
+      "dyes",
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "fsc",
+    "name": "FSC — Forest Stewardship Council",
+    "kind": "standard",
+    "summary": "Certifies wood, paper and other forest products from responsibly managed or recycled sources.",
+    "why_it_matters": "Look for FSC 100% or FSC Recycled on wooden toys, furniture, pencils and paper.",
+    "related": [
+      "forestry"
+    ],
+    "source_ids": [
+      "fsc"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "oeko-tex",
+    "name": "OEKO-TEX STANDARD 100",
+    "kind": "standard",
+    "summary": "Tests finished textiles for a long list of harmful substances.",
+    "why_it_matters": "Means the product is tested safe for skin — it does NOT mean organic or biodegradable.",
+    "related": [
+      "dyes",
+      "gots"
+    ],
+    "source_ids": [
+      "oekotex"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "en-13432",
+    "name": "EN 13432 (Europe)",
+    "kind": "standard",
+    "summary": "The European standard for packaging that breaks down in INDUSTRIAL composting within about 12 weeks.",
+    "why_it_matters": "An EN 13432 mark alone does not mean home compostable.",
+    "related": [
+      "compost-industrial",
+      "astm-d6400"
+    ],
+    "source_ids": [
+      "european-bioplastics"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "astm-d6400",
+    "name": "ASTM D6400 (USA)",
+    "kind": "standard",
+    "summary": "The US standard for plastics designed to compost in municipal or industrial facilities.",
+    "why_it_matters": "Like EN 13432, it is an industrial-compost standard.",
+    "related": [
+      "compost-industrial",
+      "en-13432",
+      "bpi"
+    ],
+    "source_ids": [
+      "astm"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "bpi",
+    "name": "BPI certified compostable",
+    "kind": "standard",
+    "summary": "North American certification that a product meets ASTM D6400/D6868 and is PFAS-free by intent (since 2020).",
+    "why_it_matters": "Still an industrial-compost label.",
+    "related": [
+      "astm-d6400",
+      "pfas"
+    ],
+    "source_ids": [
+      "bpi"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "ok-compost-home",
+    "name": "OK compost HOME",
+    "kind": "standard",
+    "summary": "TÜV AUSTRIA certification that a product breaks down in a home compost heap at lower temperatures (about 20–30 °C) within 12 months.",
+    "why_it_matters": "The label to look for if you want to compost a bag, film or cup in your own garden.",
+    "related": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "tuv-austria"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "ok-biodegradable",
+    "name": "OK biodegradable SOIL / WATER / MARINE",
+    "kind": "standard",
+    "summary": "TÜV AUSTRIA certifications that a material biodegrades in soil, fresh water or sea water within set time limits.",
+    "why_it_matters": "The only honest basis for a 'biodegrades in nature' claim on a plastic-like product.",
+    "related": [
+      "biodegradation-soil-marine",
+      "pha"
+    ],
+    "source_ids": [
+      "tuv-austria"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "c2c",
+    "name": "Cradle to Cradle Certified",
+    "kind": "standard",
+    "summary": "Rates products on material health, circularity, clean air and climate, water and soil stewardship, and social fairness.",
+    "why_it_matters": "Covers the whole product, not one claim.",
+    "related": [
+      "circularity"
+    ],
+    "source_ids": [
+      "c2c"
+    ],
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "id": "lca",
+    "name": "Life-cycle thinking",
+    "kind": "concept",
+    "summary": "Counting an item's impact from raw material to factory, shipping, use, and end of life.",
+    "why_it_matters": "A cotton tote must be reused many times to beat a thin plastic bag on climate; reuse is what makes it eco.",
+    "related": [
+      "circularity",
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "last_reviewed": "2026-12-19"
+  }
+]

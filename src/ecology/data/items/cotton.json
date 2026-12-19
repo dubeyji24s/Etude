@@ -1,0 +1,343 @@
+[
+  {
+    "slug": "paper-stem-cotton-swabs",
+    "name": "Unbleached cotton swabs with paper stems",
+    "category": "cotton",
+    "aliases": [
+      "cotton buds",
+      "ear buds",
+      "q-tips"
+    ],
+    "materials": [
+      "cotton",
+      "paper stem"
+    ],
+    "summary": "Paper or bamboo stem with cotton tips — both parts compost at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Never flush them — they block drains and reach rivers.",
+      "Swabs used with makeup or oils break down more slowly.",
+      "Plastic-stem buds are banned in India and the EU."
+    ],
+    "components": [
+      {
+        "name": "Tips",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Stem",
+        "material": "paper or bamboo",
+        "end_of_life_type": "home_compostable"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "watersheds",
+      "compost-home"
+    ],
+    "source_ids": [
+      "india-pwm",
+      "eu-sup"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "standard_referenced",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "reusable-cotton-rounds",
+    "name": "Reusable organic cotton makeup rounds",
+    "category": "cotton",
+    "aliases": [
+      "cotton pads",
+      "makeup remover pads"
+    ],
+    "materials": [
+      "organic cotton"
+    ],
+    "summary": "Washable rounds replace thousands of single-use pads.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Wash in a mesh bag.",
+      "At the end they compost at home if 100% cotton; bamboo-viscose/polyester blends do not."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-twine",
+    "name": "Cotton twine",
+    "category": "cotton",
+    "aliases": [
+      "kitchen string",
+      "cotton string",
+      "baker's twine"
+    ],
+    "materials": [
+      "cotton"
+    ],
+    "summary": "For tying parcels, plants and food — composts at home.",
+    "end_of_life_type": "home_compostable",
+    "conditions_and_caveats": [
+      "Coloured baker's twine may be polyester blends."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "compost-home"
+    ],
+    "source_ids": [
+      "epa-compost"
+    ],
+    "confidence_score": 0.86,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "canvas-tote",
+    "name": "Cotton canvas tote bag",
+    "category": "cotton",
+    "aliases": [
+      "jhola",
+      "cloth bag",
+      "shopping bag"
+    ],
+    "materials": [
+      "cotton canvas"
+    ],
+    "summary": "A tote is only eco if it is used many times — cotton has a high growing footprint.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Life-cycle studies suggest a cotton tote must be reused dozens to hundreds of times to beat a thin plastic bag on climate.",
+      "Large plastic prints stop it composting — cut them off.",
+      "Don't collect more totes than you use."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "lca",
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-bath-mat",
+    "name": "Cotton bath mat",
+    "category": "cotton",
+    "aliases": [
+      "bath mat",
+      "bathroom mat",
+      "foot mat"
+    ],
+    "materials": [
+      "cotton",
+      "anti-slip backing"
+    ],
+    "summary": "Woven cotton mats compost; mats with rubbery anti-slip backing are mixed.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Anti-slip backings are usually synthetic latex or PVC dots — not compostable.",
+      "Flat-woven reversible mats have no backing."
+    ],
+    "components": [
+      {
+        "name": "Pile / weave",
+        "material": "cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Backing",
+        "material": "synthetic latex / PVC (on some)",
+        "end_of_life_type": "not_recoverable"
+      }
+    ],
+    "certifications": [],
+    "better_choice": "Flat-woven, backing-free, plus a natural-rubber under-mat if needed.",
+    "home_item": true,
+    "root_ids": [
+      "textile-fibres"
+    ],
+    "source_ids": [
+      "textile-exchange"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-mesh-produce-bags",
+    "name": "Cotton mesh produce bags",
+    "category": "cotton",
+    "aliases": [
+      "vegetable bags",
+      "sabzi bag",
+      "net bags"
+    ],
+    "materials": [
+      "cotton mesh"
+    ],
+    "summary": "Replace thin plastic produce bags at the market.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Drawstring toggles may be plastic — remove before composting."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.84,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-dish-cloth",
+    "name": "Cotton dish cloth",
+    "category": "cotton",
+    "aliases": [
+      "kitchen towel",
+      "duster",
+      "pocha"
+    ],
+    "materials": [
+      "cotton"
+    ],
+    "summary": "Washable cloth instead of paper towels or microfibre (which sheds plastic).",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Compost at the end only if it wasn't used with harsh chemicals."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse",
+      "microplastics"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.82,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-handkerchief",
+    "name": "Cotton handkerchief",
+    "category": "cotton",
+    "aliases": [
+      "hanky",
+      "rumal"
+    ],
+    "materials": [
+      "cotton"
+    ],
+    "summary": "Reusable instead of tissues; composts at the end.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Wash hot after illness."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.8,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "cotton-coffee-filter",
+    "name": "Reusable cotton coffee / tea filter",
+    "category": "cotton",
+    "aliases": [
+      "cloth filter",
+      "chai strainer cloth"
+    ],
+    "materials": [
+      "unbleached cotton"
+    ],
+    "summary": "Replaces paper filters for months; composts at the end along with grounds.",
+    "end_of_life_type": "reusable",
+    "conditions_and_caveats": [
+      "Wire-ring versions: remove the ring."
+    ],
+    "components": [],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "emf"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  },
+  {
+    "slug": "organic-cotton-period-pads",
+    "name": "Organic cotton cloth period pads",
+    "category": "cotton",
+    "aliases": [
+      "cloth pads",
+      "reusable pads",
+      "sanitary pads"
+    ],
+    "materials": [
+      "organic cotton",
+      "PUL leak layer (some)"
+    ],
+    "summary": "Washable pads last for years instead of plastic-backed disposables.",
+    "end_of_life_type": "mixed_check_components",
+    "conditions_and_caveats": [
+      "Many have a polyurethane-laminated (PUL) waterproof layer — not compostable.",
+      "Snaps are usually plastic."
+    ],
+    "components": [
+      {
+        "name": "Absorbent layers",
+        "material": "organic cotton",
+        "end_of_life_type": "home_compostable"
+      },
+      {
+        "name": "Leak layer",
+        "material": "PUL (polyester + polyurethane)",
+        "end_of_life_type": "not_recoverable"
+      },
+      {
+        "name": "Snaps",
+        "material": "plastic or metal",
+        "end_of_life_type": "mixed_check_components"
+      }
+    ],
+    "certifications": [],
+    "root_ids": [
+      "reuse"
+    ],
+    "source_ids": [
+      "gots"
+    ],
+    "confidence_score": 0.78,
+    "verification_status": "general_guidance",
+    "last_reviewed": "2026-12-19"
+  }
+]
