@@ -31,6 +31,18 @@ const EOL_HELP = {
 }
 const ix = buildIndex(ITEMS, SYNONYMS)
 const ITEM_BY_SLUG = Object.fromEntries(ITEMS.map((i) => [i.slug, i]))
+// AI photos for the most-searched items (scripts/ecology/photos.mjs, free Pollinations model, no watermark). Labelled "AI image".
+const PHOTO = Object.fromEntries(Object.entries(import.meta.glob('./ecology/photos/*.webp', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [k.split('/').pop().replace(/\.webp$/, ''), v]))
+function Photo({ it, className = '' }) {
+  const src = PHOTO[it.slug]
+  if (!src) return null
+  return (
+    <div data-testid="eco-photo" className={`relative overflow-hidden rounded-xl bg-white/[0.04] ${className}`}>
+      <img src={src} alt={it.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      <span className="absolute bottom-1.5 right-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[9.5px] text-white/75 backdrop-blur">AI image</span>
+    </div>
+  )
+}
 // What the Amazon box shows for an item: its own exact listings, or (for something we don't recommend / can't buy on
 // its own / couldn't find honestly) the listings of the item we point to instead. Never a search link.
 export function amazonFor(slug) {
@@ -129,6 +141,7 @@ function Toggle({ on, set, children }) {
 function ItemCard({ it, onOpen }) {
   return (
     <button onClick={() => onOpen(it.slug)} className="group flex h-full flex-col rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 text-left transition hover:border-white/20 hover:bg-white/[0.05]">
+      <Photo it={it} className="mb-3 aspect-[7/5] w-full" />
       <div className="flex w-full items-center justify-between gap-2 text-[10px] uppercase tracking-[0.14em] text-white/40">
         <span className="truncate">{CATEGORY_LABELS[it.category]}</span>
         {it.verification_status === 'needs_review' && <span className="shrink-0 rounded-full border border-amber-200/30 px-1.5 py-0.5 normal-case tracking-normal text-amber-100/70">needs review</span>}
@@ -176,6 +189,7 @@ function Detail({ it, onClose, onRoot, onItem }) {
         <h2 className="mt-2 font-serif text-[32px] font-light leading-[1.05] text-white">{it.name}</h2>
         {it.aliases.length > 0 && <div className="mt-1 text-[12px] text-white/40">Also called {it.aliases.join(', ')}</div>}
         {it.greenwash_warning && <div className="mt-3 rounded-xl border border-rose-300/30 bg-rose-300/10 px-3 py-2 text-[12.5px] text-rose-100">Listed so you can spot it. This is sold as eco, but it is not what it claims.</div>}
+        <Photo it={it} className="mt-4 aspect-[7/5] w-full" />
         <AmazonBox it={it} onItem={onItem} />
         <p className="mt-4 text-[14.5px] leading-relaxed text-white/80">{it.summary}</p>
 
