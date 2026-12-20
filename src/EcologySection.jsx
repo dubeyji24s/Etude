@@ -52,20 +52,38 @@ function AmazonBox({ it, onItem }) {
   const a = amazonFor(it.slug)
   const to = a.to && ITEM_BY_SLUG[a.to]
   return (
-    <div data-testid="eco-amazon" data-kind={a.kind} className="mt-5 rounded-2xl border border-amber-200/20 bg-amber-200/[0.04] p-4">
-      <div className="text-[10.5px] uppercase tracking-[0.18em] text-amber-100/70">{AMZ_HEAD[a.kind] || 'Amazon.in'}</div>
+    <div data-testid="eco-amazon" data-kind={a.kind} className="mt-4 rounded-2xl border border-emerald-300/25 bg-emerald-400/[0.05] p-4">
+      <div className="text-[10.5px] uppercase tracking-[0.18em] text-emerald-100/75">{AMZ_HEAD[a.kind] || 'Amazon.in'}</div>
       {a.kind === 'avoid' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">Choose <b className="font-medium text-white">{to.name}</b> instead. Real listings for it:</p>}
       {a.kind === 'see_also' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">You don’t buy this on its own — it comes in <b className="font-medium text-white">{to.name}</b>:</p>}
       {a.kind === 'nearest' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">We checked Amazon.in and found no listing we could honestly call this. The nearest everyday swap is <b className="font-medium text-white">{to.name}</b>:</p>}
       {a.links.length > 0 ? (
-        <div className="mt-2.5 space-y-1.5">
-          {a.links.map(([title, asin]) => (
-            <a key={asin} data-testid="eco-amazon-link" href={amazonProduct(asin)} target="_blank" rel="noopener sponsored nofollow" className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-[13px] text-white/85 transition hover:border-amber-200/40 hover:text-white">
-              <span className="min-w-0 truncate">{title}</span>
-              <span className="shrink-0 text-[11.5px] font-medium text-amber-100">View on Amazon ↗</span>
-            </a>
-          ))}
-        </div>
+        <>
+          <a
+            data-testid="eco-buy"
+            href={amazonProduct(a.links[0][1])}
+            target="_blank"
+            rel="noopener sponsored nofollow"
+            className="mt-3 flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-emerald-400 via-green-500 to-lime-400 px-5 py-4 text-center text-[19px] font-semibold tracking-wide text-[#062812] shadow-[0_10px_30px_-8px_rgba(52,211,153,0.7)] ring-1 ring-white/30 transition hover:scale-[1.02] hover:brightness-110 active:scale-[0.99] sm:text-[21px]"
+          >
+            <span>{a.kind === 'own' ? 'Buy on Amazon' : `Buy ${to ? to.name : 'it'} on Amazon`}</span>
+            <span aria-hidden="true" className="text-[22px] leading-none">→</span>
+          </a>
+          <div className="mt-1.5 truncate text-center text-[11.5px] text-white/50">{a.links[0][0]}</div>
+          {a.links.length > 1 && (
+            <>
+              <div className="mt-3 text-[10.5px] uppercase tracking-[0.16em] text-white/40">More choices</div>
+              <div className="mt-1.5 space-y-1.5">
+                {a.links.slice(1).map(([title, asin]) => (
+                  <a key={asin} data-testid="eco-amazon-link" href={amazonProduct(asin)} target="_blank" rel="noopener sponsored nofollow" className="flex items-center justify-between gap-3 rounded-xl border border-emerald-300/25 bg-emerald-400/[0.06] px-3 py-2.5 text-[13px] text-white/85 transition hover:border-emerald-300/60 hover:text-white">
+                    <span className="min-w-0 truncate">{title}</span>
+                    <span className="shrink-0 rounded-full bg-emerald-400 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#062812]">Buy →</span>
+                  </a>
+                ))}
+              </div>
+            </>
+          )}
+        </>
       ) : (
         <p className="mt-1.5 text-[12.5px] text-white/60">Not on Amazon.in in our research yet. We’d rather show nothing than the wrong product.</p>
       )}
@@ -121,9 +139,11 @@ function ItemCard({ it, onOpen }) {
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
         <EolBadge type={it.end_of_life_type} small />
         {it.components.length > 1 && <span className="text-[10.5px] text-white/45">{it.components.length} parts</span>}
-        {AMAZON.items[it.slug]?.length > 0 && !AMAZON.avoid[it.slug] && <span className="text-[10.5px] text-amber-100/70">On Amazon.in</span>}
         <span className="ml-auto text-[10.5px] tabular-nums text-white/40" title="How sure we are">{pct(it.confidence_score)} sure</span>
       </div>
+      <span data-testid="eco-card-buy" className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-400/90 px-3 py-2 text-[12.5px] font-semibold text-[#062812] transition group-hover:bg-emerald-300">
+        Details &amp; Buy <span aria-hidden="true">→</span>
+      </span>
     </button>
   )
 }
@@ -156,8 +176,8 @@ function Detail({ it, onClose, onRoot, onItem }) {
         <h2 className="mt-2 font-serif text-[32px] font-light leading-[1.05] text-white">{it.name}</h2>
         {it.aliases.length > 0 && <div className="mt-1 text-[12px] text-white/40">Also called {it.aliases.join(', ')}</div>}
         {it.greenwash_warning && <div className="mt-3 rounded-xl border border-rose-300/30 bg-rose-300/10 px-3 py-2 text-[12.5px] text-rose-100">Listed so you can spot it. This is sold as eco, but it is not what it claims.</div>}
-        <p className="mt-4 text-[14.5px] leading-relaxed text-white/80">{it.summary}</p>
         <AmazonBox it={it} onItem={onItem} />
+        <p className="mt-4 text-[14.5px] leading-relaxed text-white/80">{it.summary}</p>
 
         <Section title="End of life">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
