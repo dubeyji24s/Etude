@@ -23,6 +23,7 @@
  *   6. APP
  */
 
+import { AMAZON_AFFILIATE_TAG, amazonProduct } from './affiliate.js'
 import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import LouisAtelier from './LouisAtelier.jsx'
@@ -53,7 +54,7 @@ import { RoundedBoxGeometry } from 'three-stdlib'
  * ========================================================================== */
 
 /** Your Amazon Associates tag — applied to every generated link. */
-export const AMAZON_AFFILIATE_TAG = 'youraffiliate-21' // Amazon.in tags end in -21 (owner, Dec 12: amazon.in again)
+export { AMAZON_AFFILIATE_TAG } from './affiliate.js'
 // Never an Amazon search page (owner): the closest REAL listing from the monthly research, or null (the button is then hidden)
 const amazonSearch = (q, cat3d) => exactFor({ q, name: q, cat3d })?.amazonAffiliateUrl || null
 
@@ -79,7 +80,6 @@ export const EXACT_ASINS = {
   // 'office.display.ultrawide': 'B0XXXXXXXX',
   // 'Double-Stem White Phalaenopsis Orchid in Celadon Pot': 'B0XXXXXXXX',
 }
-const amazonProduct = (asin) => `https://www.amazon.in/dp/${encodeURIComponent(asin)}?tag=${AMAZON_AFFILIATE_TAG}`
 
 /** An Amazon button that only exists when there is an exact product page to open. */
 // Amazon.in only (owner, Dec 12, 2026). An old amazon.com link is never rewritten (that ASIN may not exist on amazon.in).

@@ -8,6 +8,8 @@ import { ITEMS, ROOTS, ROOT_BY_ID, SOURCE_BY_ID, SYNONYMS, LAST_REVIEWED, RESEAR
 import { buildIndex, search, hasPlastic, allPartsHomeCompostable } from './ecology/search.ts'
 import { CATEGORY_IDS, CATEGORY_LABELS, END_OF_LIFE_TYPES, EOL_LABELS, COMPONENT_EOL_LABELS, STATUS_LABELS } from './ecology/schema.ts'
 import { setCatalogMode } from './ecology/ecoMode.js'
+import AMAZON from './ecology/data/amazon.json'
+import { amazonProduct, AMAZON_DISCLOSURE } from './affiliate.js'
 
 const EOL_COLOR = {
   home_compostable: '#9fd6a4',
@@ -28,6 +30,54 @@ const EOL_HELP = {
   not_recoverable: 'This part has no eco route (landfill or burning). Keep the item in use as long as possible.',
 }
 const ix = buildIndex(ITEMS, SYNONYMS)
+const ITEM_BY_SLUG = Object.fromEntries(ITEMS.map((i) => [i.slug, i]))
+// What the Amazon box shows for an item: its own exact listings, or (for something we don't recommend / can't buy on
+// its own / couldn't find honestly) the listings of the item we point to instead. Never a search link.
+export function amazonFor(slug) {
+  const own = AMAZON.items[slug]
+  if (AMAZON.avoid[slug]) return { kind: 'avoid', to: AMAZON.avoid[slug], links: AMAZON.items[AMAZON.avoid[slug]] || [] }
+  if (own?.length) return { kind: 'own', links: own }
+  if (AMAZON.see_also[slug]) return { kind: 'see_also', to: AMAZON.see_also[slug], links: AMAZON.items[AMAZON.see_also[slug]] || [] }
+  if (AMAZON.nearest?.[slug]) return { kind: 'nearest', to: AMAZON.nearest[slug], links: AMAZON.items[AMAZON.nearest[slug]] || [] }
+  return { kind: 'none', links: [] }
+}
+const AMZ_HEAD = {
+  own: 'On Amazon.in',
+  avoid: 'We don’t link to this',
+  see_also: 'Shop it as part of an everyday product',
+  nearest: 'Not on Amazon.in yet — nearest honest pick',
+}
+
+function AmazonBox({ it, onItem }) {
+  const a = amazonFor(it.slug)
+  const to = a.to && ITEM_BY_SLUG[a.to]
+  return (
+    <div data-testid="eco-amazon" data-kind={a.kind} className="mt-5 rounded-2xl border border-amber-200/20 bg-amber-200/[0.04] p-4">
+      <div className="text-[10.5px] uppercase tracking-[0.18em] text-amber-100/70">{AMZ_HEAD[a.kind] || 'Amazon.in'}</div>
+      {a.kind === 'avoid' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">Choose <b className="font-medium text-white">{to.name}</b> instead. Real listings for it:</p>}
+      {a.kind === 'see_also' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">You don’t buy this on its own — it comes in <b className="font-medium text-white">{to.name}</b>:</p>}
+      {a.kind === 'nearest' && to && <p className="mt-1.5 text-[12.5px] leading-snug text-white/70">We checked Amazon.in and found no listing we could honestly call this. The nearest everyday swap is <b className="font-medium text-white">{to.name}</b>:</p>}
+      {a.links.length > 0 ? (
+        <div className="mt-2.5 space-y-1.5">
+          {a.links.map(([title, asin]) => (
+            <a key={asin} data-testid="eco-amazon-link" href={amazonProduct(asin)} target="_blank" rel="noopener sponsored nofollow" className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-[13px] text-white/85 transition hover:border-amber-200/40 hover:text-white">
+              <span className="min-w-0 truncate">{title}</span>
+              <span className="shrink-0 text-[11.5px] font-medium text-amber-100">View on Amazon ↗</span>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-1.5 text-[12.5px] text-white/60">Not on Amazon.in in our research yet. We’d rather show nothing than the wrong product.</p>
+      )}
+      {to && (
+        <button data-testid="eco-amazon-goto" onClick={() => onItem(to.slug)} className="mt-2.5 rounded-full border border-white/15 px-3 py-1 text-[11.5px] text-white/75 hover:border-white/35 hover:text-white">
+          Open {to.name} →
+        </button>
+      )}
+      {a.links.length > 0 && <p className="mt-2.5 text-[11px] leading-snug text-white/45">Check the listing’s materials before you buy — sellers change them. {AMAZON_DISCLOSURE}</p>}
+    </div>
+  )
+}
 const SAMPLE = ['bamboo toothbrsh', 'tencel', 'reetha', 'pla straw', 'jute rug', 'glases', 'matka', 'mushroom packaging']
 const pct = (n) => `${Math.round(n * 100)}%`
 
@@ -71,6 +121,7 @@ function ItemCard({ it, onOpen }) {
       <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
         <EolBadge type={it.end_of_life_type} small />
         {it.components.length > 1 && <span className="text-[10.5px] text-white/45">{it.components.length} parts</span>}
+        {AMAZON.items[it.slug]?.length > 0 && !AMAZON.avoid[it.slug] && <span className="text-[10.5px] text-amber-100/70">On Amazon.in</span>}
         <span className="ml-auto text-[10.5px] tabular-nums text-white/40" title="How sure we are">{pct(it.confidence_score)} sure</span>
       </div>
     </button>
@@ -86,7 +137,7 @@ function Section({ title, children }) {
   )
 }
 
-function Detail({ it, onClose, onRoot }) {
+function Detail({ it, onClose, onRoot, onItem }) {
   const ref = useRef(null)
   useEffect(() => {
     ref.current?.focus()
@@ -106,6 +157,7 @@ function Detail({ it, onClose, onRoot }) {
         {it.aliases.length > 0 && <div className="mt-1 text-[12px] text-white/40">Also called {it.aliases.join(', ')}</div>}
         {it.greenwash_warning && <div className="mt-3 rounded-xl border border-rose-300/30 bg-rose-300/10 px-3 py-2 text-[12.5px] text-rose-100">Listed so you can spot it. This is sold as eco, but it is not what it claims.</div>}
         <p className="mt-4 text-[14.5px] leading-relaxed text-white/80">{it.summary}</p>
+        <AmazonBox it={it} onItem={onItem} />
 
         <Section title="End of life">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
@@ -460,7 +512,7 @@ export default function EcologySection({ onClose, onEcoStudio, ecoCount = 0, ini
           </section>
         </div>
       </div>
-      {item && <Detail it={item} onClose={() => setOpen(null)} onRoot={(id) => { setOpen(null); setRoot(id) }} />}
+      {item && <Detail it={item} onClose={() => setOpen(null)} onItem={setOpen} onRoot={(id) => { setOpen(null); setRoot(id) }} />}
       {rootNode && <RootDetail root={rootNode} onClose={() => setRoot(null)} onRoot={setRoot} onItem={(s) => { setRoot(null); setOpen(s) }} />}
     </div>
   )
