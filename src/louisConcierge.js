@@ -207,6 +207,12 @@ export function budgetOf(raw) {
   return m ? fromInr(amountOf(m)) : null
 }
 
+const MONEY_RE = /(?:₹|rs\.?|inr|\$|usd)\s*\d[\d,]*(?:\.\d+)?\s*(?:k|thousand|grand|lakhs?|lacs?|l|crores?|cr)?\b|\b\d{1,3}(?:,\d{2,3})+(?:\.\d+)?\b|\b\d+(?:\.\d+)?\s*(?:k|thousand|grand|lakhs?|lacs?|crores?|cr|rupees?|dollars?|bucks|usd|rs|inr)\b|\b\d{4,}\b/gi
+// the age part of an answer ("15 year old", "I'm 15") is not a size or a budget
+const stripWho = (raw) => String(raw || '').replace(/\b\d{1,2}[\s-]*(?:years?|yrs?)[\s-]*old\b|\b(?:i ?a?m|i'm|im|he'?s|she'?s|aged?)\s+\d{1,2}\b(?!\s*(?:inch|in\b|"))/gi, ' ')
+export const stripMoney = (raw) => String(raw || '').replace(MONEY_RE, ' ')
+// a size written with its unit ("27 inch", '27"', "3 seater", "8x10", "king") — unitless numbers only answer a size question
+const SIZE_UNIT = /\d\s*(?:"|”|in\b|inch|inches|-inch|seat|seats|seater|people|person|x\s*\d|×|by\s*\d|ft|feet|cm)|\b(king|queen|twin|full|double|single|sectional|ultrawide|loveseat)\b/
 function sizeOf(t, kind) {
   if (!kind?.sizes) return null
   if (kind.id === 'monitor' || kind.id === 'tv') {
@@ -264,8 +270,11 @@ export function readMessage(text, kindNow) {
   const out = { fixed: u.fixed, kind: kind?.id || null, kindWord: hit && hit.w !== kind.words[0] && !['pc', 'pcs', 'computer', 'computers', 'screen', 'display', 'laptop', 'laptops', 'desktop', 'notebook', 'seat', 'light', 'lights', 'lighting'].includes(hit.w) ? hit.w : null }
   const purpose = purposeOf(t, k?.purposes, hit?.w)
   if (purpose) out.purpose = purpose
-  const size = sizeOf(t, k)
-  if (size) out.size = size
+  // money is never a size: "20,000", "20k", "₹20000", "1.5 lakh", "$500" are taken out before sizes are read
+  // (owner, Dec 20 2026: Louis asked for the budget, got "20,000", and answered "about 20 inches")
+  const noMoney = understandWords(stripMoney(text)).text
+  const size = sizeOf(noMoney, k)
+  if (size) { out.size = size; out.sizeExplicit = SIZE_UNIT.test(stripMoney(text).toLowerCase()) }
   const form = formOf(t, k)
   if (form) out.form = form
   const budget = budgetOf(text)
@@ -390,9 +399,11 @@ export function step(chat, input, catalogue) {
     const w = whoOf(said)
     if (w.gender) c.who.gender = w.gender
     if (w.age) c.who.age = w.age
+    // everything else said in the same answer counts too ("a 15 year old boy and I want 27 inch" keeps the 27 inch)
+    const keepRest = () => { const x = readMessage(stripWho(said), kindNow); for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'cheap', 'premium']) if (x[key] != null && (key !== 'size' || x.sizeExplicit || c.a.size == null)) c.a[key] = x[key] }
     if ((c.pending === 'gender' && w.gender) || (c.pending === 'age' && w.age)) {
       c.pending = null
-      if (!readMessage(said, kindNow).kind && c.kind) return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
+      if (!readMessage(said, kindNow).kind && c.kind) { keepRest(); return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC) }
     }
     if (c.pending === 'gender' || c.pending === 'age') {
       // a typed answer Louis can't read: don't ask it again
@@ -400,7 +411,7 @@ export function step(chat, input, catalogue) {
       if (!readMessage(said, kindNow).kind && !budgetOf(said)) {
         c.who[key] = /prefer|rather not|skip|none|no\b/.test(said.toLowerCase()) || key === 'gender' ? c.who[key] || 'prefer_not' : c.who[key] || 'skip'
         c.pending = null
-        if (c.kind) return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
+        if (c.kind) { keepRest(); return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC) }
       }
       c.who[key] = c.who[key] || 'skip'
       c.pending = null
@@ -414,8 +425,12 @@ export function step(chat, input, catalogue) {
         const dollars = m[1] === '$' || /dollar|buck|usd/.test(m[4] || '')
         const sizeAnswer = kindNow && (kindNow.id === 'monitor' || kindNow.id === 'tv') && c.pending === 'size' && v < 100
         if (!sizeAnswer) r.budget = dollars ? (v >= 10 ? v : undefined) : fromInr(v) ?? undefined
+        // a bare amount answers what Louis just asked: after the budget question it is never a size
+        if (!sizeAnswer) delete r.size
       }
     }
+    // a size Louis already has ("27 inch") is only replaced by another size said WITH its unit, or by an answer to the size question
+    if (r.size != null && !r.sizeExplicit && c.a.size != null && c.pending !== 'size') delete r.size
     const t = understandWords(said).text
     // ECO (owner, Dec 19, 2026): "eco-friendly", "sustainable", "natural materials"… — and "not eco"/"don't care" turns it off
     if (ECO_WORDS.test(said.toLowerCase())) c.eco = !/\b(not|no|don'?t|dont)\b[^.]{0,20}\b(eco|sustainab|environment)/i.test(said)
