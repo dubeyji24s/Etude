@@ -1,0 +1,103 @@
+// Owner, Dec 20 2026: "tell it to ask another question about specific details — a customer could want 4K or 2K or the
+// highest K available, or a curved monitor". Standing rule: for EVERY kind of piece, not only monitors.
+import shelfData from '../src/data/louis-shelf.json'
+import { describe, expect, test } from 'vitest'
+import { GLOBAL_PRODUCT_CATALOG } from '../src/App.jsx'
+import { DETAILS, learnCatalogue, newChat, prepCatalogue, prepShelf, readMessage, step } from '../src/louisConcierge.js'
+
+learnCatalogue(GLOBAL_PRODUCT_CATALOG)
+const cat = prepCatalogue(GLOBAL_PRODUCT_CATALOG)
+cat.shelf = prepShelf(shelfData)
+const run = (msgs, profile = { gender: 'male', age: 30 }) => {
+  let r = { chat: newChat(profile) }
+  const asked = []
+  for (const m of msgs) { r = step(r.chat, m, cat); if (r.chat.pending) asked.push(r.chat.pending) }
+  return { r, asked }
+}
+// answer every question Louis asks with a chip, choosing `want[key]` for detail questions
+const chat = (opener, want = {}, budget = '50000') => {
+  let r = step(newChat({}), opener, cat)
+  const asked = []
+  for (let i = 0; i < 12 && !r.chat.done; i++) {
+    const key = r.chat.pending
+    asked.push(key)
+    const opts = r.turn.options || []
+    const o = key === 'budget' ? opts.find((x) => x.id === budget) || opts[0] : opts.find((x) => x.id === want[key]) || opts[0]
+    r = step(r.chat, o, cat)
+  }
+  return { r, asked }
+}
+
+describe('Louis asks the details that change the pick', () => {
+  test('monitor: asks resolution and curved/flat before the budget', () => {
+    const { asked } = chat('I need a monitor for work')
+    expect(asked).toContain('resolution')
+    expect(asked).toContain('shape')
+    expect(asked.indexOf('shape')).toBeLessThan(asked.indexOf('budget'))
+  })
+  test('the resolution options include 4K, 2K and the sharpest available', () => {
+    let r = step(newChat({ gender: 'male', age: 30 }), 'a 27 inch monitor for gaming', cat)
+    for (let i = 0; i < 4 && r.chat.pending !== 'resolution'; i++) r = step(r.chat, r.turn.options[0], cat)
+    expect(r.chat.pending).toBe('resolution')
+    const labels = r.turn.options.map((o) => o.label).join(' | ')
+    expect(labels).toMatch(/4K/)
+    expect(labels).toMatch(/2K/)
+    expect(labels).toMatch(/sharpest/i)
+  })
+  for (const [said, res] of [['4k', '4k'], ['4K please', '4k'], ['2k', '1440p'], ['1440p', '1440p'], ['full hd', '1080p'], ['the highest k available', 'max'], ['highest resolution', 'max'], ['doesn\'t matter', 'any']])
+    test(`typed answer "${said}" to the resolution question → ${res}, never a budget`, () => {
+      let r = step(newChat({ gender: 'male', age: 30 }), 'a 27 inch monitor for gaming', cat)
+      for (let i = 0; i < 4 && r.chat.pending !== 'resolution'; i++) r = step(r.chat, r.turn.options[0], cat)
+      r = step(r.chat, said, cat)
+      expect(r.chat.a.resolution).toBe(res)
+      expect(r.chat.a.budget).toBeUndefined()
+      expect(r.chat.a.size).toBe('27')
+    })
+  test('"a 4k curved monitor under 30,000" skips both questions; 4k is not ₹4,000', () => {
+    const m = readMessage('a 4k curved monitor under 30,000', null)
+    expect(m.details).toEqual({ resolution: '4k', shape: 'curved' })
+    expect(m.budget).toBeGreaterThan(300)
+    expect(readMessage('monitor under 4k', null).budget).toBeGreaterThan(40)
+    const { asked } = chat('a 27 inch 4k curved monitor for gaming')
+    expect(asked).not.toContain('resolution')
+    expect(asked).not.toContain('shape')
+  })
+  test('"not curved" is flat', () => expect(readMessage('a flat monitor, not curved', null).details.shape).toBe('flat'))
+  test('curved answer → the Amazon picks are curved; 4K answer → 4K picks when the research has them', () => {
+    const { r } = chat('a 27 inch monitor for gaming', { shape: 'curved', resolution: 'any' }, 'inf')
+    expect(r.turn.picks.length).toBeGreaterThan(0)
+    // curved when the research or the collection has one; otherwise Louis says honestly that none is curved
+    expect(/curved/i.test(r.turn.picks[0].name) || /None of this month.*curved/.test(r.turn.note || '')).toBe(true)
+    expect(r.turn.text).toMatch(/curved/)
+    const k4 = chat('a 27 inch monitor for work', { resolution: '4k', shape: 'any' }, 'inf').r
+    const any4k = cat.shelf.some((p) => /monitor/.test(p.n) && /\b4k\b|uhd/.test(p.n))
+    if (any4k) expect(k4.turn.picks.some((p) => /\b4k\b|uhd|ultra hd/i.test(p.name)) || /None of this month/.test(k4.turn.note || '')).toBe(true)
+  })
+  test('"the sharpest available" ranks the highest-resolution listing first', () => {
+    const { r } = chat('a monitor for work', { resolution: 'max', shape: 'any', size: '27' }, 'inf')
+    const lvl = (n) => (/\b4k\b|uhd|ultra hd/i.test(n) ? 3 : /1440p|qhd|\b2k\b/i.test(n) ? 2 : /1080p|fhd|full hd/i.test(n) ? 1 : 0)
+    const best = Math.max(...r.turn.candidates.map((p) => lvl(p.name)))
+    expect(lvl(r.turn.picks[0].name)).toBe(best)
+  })
+})
+
+describe('every kind of piece gets its detail question (universal rule)', () => {
+  const OPENERS = { monitor: 'I need a monitor', tv: 'a new tv for the living room', computer: 'a laptop', console: 'a games console', sound: 'a sound system', chair: 'a chair', desk: 'a desk', sofa: 'a sofa', bed: 'a bed', lighting: 'a lamp', rug: 'a rug', table: 'a table', storage: 'some storage', kitchen: 'a kitchen appliance', piece: 'a vase' }
+  for (const [kind, opener] of Object.entries(OPENERS))
+    test(`${kind}: asks ${DETAILS[kind].map((d) => d.key).join(' + ')}, every option works, then recommends`, () => {
+      for (const d of DETAILS[kind]) {
+        for (const o of d.opts) {
+          const { r, asked } = chat(opener, Object.fromEntries(DETAILS[kind].map((x) => [x.key, x === d ? o[0] : 'any'])))
+          expect(asked, `${kind} ${d.key}`).toContain(d.key)
+          expect(r.chat.done, `${kind} ${d.key}=${o[0]}`).toBe(true)
+          expect(r.chat.a[d.key]).toBe(o[0])
+          expect(r.turn.text.length).toBeGreaterThan(10)
+          if (o[0] !== 'any' && o[0] !== 'max' && kind !== 'piece') expect(r.turn.text.toLowerCase(), `${kind} ${o[0]}`).toContain((o[5] || o[1]).toLowerCase().split(' ')[0])
+        }
+      }
+    })
+  test('typed details are read for every kind', () => {
+    const cases = [['a curved monitor', 'shape', 'curved'], ['an oled tv', 'panel', 'oled'], ['an 8k tv', 'resolution', '8k'], ['a laptop with rtx graphics', 'spec', 'graphics'], ['a ps5', 'platform', 'playstation'], ['a wireless soundbar', 'connect', 'wireless'], ['a chair with lumbar support', 'feature', 'lumbar'], ['an l shaped desk', 'feature', 'lshape'], ['a sofa cum bed', 'cover', 'sleeper'], ['a bed with storage', 'bedstore', 'storage'], ['a bed without storage', 'bedstore', 'plain'], ['a warm floor lamp', 'tone', 'warm'], ['a washable rug', 'rugmat', 'washable'], ['a glass coffee table', 'top', 'glass'], ['a bookcase with doors', 'unit', 'doors'], ['a compact air fryer', 'kfeat', 'compact']]
+    for (const [t, key, id] of cases) expect(readMessage(t, null).details?.[key], t).toBe(id)
+  })
+})

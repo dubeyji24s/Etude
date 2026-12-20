@@ -57,7 +57,7 @@ const KINDS = [
   { id: 'desk', label: 'desk', words: ['desk', 'desks', 'workstation desk', 'writing table', 'standing desk'], is: (p) => /desk/.test(p.n) && !/lamp|mat|organizer|organiser|chair|shelf/.test(p.n),
     ask: ['purpose', 'form', 'budget'], purposes: ['office', 'gaming', 'study'],
     forms: [['standing', 'Standing (sit-stand)'], ['classic', 'Classic'], ['compact', 'Compact']] },
-  { id: 'sofa', label: 'sofa', words: ['sofa', 'sofas', 'couch', 'couches', 'sectional', 'loveseat', 'settee', 'chesterfield'], is: (p) => /sofa|sectional|loveseat|couch|settee|chesterfield/.test(p.n) && !/table|cover|pillow|throw/.test(p.n),
+  { id: 'sofa', label: 'sofa', words: ['sofa', 'sofas', 'couch', 'couches', 'sectional', 'loveseat', 'settee', 'chesterfield', 'sofa cum bed', 'sofa bed', 'sofa beds', 'sleeper sofa', 'futon'], is: (p) => /sofa|sectional|loveseat|couch|settee|chesterfield/.test(p.n) && !/table|cover|pillow|throw/.test(p.n),
     ask: ['purpose', 'size', 'budget'], purposes: ['lounging', 'hosting', 'reading'],
     sizes: [['2', 'Two seats'], ['3', 'Three seats'], ['sectional', 'A sectional']] },
   { id: 'bed', label: 'bed', words: ['bed', 'beds', 'bedframe', 'bed frame', 'headboard', 'platform bed', 'canopy'], is: (p) => p.cat3d === 'bed' || (/\bbed\b|bed frame|headboard/.test(p.n) && !/bedding|bedside|sheet|duvet|throw|bench|tray|lamp|kids|bunk|toddler/.test(p.n)),
@@ -78,6 +78,121 @@ const KINDS = [
 ]
 // pieces Louis finds by name only (decor, plants, gadgets…): no special questions, just budget and taste
 const GENERIC = { id: 'piece', label: 'piece', ask: ['budget'], purposes: [], is: () => false } // found by name (matchByName); `is` keeps budget tiers from crashing (Dec 20 2026)
+
+/*
+ * DETAIL QUESTIONS (owner, Dec 20 2026: "ask another question about specific details — a customer could want 4K or 2K or the
+ * highest K available, or a curved monitor" — and, by the standing rule, for EVERY kind of piece). Each kind has one or two
+ * questions about the spec that changes the pick. Option: [id, chip label, how a typed answer says it, how a listing title says
+ * it, what a listing must NOT say, how Louis says it back]. Typed answers are read anywhere in the chat ("a 4k curved monitor"
+ * skips both questions); "any"/"no preference" only answers the question just asked.
+ */
+const ANY = /\b(any|either|both|doesn'?t matter|does not matter|no preference|whatever|not sure|don'?t care|don'?t mind|don'?t know|skip|no idea)\b/
+const RES_LEVEL = (n) => (/\b8k\b|7680/.test(n) ? 4 : /\b4k\b|\buhd\b|ultra hd|2160p|3840/.test(n) ? 3 : /1440p|\bqhd\b|\bwqhd\b|\b2k\b|2560|\b5k\b/.test(n) ? 2 : /1080p|\bfhd\b|full hd/.test(n) ? 1 : 0)
+const MAX_RES = /\b(highest|sharpest|maximum|max|best|most|top|ultimate)\b[^.]{0,20}\b(k|res|resolution|quality|sharpness|sharp|pixels|clarity|picture)\b|\b(highest|sharpest) (one|available|possible)\b/
+const SHARPEST = ['max', 'The sharpest available', MAX_RES, null, null, 'the sharpest resolution available']
+export const DETAILS = {
+  monitor: [
+    { key: 'resolution', q: 'How sharp should it be? 4K is the crispest for text and editing, 2K (1440p) is the sweet spot for gaming, Full HD is the best value.', why: 'Resolution is the biggest difference between two monitors of the same size — and it changes the price a lot.',
+      opts: [['1080p', 'Full HD (1080p)', /\b(1080p?|full ?hd|fhd)\b/, /1080p|\bfhd\b|full hd/, null, 'Full HD'], ['1440p', '2K / QHD (1440p)', /\b(2k|1440p?|qhd|wqhd|quad ?hd)\b/, /1440p|\bqhd\b|\bwqhd\b|\b2k\b|2560/, null, '2K (1440p)'], ['4k', '4K (Ultra HD)', /\b(4k|uhd|ultra ?hd|2160p?)\b/, /\b4k\b|\buhd\b|ultra hd|2160p|3840/, null, '4K'], SHARPEST, ['any', 'No preference', ANY]] },
+    { key: 'shape', q: 'Curved or flat?', why: 'A curved screen wraps around you — lovely for gaming and wide screens. Flat is better for design work and two-screen setups.',
+      opts: [['curved', 'Curved', /(?<!not |no |non[- ]?)\bcurved?\b/, /curved|\b1[0-9]00r\b/, null, 'curved'], ['flat', 'Flat', /\bflat\b|\b(not|no|non[- ]?) ?curved?\b/, null, /curved/, 'flat'], ['any', 'Either is fine', ANY]] },
+  ],
+  tv: [
+    { key: 'resolution', q: 'How sharp a picture? 4K is the standard for big screens; 8K is the very top.', why: 'At 55 inches and up, 4K is what most good TVs are — 8K only pays off on huge screens up close.',
+      opts: [['4k', '4K (Ultra HD)', /\b(4k|uhd|ultra ?hd|2160p?)\b/, /\b4k\b|\buhd\b|ultra hd|2160p/, null, '4K'], ['8k', '8K', /\b8k\b/, /\b8k\b/, null, '8K'], SHARPEST, ['any', 'No preference', ANY]] },
+    { key: 'panel', q: 'Which picture technology? OLED has perfect blacks for movies in a dark room; QLED and Mini-LED are brighter for sunny rooms; LED is the best value.', why: 'The panel decides how the picture looks in your room more than any other spec.',
+      opts: [['oled', 'OLED', /(?<!q)\boled\b/, /(?<!q)\boled\b/, null, 'OLED'], ['qled', 'QLED', /\bqled\b|quantum/, /qled|quantum|\bqd\b/, null, 'QLED'], ['miniled', 'Mini-LED', /\bmini[- ]?led\b/, /mini[- ]?led/, null, 'Mini-LED'], ['led', 'LED — best value', /(?<!mini[- ]?|o|q)\bled\b/, /(?<!mini[- ])\bled\b/, /oled|qled|mini[- ]?led/, 'LED'], ['any', 'No preference', ANY]] },
+  ],
+  computer: [
+    { key: 'spec', q: 'What matters most in it?', why: 'A light laptop, a gaming machine and a workstation are built very differently.',
+      opts: [['light', 'Light, long battery', /\b(light ?weight|thin|slim|portable|battery|carry)\b/, /\bair\b|thin|slim|lightweight|ultrabook|zenbook|swift|\bgram\b/, null, 'light with a long battery'], ['graphics', 'Strong graphics', /\b(graphics|gpu|rtx|nvidia|geforce|radeon|powerful)\b/, /rtx|geforce|radeon|nvidia/, null, 'strong graphics'], ['memory', 'Lots of memory & storage', /\b(16 ?gb|32 ?gb|ram|memory|storage|1 ?tb|ssd|multitask\w*)\b/, /\b(16|32|64) ?gb\b|\b[12] ?tb\b/, null, 'lots of memory'], ['screen', 'A big, sharp screen', /\b(big|large|sharp) screen\b|\b(oled|retina)\b/, /oled|retina|16"|17"|2\.[58]k|\b3k\b|\b4k\b|qhd/, null, 'a big, sharp screen'], ['any', 'No preference', ANY]] },
+  ],
+  console: [
+    { key: 'platform', q: 'Which one do you have in mind?', why: 'Each console has its own games — friends who play together usually pick the same one.',
+      opts: [['playstation', 'PlayStation', /\b(playstation|ps5|ps4|sony)\b/, /playstation|ps5|ps4/, null, 'PlayStation'], ['xbox', 'Xbox', /\bxbox\b/, /xbox/, null, 'Xbox'], ['switch', 'Nintendo Switch', /\b(nintendo|switch)\b/, /nintendo|switch/, null, 'Nintendo Switch'], ['any', 'Not sure — you choose', ANY]] },
+  ],
+  sound: [
+    { key: 'type', q: 'What kind — a soundbar for the TV, speakers, or headphones?', why: 'They solve different problems: a soundbar fixes TV dialogue, speakers fill a room, headphones are just for you.',
+      opts: [['soundbar', 'A soundbar for the TV', /\bsound ?bars?\b/, /soundbar|sound bar/, null, 'a soundbar'], ['speakers', 'Speakers', /\bspeakers?\b/, /speaker/, /headphone|earbud/, 'speakers'], ['headphones', 'Headphones', /\b(head ?phones?|headsets?|ear ?buds?|earphones?)\b/, /headphone|headset|earbud|earphone/, null, 'headphones'], ['any', 'Not sure — you choose', ANY]] },
+    { key: 'connect', q: 'Wireless or wired?', why: 'Bluetooth is easy and tidy; wired gives the steadiest sound.',
+      opts: [['wireless', 'Wireless (Bluetooth)', /\b(wireless|bluetooth|cordless|no wires?)\b/, /wireless|bluetooth|\btws\b/, null, 'wireless'], ['wired', 'Wired', /(?<!no )\bwired\b|\bcable\b|\baux\b/, /wired|3\.5 ?mm|aux/, /wireless|bluetooth/, 'wired'], ['any', 'Either is fine', ANY]] },
+  ],
+  chair: [
+    { key: 'feature', q: 'Which feature matters most?', why: 'Lumbar support, a recline and armrests are what separate a chair you love from one you put up with.',
+      opts: [['lumbar', 'Back & lumbar support', /\b(lumbar|back ?support|back pain|ergonomic|posture)\b/, /ergonomic|lumbar|back support/, null, 'good back support'], ['recline', 'It reclines', /\b(reclines?|reclining|recliner|lean back)\b/, /reclin/, null, 'a recline'], ['arms', 'Armrests', /\barm ?rests?\b|\barms\b/, /arm ?rest|\barms?\b/, /armless/, 'armrests'], ['wheels', 'On wheels, swivels', /\b(wheels?|castors?|casters?|swivel\w*|rolling)\b/, /wheel|caster|castor|swivel|rolling/, null, 'wheels'], ['any', 'No preference', ANY]] },
+  ],
+  desk: [
+    { key: 'feature', q: 'Anything it must have?', why: 'Drawers, an L-shape or a fold-away top change which desk fits your room.',
+      opts: [['drawers', 'Drawers / storage', /\b(drawers?|storage|shelf|shelves)\b/, /drawer|storage|shel/, null, 'drawers'], ['lshape', 'L-shaped / corner', /\b(l[- ]?shaped?|corner)\b/, /l-shape|l shape|l shaped|corner/, null, 'an L-shape'], ['foldable', 'Folds away', /\b(fold(able|ing)?|collapsible)\b/, /fold/, null, 'a fold-away top'], ['any', 'No preference', ANY]] },
+  ],
+  sofa: [
+    { key: 'cover', q: 'Which upholstery — fabric, leather, velvet, or one that opens into a bed?', why: 'Fabric is soft and easy to live with; leather wipes clean; a sofa-cum-bed doubles as the guest room.',
+      opts: [['fabric', 'Fabric', /\b(fabric|linen|cotton|chenille|cloth)\b/, /fabric|linen|cotton|chenille/, null, 'fabric'], ['leather', 'Leather', /\b(leather|leatherette)\b/, /leather/, null, 'leather'], ['velvet', 'Velvet', /\bvelvet\b/, /velvet/, null, 'velvet'], ['sleeper', 'Opens into a bed', /\b(sofa ?cum ?bed|sleeper|sofa ?bed|futon|pull ?out|convertible|turns into a bed)\b/, /cum bed|sleeper|sofa bed|futon|convertible/, null, 'opens into a bed'], ['any', 'No preference', ANY]] },
+  ],
+  bed: [
+    { key: 'bedstore', q: 'Should it have storage underneath?', why: 'A hydraulic or drawer bed hides a whole wardrobe’s worth of things — handy in smaller rooms.',
+      opts: [['storage', 'Yes, with storage', /(?<!no |without |not )\b(storage|hydraulic|drawers?|box bed)\b/, /storage|hydraulic|drawer/, null, 'with storage'], ['plain', 'No storage needed', /\b(no|without|don'?t need) storage\b|\bplain\b/, null, /storage|hydraulic|drawer/, 'without storage'], ['any', 'Either is fine', ANY]] },
+  ],
+  lighting: [
+    { key: 'tone', q: 'What kind of light — warm and cosy, bright white, or dimmable / colour-changing?', why: 'Warm light relaxes a room in the evening; bright white is for reading and work.',
+      opts: [['warm', 'Warm & cosy', /\b(warm|cosy|cozy|yellow light|soft light)\b/, /warm|2700k|3000k/, null, 'warm light'], ['cool', 'Bright white', /\b(cool white|bright|daylight|white light)\b/, /cool|daylight|bright|6500k|white light/, null, 'bright white light'], ['smart', 'Dimmable / colour-changing', /\b(dimmable|dim|smart|rgb|colou?r[- ]changing|app|alexa)\b/, /dimm|smart|rgb|colou?r chang|wifi|wi-fi|alexa/, null, 'dimmable'], ['any', 'No preference', ANY]] },
+  ],
+  rug: [
+    { key: 'rugmat', q: 'Which feel — wool, cotton or jute, easy to wash, or soft and shaggy?', why: 'Wool lasts for years, cotton and jute are light and natural, washable rugs suit kids and pets.',
+      opts: [['wool', 'Wool', /\bwool(len)?\b/, /wool/, null, 'wool'], ['natural', 'Cotton or jute', /\b(cotton|jute|natural)\b/, /cotton|jute/, null, 'cotton or jute'], ['washable', 'Easy to wash', /\b(washable|wash|easy to clean|machine)\b/, /washable/, null, 'easy to wash'], ['shaggy', 'Soft & shaggy', /\b(shaggy|fluffy|plush|fur|furry)\b/, /shag|fluffy|plush|fur/, null, 'soft and shaggy'], ['any', 'No preference', ANY]] },
+  ],
+  table: [
+    { key: 'top', q: 'Which top — wood, glass, marble or metal?', why: 'Wood is warm and forgiving, glass keeps a small room open, marble is the statement.',
+      opts: [['wood', 'Wood', /\b(wood|wooden|teak|oak|walnut|sheesham|mango wood)\b/, /wood|teak|oak|walnut|sheesham|mango/, null, 'wood'], ['glass', 'Glass', /\bglass\b/, /glass/, null, 'glass'], ['marble', 'Marble or stone', /\b(marble|stone|travertine|granite)\b/, /marble|stone|travertine|granite/, null, 'marble'], ['metal', 'Metal', /\b(metal|iron|steel)\b/, /metal|iron|steel/, null, 'metal'], ['any', 'No preference', ANY]] },
+  ],
+  storage: [
+    { key: 'unit', q: 'Open shelves, doors, or drawers?', why: 'Open shelves show things off; doors and drawers hide the everyday clutter.',
+      opts: [['open', 'Open shelves', /\b(open|display)\b/, /shelf|shelves|bookcase|open/, /door/, 'open shelves'], ['doors', 'With doors', /\b(doors?|closed|cabinet|cupboard)\b/, /door|cabinet|cupboard/, null, 'doors'], ['drawers', 'With drawers', /\b(drawers?|chest)\b/, /drawer|chest/, null, 'drawers'], ['any', 'No preference', ANY]] },
+  ],
+  kitchen: [
+    { key: 'kfeat', q: 'What matters most — compact, large capacity, or automatic / smart?', why: 'A small kitchen and a big family need very different sizes.',
+      opts: [['compact', 'Compact', /\b(compact|small|mini|space saving)\b/, /compact|mini|small/, null, 'compact'], ['large', 'Large capacity', /\b(large|big|family|capacity)\b/, /large|family|\bxl\b|\d{2,} ?(l|litre|liter)\b/, null, 'large capacity'], ['auto', 'Automatic / smart', /\b(automatic|smart|app|wifi|programmable|digital)\b/, /automatic|smart|wifi|programmable|digital/, null, 'automatic'], ['any', 'No preference', ANY]] },
+  ],
+  piece: [
+    { key: 'style', q: 'Which style suits your room?', why: 'The same piece looks very different in a modern flat and a traditional home.',
+      opts: [['modern', 'Modern', /\b(modern|contemporary|sleek)\b/, /modern|contemporary|sleek/, null, 'modern'], ['classic', 'Classic / traditional', /\b(classic|traditional|vintage|antique|ethnic|royal)\b/, /classic|traditional|vintage|antique|ethnic|royal|brass/, null, 'classic'], ['minimal', 'Minimal', /\b(minimal\w*|simple|scandi\w*|nordic|plain)\b/, /minimal|simple|nordic|scandi/, null, 'minimal'], ['boho', 'Boho / handmade', /\b(boho|bohemian|rustic|handmade|handcrafted|artisan)\b/, /boho|rustic|handmade|handcrafted|artisan|jute|rattan|cane/, null, 'boho'], ['any', 'No preference', ANY]] },
+  ],
+}
+const detailsOf = (k) => DETAILS[k?.id] || []
+const detailOpt = (k, key, id) => detailsOf(k).find((d) => d.key === key)?.opts.find((o) => o[0] === id)
+/** The asking order: the kind's own questions, then the detail questions, the budget last. */
+const askOrder = (k) => [...k.ask.filter((x) => x !== 'budget'), ...detailsOf(k).map((d) => d.key), ...(k.ask.includes('budget') ? ['budget'] : [])]
+/** Spec answers in a message: { resolution: '4k', shape: 'curved' }. "any" only for the question just asked. */
+export function detailsIn(text, k, pending) {
+  const t = ` ${String(text || '').toLowerCase().replace(/[’`]/g, "'")} `
+  const out = {}
+  for (const d of detailsOf(k)) {
+    for (const o of d.opts) {
+      if (o[0] === 'any' && pending !== d.key) continue
+      if (o[2] && o[2].test(t)) { out[d.key] = o[0]; break }
+    }
+  }
+  return out
+}
+// "4k" / "2k" next to a screen is a resolution, not ₹4,000 (unless it is plainly money: "under 4k", "budget 4k", "rs 4k")
+const RES_K = /(?<!(?:₹|rs\.?|inr|\$|under|below|upto|up to|budget|budget of|spend|within|max|around|about|for|only)\s*)\b([2458])\s?k\b(?!\s*(?:rupees?|rs\b|inr|budget|max|or less))/gi
+export const stripResolution = (raw, k, pending) => (pending !== 'budget' && detailsOf(k).some((d) => d.key === 'resolution') ? String(raw || '').replace(RES_K, ' ') : String(raw || ''))
+/** Score for a listing against the spec answers. */
+function detailScore(p, a, k) {
+  let s = 0
+  for (const d of detailsOf(k)) {
+    const id = a[d.key]
+    if (!id || id === 'any') continue
+    if (id === 'max') { s += RES_LEVEL(p.n) * 1.5; continue }
+    const o = d.opts.find((x) => x[0] === id)
+    if (!o) continue
+    if (o[3] && o[3].test(p.n)) s += 4
+    else if (o[3] && d.opts.some((x) => x !== o && x[3] && x[3].test(p.n))) s -= 3
+    if (o[4] && o[4].test(p.n)) s -= 4
+  }
+  return s
+}
+const detailSay = (k, a) => detailsOf(k).map((d) => { const id = a[d.key]; const o = id && id !== 'any' && d.opts.find((x) => x[0] === id); return o ? o[5] || o[1].toLowerCase() : null }).filter(Boolean)
 
 const COMMON = new Set('dad dads mom moms mum account accounts girl boy son daughter wife husband year years old least most lowest fastest minimal lag latency a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
 
@@ -164,6 +279,11 @@ function kindOf(t) {
       const at = t.indexOf(` ${w} `)
       if (at >= 0) hits.push({ k, w, at })
     }
+  // a "sofa cum bed" / "sofa bed" is a sofa that opens up, not a bed
+  if (/ sofa (cum )?beds? | sleeper sofa | futon /.test(t)) return { k: KINDS.find((k) => k.id === 'sofa'), w: 'sofa' }
+  // "a bed with storage", "a desk with drawers": what comes after with/without is a feature, not the piece
+  const main = hits.filter((h) => !/ (with|without|and|plus|has|having) $/.test(t.slice(0, h.at + 1)))
+  if (main.length && main.length < hits.length) { hits.splice(0, hits.length, ...main); if (hits.length === 1) return { k: hits[0].k, w: hits[0].w } }
   if (hits.length > 1) {
     hits.sort((a, b) => b.at + b.w.length - (a.at + a.w.length))
     return { k: hits[0].k, w: hits[0].w }
@@ -261,7 +381,12 @@ const NOT_COLOUR_WHEN = { natural: / natural light /, gold: / gold standard /, l
 /** Everything Louis can read from one message (any subset). */
 // words that only express the eco wish (handled by chat.eco), never product-name words
 const ECO_FILLER = new Set(['eco', 'friendly', 'ecofriendly', 'sustainable', 'sustainably', 'sustainability', 'biodegradable', 'compostable', 'environment', 'environmental', 'environmentally', 'planet', 'earth', 'please', 'plastic', 'zero', 'waste', 'toxic', 'paryavaran', 'versions', 'version'])
-export function readMessage(text, kindNow) {
+export function readMessage(raw, kindNow, pending) {
+  const hit0 = kindOf(understandWords(raw).text)
+  const dk = hit0?.k || kindNow || (pending && DETAILS.piece.some((d) => d.key === pending) ? { id: 'piece' } : null)
+  const det = detailsIn(raw, dk, pending)
+  // "4k" beside a screen is the resolution, never ₹4,000 (owner, Dec 20 2026)
+  const text = stripResolution(raw, dk, pending)
   const u = understandWords(text)
   const t = u.text
   const hit = kindOf(t)
@@ -288,6 +413,7 @@ export function readMessage(text, kindNow) {
   const brands = [...BRANDS].filter((b) => hasWord(t, b))
   if (brands.length) out.brands = brands
   // describing words the catalogue can match ("quiet", "curved", "4k", "ergonomic", "colourful")
+  if (Object.keys(det).length) out.details = det
   const extra = u.words.filter((w) => w.length > 2 && !ECO_FILLER.has(w) && !COMMON.has(w) && !COLOURS.includes(w) && !MATERIALS.includes(w) && !(k && k.words.includes(w)) && !Object.values(PURPOSES).some((p) => p.words.includes(w)) && !/\d|\$/.test(w) && !['inch', 'inches', 'seats', 'seater'].includes(w))
   if (extra.length) out.words = extra
   return out
@@ -382,6 +508,8 @@ function optionsFor(key, k) {
   if (key === 'size') return k.sizes || []
   if (key === 'form') return k.forms || []
   if (key === 'budget') return OPTIONS.budget
+  const d = detailsOf(k).find((x) => x.key === key)
+  if (d) return d.opts.map((o) => [o[0], o[1]])
   return []
 }
 
@@ -410,7 +538,7 @@ export function step(chat, input, catalogue) {
     if (w.gender) c.who.gender = w.gender
     if (w.age) c.who.age = w.age
     // everything else said in the same answer counts too ("a 15 year old boy and I want 27 inch" keeps the 27 inch)
-    const keepRest = () => { const x = readMessage(stripWho(said), kindNow); for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'cheap', 'premium']) if (x[key] != null && (key !== 'size' || x.sizeExplicit)) c.a[key] = x[key] } // an age answer ("35") is never a size
+    const keepRest = () => { const x = readMessage(stripWho(said), kindNow); for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'cheap', 'premium']) if (x[key] != null && (key !== 'size' || x.sizeExplicit)) c.a[key] = x[key]; for (const [key, v] of Object.entries(x.details || {})) c.a[key] = v } // an age answer ("35") is never a size
     if ((c.pending === 'gender' && w.gender) || (c.pending === 'age' && w.age)) {
       c.pending = null
       if (!readMessage(said, kindNow).kind && c.kind) { keepRest(); return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC) }
@@ -426,11 +554,13 @@ export function step(chat, input, catalogue) {
       c.who[key] = c.who[key] || 'skip'
       c.pending = null
     }
-    const r = readMessage(said, kindNow)
+    const r = readMessage(said, kindNow, c.pending)
     if (r.budget == null && (c.pending === 'budget' || c.done || c.a.purpose || c.a.size)) {
       // a bare amount answers the budget question in rupees ("40000", "40k", "1.2 lakh"); "$500" is still dollars
       const m = said.toLowerCase().replace(/,/g, '').match(/^\s*(?:about|around|~|maybe|max|up to)?\s*(₹|rs\.?|inr|\$)?\s*(\d+(?:\.\d+)?)\s*(k|thousand|grand|lakhs?|lacs?|l|crores?|cr)?\s*(rupees?|rs|inr|dollars?|bucks|usd)?\s*(?:max|tops|or less|or so)?\s*[.!]?\s*$/i)
-      if (m) {
+      // "4k" answering the resolution question (or after picks) is the resolution
+      const resOnly = m && /k/i.test(m[3] || '') && r.details?.resolution && c.pending !== 'budget'
+      if (m && !resOnly) {
         const v = Number(m[2]) * (MULT[m[3]] || 1)
         const dollars = m[1] === '$' || /dollar|buck|usd/.test(m[4] || '')
         const sizeAnswer = kindNow && (kindNow.id === 'monitor' || kindNow.id === 'tv') && c.pending === 'size' && v < 100
@@ -484,6 +614,7 @@ export function step(chat, input, catalogue) {
       c.exclude = []
     }
     for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord']) if (r[key] != null) c.a[key] = r[key]
+    for (const [key, v] of Object.entries(r.details || {})) c.a[key] = v
     // a free-text answer to the pending question that names nothing Louis knows: keep it as describing words, move on
     if (c.pending && c.a[c.pending] == null && !r.kind) {
       if (c.pending === 'budget' && /\b(no|none|not sure|don'?t know|whatever|any)\b/.test(said.toLowerCase())) c.a.budget = Infinity
@@ -537,14 +668,14 @@ function ask(c, k) {
     })
   }
   // the next question that matters and is still open
-  const next = k.ask.find((key) => c.a[key] == null && !(c.skipped || []).includes(key) && !(key === 'purpose' && c.a.purposeText) && optionsFor(key, k).length)
+  const next = askOrder(k).find((key) => c.a[key] == null && !(c.skipped || []).includes(key) && !(key === 'purpose' && c.a.purposeText) && optionsFor(key, k).length)
   if (next && !c.done) {
     c.pending = next
     c.asked.push(next)
     const heard = heardLine(c, k)
     return reply(c, {
-      text: `${heard ? `${heard} ` : ''}${QUESTION_TEXT[next](k, c.a)}`,
-      why: WHY[next]?.[k.id] || null,
+      text: `${heard ? `${heard} ` : ''}${QUESTION_TEXT[next] ? QUESTION_TEXT[next](k, c.a) : detailsOf(k).find((d) => d.key === next).q}`,
+      why: WHY[next]?.[k.id] || detailsOf(k).find((d) => d.key === next)?.why || null,
       options: optionsFor(next, k).map(([id, label]) => ({ key: next, id, label })),
     })
   }
@@ -583,7 +714,7 @@ function heardLine(c, k) {
 }
 function heardWhat(c, k) {
   const a = c.a
-  if (k.id === 'piece') return ''
+  if (k.id === 'piece') { const say = detailSay(k, a); return say.length ? `Something ${and(say)} — noted.` : '' }
   let noun = a.kindWord && !['console', 'consoles'].includes(a.kindWord) ? a.kindWord : k.label
   if (a.form && k.forms) {
     const f = k.forms.find((x) => x[0] === a.form)
@@ -597,6 +728,7 @@ function heardWhat(c, k) {
   if (a.colours?.length) bits.push(`in ${and(a.colours)}`)
   if (a.materials?.length) bits.push(and(a.materials.map(pretty)))
   if (a.brands?.length) bits.push(`from ${and(a.brands.map(brandName))}`)
+  bits.push(...detailSay(k, a))
   if (bits.length === 1 && !a.purpose && !a.kindWord && !a.form) return ''
   return `${bits.join(', ')} — noted.`
 }
@@ -726,7 +858,8 @@ const titleCase = (s) => s.replace(/(^|\s)([a-z])/g, (m, x, y) => x + y.toUpperC
 /** The shelf as Louis's products: lower-case name for matching, a brand when the name starts with one, the tagged Amazon link. */
 export function prepShelf(data) {
   if (!data?.items?.length) return []
-  const host = data.host || 'www.amazon.in'
+  // owner, Dec 20 2026: "we want only amazon.in" — whatever the server sends, the link is always www.amazon.in
+  const host = 'www.amazon.in'
   const tag = data.tag ? `?tag=${encodeURIComponent(data.tag)}` : ''
   const seenWord = new Map()
   for (const [t] of data.items) for (const w of new Set(t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/))) if (w.length > 3) seenWord.set(w, (seenWord.get(w) || 0) + 1)
@@ -829,6 +962,14 @@ export function recommend(c, k, catalogue) {
 
   let picks = candidates.slice(0, 3)
   let alsoStudio = studio
+  // a spec they asked for (curved, 4K, OLED…) that no Amazon pick has but the Étude collection does: show the collection, say so
+  const specs = detailsOf(k).map((d) => detailOpt(k, d.key, a[d.key])).filter((o) => o && o[3])
+  const specOk = (p) => specs.every((o) => o[3].test(p.n))
+  if (specs.length && picks.length && !picks.some(specOk) && studio.some(specOk)) {
+    shelfShort = `${and(specs.map((o) => o[5] || o[1]))} ${k.label}`
+    picks = [...studio.filter(specOk), ...studio.filter((p) => !specOk(p))].slice(0, 3)
+    alsoStudio = []
+  }
   if (!picks.length) {
     picks = studio
     alsoStudio = []
@@ -855,6 +996,10 @@ export function recommend(c, k, catalogue) {
       p.eco = { slug: m.slug, label: m.label, level: m.level }
       if (c.eco) p.why = `${m.label} — ${m.level === 'strong' ? 'a natural material' : 'partly natural'}. ${p.why}`
     }
+  }
+  if (!note && picks.length && !picks[0].over) {
+    const missing = detailsOf(k).map((d) => detailOpt(k, d.key, a[d.key])).filter((o) => o && o[3] && !picks.some((p) => o[3].test(p.n)))
+    if (missing.length) note = `None of this month's listings that fit the rest say ${and(missing.map((o) => o[5] || o[1]))} in their name, so these are the closest — check the listing's details on Amazon.in.`
   }
   if (c.eco && picks.length && !note) {
     const n = picks.filter((p) => p.eco).length
@@ -904,6 +1049,7 @@ export function whoScore(n, who, asked = '') {
 }
 function scoreFor(p, a, k, budget, tier) {
   let s = p.amazon ? 0 : (p.rating || 4.5) - 4.5
+  s += detailScore(p, a, k)
   s += whoScore(p.n, a.who, ` ${[...(a.words || []), a.purposeText || ''].join(' ')} `)
   const offPurpose = a.purpose && a.purpose !== 'gaming' && /gaming/.test(p.n)
   if (a.purpose && !offPurpose && PURPOSE_SCORE[a.purpose]?.test(p.n)) s += 3
@@ -959,6 +1105,7 @@ function reasonFor(p, a, k) {
   if (cols.length) r.push(`in ${and(cols)}`)
   for (const m of a.materials || []) if (p.n.includes(m)) r.push(pretty(m))
   for (const b of a.brands || []) if (brandOf(p) === b) r.push(`from ${brandName(b)}`)
+  for (const d of detailsOf(k)) { const o = detailOpt(k, d.key, a[d.key]); if (o && o[3] && o[3].test(p.n)) r.push(o[5] || o[1]) }
   if (p.amazon && p.trend >= 80) r.push('trending on Google this month')
   if (p.badge === "Editor's Pick") r.push('an editor’s pick')
   else if (p.badge === 'Best Seller') r.push('a best seller')
