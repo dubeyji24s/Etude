@@ -77,7 +77,7 @@ const KINDS = [
     ask: ['budget'], purposes: [] },
 ]
 // pieces Louis finds by name only (decor, plants, gadgets…): no special questions, just budget and taste
-const GENERIC = { id: 'piece', label: 'piece', ask: ['budget'], purposes: [] }
+const GENERIC = { id: 'piece', label: 'piece', ask: ['budget'], purposes: [], is: () => false } // found by name (matchByName); `is` keeps budget tiers from crashing (Dec 20 2026)
 
 const COMMON = new Set('dad dads mom moms mum account accounts girl boy son daughter wife husband year years old least most lowest fastest minimal lag latency a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
 
@@ -312,15 +312,24 @@ const MALE_SELF = /\b(i ?a?m|i'm|im|i am)\s+(an?\s+)?(\d{1,2}[\s-]*(years?|yrs?|
 const FEMALE_FOR = /\bfor\s+(my\s+|a\s+|an\s+)?(\d{1,2}[\s-]*(years?|yrs?)?[\s-]*(old)?\s*)?(daughter|wife|mom|mum|mother|sister|girlfriend|her|niece|granddaughter|grandma|grandmother|aunt|girl|woman|lady|teenage girl)\b/
 const MALE_FOR = /\bfor\s+(my\s+|a\s+|an\s+)?(\d{1,2}[\s-]*(years?|yrs?)?[\s-]*(old)?\s*)?(son|husband|dad|father|brother|boyfriend|him|nephew|grandson|grandpa|grandfather|uncle|boy|man|guy|teenage boy)\b/
 /** "I'm a 14 year old girl", "for my son, he's 9", "my dad's account but I'm female" → { gender, age } (what was said, only). */
-export function whoOf(text) {
+export function whoOf(text, answering) {
   const t = ` ${String(text || '').toLowerCase().replace(/[’`]/g, "'")} `
   const out = {}
-  if (FEMALE_SELF.test(t) || FEMALE_FOR.test(t) || /\b(i'?m|i am) (a )?(she|her)\b/.test(t)) out.gender = 'female'
+  // answering Louis's own question, a short reply is enough: "boy", "a man", "female", "13", "13 boy" (owner, Dec 20 2026)
+  if (answering === 'gender' || answering === 'age') {
+    if (/\b(girls?|woman|women|female|lady|ladies|daughter|she|her|wife|mom|mum|mother|sister|gal)\b/.test(t)) out.gender = 'female'
+    else if (/\b(boys?|man|men|male|guy|gentleman|son|he|him|husband|dad|father|brother)\b/.test(t)) out.gender = 'male'
+    const bare = t.match(/^\s*(?:age\s*)?(\d{1,2})\s*(?:years?|yrs?|y\/?o)?\s*(?:old)?\b/)
+    if (bare && +bare[1] > 2) out.age = ageBand(+bare[1])
+  }
+  if (out.gender) { /* already read from a short answer */ }
+  else if (FEMALE_SELF.test(t) || FEMALE_FOR.test(t) || /\b(i'?m|i am) (a )?(she|her)\b/.test(t)) out.gender = 'female'
   else if (MALE_SELF.test(t) || MALE_FOR.test(t)) out.gender = 'male'
   else if (/\b(non.?binary|enby|they\/them)\b/.test(t)) out.gender = 'non_binary'
   const n = t.match(/\b(?:i ?a?m|i'm|im|i am|aged?|he'?s|she'?s|he is|she is|they'?re|they are|who is|who'?s)\s+(\d{1,2})\b(?!\s*(?:inch|in\b|"|k\b|hz|000))/) || t.match(/\b(\d{1,2})[\s-]*(?:years?|yrs?)[\s-]*old\b|\b(\d{1,2})\s*y\/?o\b/)
   const yrs = n && +(n[1] || n[2])
   if (yrs > 2 && yrs < 100) out.age = ageBand(yrs)
+  else if (out.age) { /* a bare number answering the age question */ }
   else if (/\b(teen|teenager|teenage)\b/.test(t)) out.age = 'teen'
   else if (/\bfor (my |a )?(kid|kids|child|children|toddler|little one)\b/.test(t)) out.age = 'kid'
   return out
@@ -384,6 +393,7 @@ export function step(chat, input, catalogue) {
   c.log.push({ role: 'member', text: said })
 
   c.who = { ...(chat.who || {}) }
+  Object.defineProperty(c, 'whoBefore', { value: JSON.stringify(chat.who || {}), enumerable: false })
   // a chip answers the pending question exactly
   if (typeof input === 'object' && (input.key === 'gender' || input.key === 'age')) {
     c.who[input.key] = input.id
@@ -396,11 +406,11 @@ export function step(chat, input, catalogue) {
   } else {
     const kindNow = KINDS.find((k) => k.id === c.kind) || null
     // who the shopping is for, in their own words: overrides the account's profile
-    const w = whoOf(said)
+    const w = whoOf(said, c.pending)
     if (w.gender) c.who.gender = w.gender
     if (w.age) c.who.age = w.age
     // everything else said in the same answer counts too ("a 15 year old boy and I want 27 inch" keeps the 27 inch)
-    const keepRest = () => { const x = readMessage(stripWho(said), kindNow); for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'cheap', 'premium']) if (x[key] != null && (key !== 'size' || x.sizeExplicit || c.a.size == null)) c.a[key] = x[key] }
+    const keepRest = () => { const x = readMessage(stripWho(said), kindNow); for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'cheap', 'premium']) if (x[key] != null && (key !== 'size' || x.sizeExplicit)) c.a[key] = x[key] } // an age answer ("35") is never a size
     if ((c.pending === 'gender' && w.gender) || (c.pending === 'age' && w.age)) {
       c.pending = null
       if (!readMessage(said, kindNow).kind && c.kind) { keepRest(); return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC) }
@@ -431,6 +441,8 @@ export function step(chat, input, catalogue) {
     }
     // a size Louis already has ("27 inch") is only replaced by another size said WITH its unit, or by an answer to the size question
     if (r.size != null && !r.sizeExplicit && c.a.size != null && c.pending !== 'size') delete r.size
+    // a number without a unit only answers the size question; while another question is open it is never a size
+    if (r.size != null && !r.sizeExplicit && c.pending && c.pending !== 'size') delete r.size
     const t = understandWords(said).text
     // ECO (owner, Dec 19, 2026): "eco-friendly", "sustainable", "natural materials"… — and "not eco"/"don't care" turns it off
     if (ECO_WORDS.test(said.toLowerCase())) c.eco = !/\b(not|no|don'?t|dont)\b[^.]{0,20}\b(eco|sustainab|environment)/i.test(said)
@@ -447,6 +459,21 @@ export function step(chat, input, catalogue) {
       if (/ (another|different|other|else) (brand|one|option|options|pick|picks)? /.test(t)) c.exclude = [...(c.exclude || []), ...c.shown.map((p) => p.id)]
       if (/ (bigger|larger) /.test(t) && kindNow?.sizes) c.a.size = bump(kindNow, c.a.size, 1)
       if (/ (smaller|compact) /.test(t) && kindNow?.sizes) c.a.size = bump(kindNow, c.a.size, -1)
+    }
+    // a different piece Louis finds by name ("a vase under 5,000" after a monitor) is a NEW request, not a refinement
+    // (owner, Dec 20 2026) — unless most of what those words find is the piece already being chosen ("with usb-c")
+    if (!r.kind && c.kind && !c.pending && (r.words || []).length) {
+      const hits = matchByName(catalogue, r.words)
+      const same = kindNow ? hits.filter((p) => kindNow.is(p)).length : 0
+      const newName = c.kind === 'piece' ? r.words.some((w) => !(c.nameWords || []).includes(w)) : true
+      if (hits.length && same < hits.length / 2 && newName) {
+        c.kind = 'piece'
+        c.nameWords = r.words
+        c.a = {}
+        c.asked = []
+        c.done = false
+        c.exclude = []
+      }
     }
     if (r.kind && r.kind !== c.kind) {
       // a new piece: start its own questions, keep only what this message said
@@ -514,7 +541,7 @@ function ask(c, k) {
   if (next && !c.done) {
     c.pending = next
     c.asked.push(next)
-    const heard = c.asked.length === 3 && c.asked[1] === 'age' ? whoLine(c.who) : heardLine(c, k)
+    const heard = heardLine(c, k)
     return reply(c, {
       text: `${heard ? `${heard} ` : ''}${QUESTION_TEXT[next](k, c.a)}`,
       why: WHY[next]?.[k.id] || null,
@@ -547,7 +574,14 @@ function sizeLabel(k, s) {
 }
 
 /** "A monitor for gaming, about 27 inches, in black" — what Louis understood so far, in plain words. */
+// Louis always says back what he just understood: when this message told him who he is shopping for ("I'm a 13 year old
+// boy"), that comes first — "Shopping for a boy, 13–17 — noted." — then the piece (owner, Dec 20 2026).
 function heardLine(c, k) {
+  const who = c.whoBefore != null && JSON.stringify(c.who || {}) !== c.whoBefore ? whoLine(c.who) : ''
+  const what = heardWhat(c, k)
+  return [who, what].filter(Boolean).join(' ')
+}
+function heardWhat(c, k) {
   const a = c.a
   if (k.id === 'piece') return ''
   let noun = a.kindWord && !['console', 'consoles'].includes(a.kindWord) ? a.kindWord : k.label

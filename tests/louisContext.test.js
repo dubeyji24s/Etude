@@ -83,3 +83,60 @@ describe('nothing said in an answer is lost', () => {
     expect(r.chat.a.colours).toContain('pink')
   })
 })
+describe('Louis says back who he is shopping for', () => {
+  test('"I am 13 year old boy" typed as the age answer is acknowledged, for every product', () => {
+    for (const opener of ['a monitor for work', 'a gaming chair', 'a desk', 'a bed', 'a vase', 'a tv', 'a sofa']) {
+      let r = step(newChat({}), opener, cat)
+      if (r.chat.pending === 'gender') r = step(r.chat, 'boy', cat)
+      expect(r.turn.text, opener).toMatch(/Shopping for a (boy|man)/)
+      if (r.chat.pending === 'age') r = step(r.chat, 'I am 13 year old boy', cat)
+      expect(r.turn.text, opener).toMatch(/Shopping for a boy, 13–17 — noted\./)
+      expect(r.chat.a.size ?? null, opener).not.toBe('13')
+    }
+  })
+  test('both at once: "I am a 13 year old boy" answering who', () => {
+    let r = step(newChat({}), 'a monitor for work', cat)
+    r = step(r.chat, 'I am a 13 year old boy', cat)
+    expect(r.chat.who).toEqual({ gender: 'male', age: 'teen' })
+    expect(r.turn.text).toMatch(/Shopping for a boy, 13–17 — noted\./)
+  })
+})
+describe('short answers to "who" and "how old" are understood', () => {
+  test('every way people answer', () => {
+    const G = { boy: 'male', 'a man': 'male', male: 'male', guy: 'male', 'my son': 'male', girl: 'female', 'a woman': 'female', female: 'female', lady: 'female', 'my daughter': 'female' }
+    for (const [said, g] of Object.entries(G)) {
+      let r = step(newChat({}), 'a monitor for work', cat)
+      expect(r.chat.pending).toBe('gender')
+      r = step(r.chat, said, cat)
+      expect(r.chat.who.gender, said).toBe(g)
+      expect(r.turn.text, said).toMatch(/Shopping for a (boy|man|girl|woman)/)
+    }
+    for (const [said, a] of Object.entries({ 13: 'teen', '13 years': 'teen', 'I am 13 year old boy': 'teen', 9: 'kid', 35: '35', '22 yrs': '18', 'age 60': '55' })) {
+      let r = step(newChat({}), 'a gaming chair', cat)
+      r = step(r.chat, 'boy', cat)
+      expect(r.chat.pending, said).toBe('age')
+      r = step(r.chat, String(said), cat)
+      expect(r.chat.who.age, said).toBe(a)
+      expect(r.turn.text, said).toMatch(/— noted\./)
+    }
+  })
+  test('"boy" in a normal request is not mistaken for gender talk elsewhere', () => {
+    const r = step(newChat({}), 'a boy band poster', cat)
+    expect(r.chat.who.gender).toBeUndefined()
+  })
+})
+describe('a different product in the same chat starts fresh', () => {
+  test('monitor, then "a vase under 5,000" → vase picks within ₹5,000; refinements stay on the monitor', () => {
+    let r = step(newChat({ gender: 'male', age: 30 }), 'a 27 inch monitor for work under 20,000', cat)
+    for (let i = 0; i < 6 && r.chat.pending; i++) r = step(r.chat, r.chat.pending === 'gender' ? 'man' : r.chat.pending === 'age' ? '30' : 'work', cat)
+    expect(r.chat.done).toBe(true)
+    const refine = step(r.chat, 'something with usb-c', cat)
+    expect(refine.chat.kind).toBe('monitor')
+    r = step(r.chat, 'a vase under 5,000', cat)
+    expect(r.chat.kind).toBe('piece')
+    expect(r.turn.text).not.toMatch(/monitor/i)
+    expect(Math.round(r.chat.a.budget * 88)).toBe(5000)
+    for (const next of ['a sofa', 'a queen bed', 'an air fryer', 'a wall clock', 'a mirror'])
+      expect(step(r.chat, next, cat).turn.text, next).not.toMatch(/vase/i)
+  })
+})
