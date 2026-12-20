@@ -12,3 +12,32 @@ const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR',
 export const fmtInr = (usd) => (usd === Infinity ? 'Unlimited' : inr.format(Math.round(toInr(usd))))
 /** Round an internal amount UP to a clean rupee step (₹10,000), returned in the internal unit. */
 export const ceilInr = (usd, step = 10000) => toUsd(Math.ceil(toInr(usd) / step) * step)
+
+/**
+ * Rupees typed in any box or sentence, the way people write them (owner, Dec 20, 2026: every chat and box on the site must
+ * read money the same way Louis does): "20,000", "20000", "20k", "₹2,00,000", "1.5 lakh", "2 lac", "1 crore", "rs 45000",
+ * "20 thousand". Returns rupees, or null. A plain box (`box: true`) takes a bare number as rupees; in a sentence a number only
+ * counts as money with a money word or sign, or the budget words under/within/budget/spend before it — so "27 inch" or
+ * "a 15 year old" is never money.
+ */
+const MONEY_MULT = { k: 1e3, thousand: 1e3, grand: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, cr: 1e7 }
+export function rupeesOf(text, { box = false } = {}) {
+  const t = ` ${String(text ?? '').toLowerCase().replace(/(\d),(?=\d)/g, '$1')} `
+  const unit = '(k|thousand|grand|lakhs?|lacs?|crores?|cr' + (box ? '|l' : '') + ')'
+  const num = '(\\d+(?:\\.\\d+)?)'
+  const pats = [
+    new RegExp(`(?:₹|rs\\.?|inr)\\s*${num}\\s*${unit}?\\b`),
+    new RegExp(`\\b${num}\\s*${unit}\\b`),
+    new RegExp(`\\b${num}\\s*(?:rupees?|rs\\.?|inr)\\b`),
+    new RegExp(`(?:under|below|less than|within|budget(?: is| of)?|spend|up ?to|max(?:imum)?|around|about)\\s*(?:₹|rs\\.?)?\\s*${num}\\s*${unit}?\\b`),
+  ]
+  if (box) pats.push(new RegExp(`^\\s*${num}\\s*$`))
+  for (const re of pats) {
+    const m = t.match(re)
+    if (m) {
+      const v = Number(m[1]) * (MONEY_MULT[m[2]] || 1)
+      if (v >= 1000 || box) return Math.round(v)
+    }
+  }
+  return null
+}

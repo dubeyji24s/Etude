@@ -12,6 +12,7 @@
  * side and the front are open. `back` is the compass direction the back wall lies in (N, E, S, W) as the member told us.
  */
 import { ecoMatchFor, isLuxury } from './ecology/ecoMatch.ts'
+import { rupeesOf, toUsd } from './currency.js'
 
 
 // ------------------------------------------------------------------ what the member can say
@@ -162,7 +163,10 @@ export function readBrief(text, extra = {}) {
   const words = t.split(' ').filter((w) => w.length > 3)
   // ECO OR LUXURY (owner, Dec 19, 2026): the member's words can choose for them; the consultation asks otherwise
   const eco = ECO_WORDS.test(t) ? 'eco' : /\b(luxur\w*|opulent|lavish|glamorous|grand)\b/.test(t) ? 'luxury' : extra.eco || ''
-  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, room: roomFromText(text), traditions: [...traditions], words, eco }
+  // a budget written in the brief ("…under 2 lakh", "₹80,000 for this room") is kept — read the same way as everywhere else
+  const inr = rupeesOf(text)
+  const budget = inr ? toUsd(inr) : null
+  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, room: roomFromText(text), traditions: [...traditions], words: words.filter((w) => !/\d/.test(w)), eco, budget }
 }
 
 /** Words that ask for eco-friendly pieces ("sustainable", "natural materials", "plastic-free", "paryavaran"). */

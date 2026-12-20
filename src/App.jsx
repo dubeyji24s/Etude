@@ -36,7 +36,7 @@ import { colorOfListing } from './louisConcierge.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
 import { QIBLA } from './louis.js'
-import { fmtInr, toUsd, toInr, ceilInr } from './currency.js'
+import { fmtInr, toUsd, toInr, ceilInr, rupeesOf } from './currency.js'
 import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ecoMatchFor, isLuxury } from './ecology/ecoMatch.ts'
 import { useCatalogMode, setCatalogMode } from './ecology/ecoMode.js'
@@ -8857,7 +8857,7 @@ function HeroStage({ onStart, active, budget, setBudget, wallColor, setWallColor
                   aria-label="Type your own budget"
                   className="w-[92px] bg-transparent text-white placeholder-white/35 outline-none"
                   onChange={(e) => {
-                    const v = Number(e.target.value.replace(/[^0-9]/g, ''))
+                    const v = rupeesOf(e.target.value, { box: true }) || 0 // "20,000", "3 lakh", "50k" (owner, Dec 20 2026)
                     if (v >= 25000) setBudget(toUsd(Math.min(50000000, v))) // rupees: ₹25,000 to ₹5 crore
                   }}
                 />
@@ -10073,7 +10073,7 @@ function BudgetAlert({ alert, budget, onRevert, onContinue, onSetBudget }) {
   const need = ceilInr(alert.total)
   const submit = (e) => {
     e.preventDefault()
-    const inr = Number(String(typed).replace(/[^\d.]/g, ''))
+    const inr = rupeesOf(typed, { box: true }) || 0 // "3 lakh", "2.5L", "75k", "₹3,00,000" (owner, Dec 20 2026)
     if (!inr || inr < 25000) return setErr('Type an amount of at least ₹25,000.')
     if (inr > 50000000) return setErr('Type an amount up to ₹5,00,00,000.')
     onSetBudget(toUsd(Math.round(inr)))
@@ -12768,7 +12768,7 @@ function RoomAdjust({ room, f, level, house, setHouse, budget, style, notify, on
             </div>
             <div className="flex items-center gap-2 rounded-2xl border border-white/15 px-3 py-1.5">
               <span className="text-white/60">₹</span>
-              <input value={typed} inputMode="numeric" aria-label="Budget for this room in rupees" placeholder="Or type an amount" onChange={(e) => { setTyped(e.target.value); const n = Number(e.target.value.replace(/[^\d]/g, '')); if (n >= 5000) setRoomBudget(toUsd(n)) }} className="min-w-0 flex-1 bg-transparent py-1 text-[13px] text-white outline-none placeholder:text-white/30" />
+              <input value={typed} inputMode="numeric" aria-label="Budget for this room in rupees" placeholder="Or type an amount" onChange={(e) => { setTyped(e.target.value); const n = rupeesOf(e.target.value, { box: true }) || 0; if (n >= 5000) setRoomBudget(toUsd(n)) }} className="min-w-0 flex-1 bg-transparent py-1 text-[13px] text-white outline-none placeholder:text-white/30" />
             </div>
             <button onClick={furnish} className="mt-1 w-full rounded-full px-4 py-2.5 text-[12.5px] font-semibold text-black" style={{ background: accent }}>Furnish my {room.name.toLowerCase()}</button>
           </>

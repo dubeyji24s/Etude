@@ -128,7 +128,11 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
   const rebalance = left !== Infinity && left < allowance
   const plan = useMemo(() => {
     if (!brief) return null
-    const p = planRoom({ brief, products, room, style, budgetLeft: rebalance ? allowance : left, back: back || null, country, owned })
+    // a budget they wrote in the brief caps what Louis chooses now (never above the room budget they already set)
+    const said = brief.budget > 0 ? brief.budget : null
+    const cap = rebalance ? allowance : left
+    const p0 = planRoom({ brief, products, room, style, budgetLeft: said ? Math.min(cap, said) : cap, back: back || null, country, owned })
+    const p = said ? { ...p0, notes: ['I kept these within the budget you mentioned.', ...p0.notes] } : p0
     if (!rebalance || !p.pieces.length) return p
     const spent = p.pieces.reduce((s, x) => s + (x.product.price || 0), 0)
     const notes = p.notes.filter((n) => !/uses (most of )?your (whole )?budget/.test(n))
