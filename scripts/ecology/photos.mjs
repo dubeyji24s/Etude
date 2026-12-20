@@ -14,7 +14,10 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const OUT = path.join(ROOT, 'src/ecology/photos')
 const token = process.env.POLLINATIONS_TOKEN
 if (!token) { console.error('Needs POLLINATIONS_TOKEN (keyed = no watermark). Refusing to use the watermarked anonymous tier.'); process.exit(1) }
-const FREE_MODEL = 'community/scriptsnsenses-sys/flux-2-dev-free'
+// The old zero-price community model is gone (Dec 20 2026). Z-Image Turbo costs 0.004 pollen/photo, paid from the FREE daily
+// allowance only: the guard stops if PAID credit changes at all, or if more than MAX_FREE_SPEND free pollen is used.
+const FREE_MODEL = 'tongyi-mai/z-image-turbo'
+const MAX_FREE_SPEND = 0.1
 
 // Hand-written, material-accurate descriptions (what the real product looks like), one per item.
 export const PHOTOS = {
@@ -47,7 +50,7 @@ const seedFor = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0,
 async function balance() {
   const r = await fetch('https://gen.pollinations.ai/account/balance', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) })
   if (!r.ok) throw new Error(`balance check failed (HTTP ${r.status})`)
-  const j = await r.json(); return Number(j.balance ?? j.accountBalance?.total ?? 0)
+  const j = await r.json(); return { total: Number(j.accountBalance?.total ?? 0), paid: Number(j.accountBalance?.paid ?? 0) + Number(j.balance ?? 0) }
 }
 async function image(slug, seed) {
   const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt(PHOTOS[slug]))}?${new URLSearchParams({ model: FREE_MODEL, width: '896', height: '768', seed: String(seed) })}`
@@ -69,7 +72,7 @@ const only = args.filter((a) => !a.startsWith('--'))
 const todo = Object.keys(PHOTOS).filter((s) => (!only.length || only.includes(s)) && (force || !fs.existsSync(path.join(OUT, `${s}.webp`))))
 fs.mkdirSync(OUT, { recursive: true })
 const start = await balance()
-console.log(`${todo.length} photo(s), free model ${FREE_MODEL}. Pollen balance at start: ${start}`)
+console.log(`${todo.length} photo(s), model ${FREE_MODEL}. Pollen at start: free+paid ${start.total}, paid ${start.paid}`)
 let ok = 0
 for (const s of todo) {
   const t0 = Date.now()
@@ -81,7 +84,7 @@ for (const s of todo) {
     console.log(`  ✓ ${s} (${Math.round(fs.statSync(path.join(OUT, `${s}.webp`)).size / 1024)} KB)`)
   } else console.log(`  ✗ ${s}`)
   const now = await balance()
-  if (now < start - 1e-9) { console.log(`STOPPED: Pollen balance went from ${start} to ${now}. Nothing more will be generated.`); break }
+  if (now.paid !== start.paid || start.total - now.total > MAX_FREE_SPEND) { console.log(`STOPPED: paid ${start.paid}→${now.paid}, total ${start.total}→${now.total}. Nothing more will be generated.`); break }
   await new Promise((r) => setTimeout(r, Math.max(0, 9000 - (Date.now() - t0)))) // free model: 8 per minute
 }
-console.log(`Done: ${ok}/${todo.length}. Balance at end: ${await balance()} (start ${start}).`)
+const end = await balance(); console.log(`Done: ${ok}/${todo.length}. Pollen used ${(start.total - end.total).toFixed(4)} (free); paid ${start.paid}→${end.paid}.`)
