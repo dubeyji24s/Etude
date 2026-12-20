@@ -11,6 +11,8 @@
  * Room geometry: the 3D studio room has two solid walls, BACK (the wall straight ahead in the default view) and LEFT. The right
  * side and the front are open. `back` is the compass direction the back wall lies in (N, E, S, W) as the member told us.
  */
+import { ecoMatchFor, isLuxury } from './ecology/ecoMatch.ts'
+
 
 // ------------------------------------------------------------------ what the member can say
 
@@ -158,7 +160,20 @@ export function readBrief(text, extra = {}) {
   if (/\b(dog|cat|pets?|puppy|kitten)\b/.test(t)) traditions.add('pets')
   if (/\b(wheelchair|elderly|grandparents?|accessib|walker)\b/.test(t)) traditions.add('access')
   const words = t.split(' ').filter((w) => w.length > 3)
-  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, room: roomFromText(text), traditions: [...traditions], words }
+  // ECO OR LUXURY (owner, Dec 19, 2026): the member's words can choose for them; the consultation asks otherwise
+  const eco = ECO_WORDS.test(t) ? 'eco' : /\b(luxur\w*|opulent|lavish|glamorous|grand)\b/.test(t) ? 'luxury' : extra.eco || ''
+  return { text: String(text || '').trim(), colours, materials, moods, needs, wallColor, style, room: roomFromText(text), traditions: [...traditions], words, eco }
+}
+
+/** Words that ask for eco-friendly pieces ("sustainable", "natural materials", "plastic-free", "paryavaran"). */
+export const ECO_WORDS = /\b(eco|eco friendly|eco-friendly|ecofriendly|sustainab\w*|biodegradable|compostable|environment\w*|earth friendly|planet friendly|natural materials?|natural fibres?|natural fibers?|plastic free|plastic-free|non toxic|non-toxic|organic cotton|zero waste|green living|paryavaran)\b/
+
+/** Eco · Luxury · Balance: how much a piece's material counts. A leaf only from the product's real material name. */
+export function ecoScore(p, pref) {
+  const m = ecoMatchFor(p)
+  if (pref === 'eco') return m ? (m.level === 'strong' ? 3 : 1.5) : 0
+  if (pref === 'luxury') return isLuxury(p) ? 1.5 : 0
+  return m?.level === 'strong' ? 0.6 : 0 // balance: a gentle nudge, never over the member's own words
 }
 
 /** Adds what the site's AI understood (if anything) to the rules' brief. */
@@ -276,25 +291,45 @@ export function planRoom({ brief, products, room, style, budgetLeft, back, count
     if (p.styles?.includes(style)) s += 1
     if (p.badge) s += 0.5
     s += Math.min(1, (p.rating || 4.5) - 4)
+    s += ecoScore(p, brief.eco)
     return s
   }
   let left = budgetLeft === Infinity || budgetLeft == null ? Infinity : Math.max(0, budgetLeft)
   const picked = []
+  const noEco = []
   const used = new Set()
   const max = Math.min(10, Math.max(6, wanted.length))
   for (const w of wanted) {
     if (picked.length >= max) break
     if (!w.sacred && owned.filter((k) => k === w.kind).length >= 1) continue
     const share = left === Infinity ? Infinity : w.sacred ? left : left / Math.max(2, max - picked.length)
-    const options = byKind.get(w.kind).filter((p) => !used.has(p.id)).sort((a, b) => score(b) - score(a))
+    // Eco first / Luxury first really means FIRST: a natural-material (or luxury) piece wins whenever one fits; then the brief decides
+    const rank = (p) => (brief.eco === 'eco' ? { strong: 2, partial: 1 }[ecoMatchFor(p)?.level] || 0 : brief.eco === 'luxury' ? (isLuxury(p) ? 1 : 0) : 0)
+    let pool = byKind.get(w.kind)
+    // a shape with no eco version (a club chair): Eco first widens to any piece of the same kind (any chair) that is eco
+    if (brief.eco === 'eco' && !pool.some((p) => ecoMatchFor(p))) {
+      const wider = (byKind.get(pool[0]?.cat3d) || []).filter((p) => ecoMatchFor(p))
+      if (wider.length) pool = wider
+    }
+    const options = pool.filter((p) => !used.has(p.id)).sort((a, b) => rank(b) - rank(a) || score(b) - score(a))
     const fit = options.find((p) => (p.price || 0) <= share) || (w.sacred ? options.filter((p) => (p.price || 0) <= left).sort((a, b) => (a.price || 0) - (b.price || 0))[0] : null)
     if (!fit) continue
     used.add(fit.id)
     if (left !== Infinity) left -= fit.price || 0
-    picked.push({ product: fit, why: w.why, place: placeFor(w.place, back, country) })
+    const eco = ecoMatchFor(fit)
+    picked.push({ product: fit, why: w.why, place: placeFor(w.place, back, country), eco: eco ? { slug: eco.slug, label: eco.label, level: eco.level } : null })
+    if (brief.eco === 'eco' && !eco && !pool.some((p) => ecoMatchFor(p))) noEco.push(KIND_WORD[fit.cat3d] || fit.cat3d)
   }
 
   const notes = traditionNotes(trads, back, room, country)
+  if (brief.eco === 'eco' && picked.length) {
+    const n = picked.filter((p) => p.eco).length
+    notes.unshift(
+      `${n} of ${picked.length} pieces are made of natural materials — they carry a leaf in your room list.` +
+        (noEco.length ? ` Our catalogue has no natural-material ${[...new Set(noEco)].join(', ')} yet, so I chose the best one for your brief.` : '') +
+        ' Tap a leaf to see how each one ends its life.'
+    )
+  }
   const skipped = wanted.filter((w) => !picked.some((p) => p.why === w.why)).length
   if (skipped && left !== Infinity) notes.unshift(picked.length ? `Your room already uses most of its budget, so I chose only what fits. Raise the budget per room and I will add ${wanted.find((w) => !picked.some((p) => p.why === w.why))?.why.replace(/^For /, '').toLowerCase() || 'more'}.` : 'Your room already uses your whole budget. Raise it, or remove a piece, and I will compose the rest.')
   const and = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -306,12 +341,14 @@ export function planRoom({ brief, products, room, style, budgetLeft, back, count
     brief.needs.length ? `; ${and(brief.needs.slice(0, 3).map((n) => n.label))}` : '',
     trads.length ? `; arranged to honour ${and(trads.map((t) => TRADITIONS.find((x) => x.id === t)?.label.split(' · ').pop().toLowerCase()))}` : '',
   ]
-  const summary = brief.aiSummary || `${parts.join('')}.`
+  const summary = (brief.aiSummary || `${parts.join('')}.`) + (brief.eco === 'eco' ? ' Natural materials first.' : brief.eco === 'luxury' ? ' Luxury first.' : '')
   return { pieces: picked, notes, summary }
 }
 
 /** The mandir/altar stands on the room's east side (you face east while praying); if east is the open front of this view,
  * north is the next-best direction in Vastu. Unknown compass: the far wall. */
+const KIND_WORD = { tablelamp: 'table lamp', wallart: 'wall art', wallmirror: 'wall mirror', sidetable: 'side table', wallshelf: 'wall shelf' }
+
 function altarSide(back) {
   if (!back) return 'back'
   const east = sideFacing(back, 'E')

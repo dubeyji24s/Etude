@@ -8,6 +8,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DIRS, DIR_NAME, QIBLA, TRADITIONS, mergeAi, planRoom, readBrief, roomFromText, sidesOf } from './louis.js'
 import { looksLikeShopping } from './louisConcierge.js'
+import { getCatalogMode, setCatalogMode } from './ecology/ecoMode.js'
+
+// ECO OR LUXURY (owner, Dec 19, 2026): "give them the best ones for the environment, not just luxury, or they can choose"
+const ECO_CHOICES = [
+  ['luxury', 'Luxury first'],
+  ['eco', 'Eco first — natural materials'],
+  ['balance', 'A balance of both'],
+]
+const ECO_LINE = { eco: 'Natural materials first', luxury: 'Luxury first', balance: 'A balance of both' }
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -81,6 +90,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
   const [country, setCountry] = useState('')
   const [reading, setReading] = useState(false)
   const [brief, setBrief] = useState(null)
+  const [ecoPick, setEcoPick] = useState(null) // the member's own choice; null = not chosen yet
   const inputRef = useRef(null)
 
   // the latest onClose, so a parent re-render (a new arrow function) never restarts the consultation
@@ -90,6 +100,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
     if (!open) return
     setStep(0)
     setBrief(null)
+    setEcoPick(null)
     setTimeout(() => inputRef.current?.focus(), 450)
     const esc = (e) => e.key === 'Escape' && closeRef.current()
     window.addEventListener('keydown', esc)
@@ -97,6 +108,9 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
   }, [open])
 
   const auto = useMemo(() => readBrief(text).traditions, [text])
+  // their words choose first ("sustainable", "luxurious"), then the Catalogue choice they already made, then a balance
+  const autoEco = useMemo(() => readBrief(text).eco, [text])
+  const eco = ecoPick || autoEco || { eco: 'eco', luxury: 'luxury' }[getCatalogMode()] || 'balance'
   const chosen = useMemo(() => [...new Set([...trads, ...auto])], [trads, auto])
   const needCompass = chosen.some((t) => TRADITIONS.find((x) => x.id === t)?.needsCompass)
   const needCountry = chosen.includes('islam')
@@ -129,6 +143,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
       const ai = await siteBrief({ text, room: roomName, style: styleName }).catch(() => null)
       b = mergeAi(b, ai)
     }
+    b = { ...b, eco }
     await new Promise((r) => setTimeout(r, Math.max(0, 1300 - (Date.now() - started))))
     setBrief(b)
     setReading(false)
@@ -187,6 +202,7 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
                 <dt>Style</dt><dd className="text-white/85">{styleName}</dd>
                 <dt>Room</dt><dd className="text-white/85">{roomName}</dd>
                 <dt>Budget</dt><dd className="text-white/85">Everything fits</dd>
+                <dt>Pieces</dt><dd className="text-white/85">{ECO_LINE[brief?.eco || 'balance']}</dd>
                 {back && <><dt>Far wall</dt><dd className="text-white/85">Faces {DIR_NAME[back]}</dd></>}
               </dl>
             </div>
@@ -241,6 +257,20 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
               </div>
               {auto.length > 0 && <p className="mt-5 text-[12.5px] italic text-white/45">From your words I have already noted: {auto.map((a) => TRADITIONS.find((t) => t.id === a)?.short).join(', ')}.</p>}
               {chosen.length === 0 && <p className="mt-5 text-[12.5px] text-white/40">Nothing in particular is fine too. Continue.</p>}
+              <div className="mt-10 border-t pt-6" style={{ borderColor: 'rgba(239,232,220,.1)' }} data-louis-eco>
+                <div className="font-serif text-[22px] leading-tight">
+                  And for <em className="italic">the earth?</em>
+                </div>
+                <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-white/45">Eco first means natural materials — jute, rattan, linen, wool, terracotta, ceramic, cork, solid wood — wherever our catalogue has them.</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {ECO_CHOICES.map(([id, label]) => (
+                    <Chip key={id} on={eco === id} onClick={() => setEcoPick(id)}>
+                      {label}
+                    </Chip>
+                  ))}
+                </div>
+                {!ecoPick && autoEco && <p className="mt-3 text-[12.5px] italic text-white/45">From your words I have chosen: {ECO_LINE[autoEco].toLowerCase()}.</p>}
+              </div>
             </>
           )}
 
@@ -268,7 +298,14 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
                   <li key={p.product.id} className="flex items-baseline gap-5 py-3" style={{ borderColor: 'rgba(239,232,220,.08)' }}>
                     <span className="w-6 font-serif text-[13px] italic text-white/35">{String(i + 1).padStart(2, '0')}</span>
                     <span className="flex-1">
-                      <span className="block text-[14px] text-white/90">{p.product.name}</span>
+                      <span className="block text-[14px] text-white/90">
+                        {p.product.name}
+                        {p.eco && (
+                          <span className="ml-2 whitespace-nowrap align-middle text-[10.5px] tracking-[0.04em]" style={{ color: p.eco.level === 'strong' ? '#bfe6c2' : '#9fd6a4' }} title="Natural material, read from the product name — check the listing" data-louis-leaf>
+                            ❦ {p.eco.label}{p.eco.level === 'strong' ? '' : ' · partly'}
+                          </span>
+                        )}
+                      </span>
                       <span className="block text-[12px] text-white/40">{p.why}{p.product.brand ? ` · ${p.product.brand}` : ''}</span>
                     </span>
                   </li>
@@ -302,6 +339,8 @@ export default function LouisAtelier({ open, onClose, onCompose, products, room:
                     } catch {
                       /* notifications blocked: the in-studio card still tells them */
                     }
+                    // the Catalogue follows the same choice afterwards, so the member keeps seeing what they chose
+                    if (brief?.eco) setCatalogMode(brief.eco === 'balance' ? 'all' : brief.eco)
                     onCompose({ plan, brief, room, back: back || null, rebalance: rebalance ? plan.spent : null })
                   }}
                   className="ml-auto px-8 py-4 text-[11px] font-medium uppercase tracking-[0.32em] text-black transition hover:opacity-90 disabled:opacity-30"

@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { learnCatalogue, more, newChat, prepCatalogue, shopperOf, step } from './louisConcierge.js'
+import { getCatalogMode } from './ecology/ecoMode.js'
 import { loadShelf, shelfNow } from './amazonShelf.js'
 
 const GOLD = '#c8a96a'
@@ -64,7 +65,7 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
 
   useEffect(() => {
     if (!open) return
-    setChat(newChat(profile))
+    setChat(newChat({ ...(profile || {}), eco: getCatalogMode() === 'eco' })) // Eco choices in the Catalogue = eco-first shopping
     setTurns([{ role: 'louis', text: 'I am Louis, your personal shopper. Tell me what you are looking for, in your own words — what it is for, a colour, a size, a budget, anything you already know. I will ask what matters, including who I am shopping for, and find it for you.', options: [] }])
     setText('')
     setPlaced({})
@@ -82,7 +83,7 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
 
   // the member's Edit profile (gender, age) can arrive after Louis opens: it is only a hint for his question
   useEffect(() => {
-    if (profile) setChat((c) => ({ ...c, profile }))
+    if (profile) setChat((c) => ({ ...c, profile: { ...profile, eco: c.eco } }))
   }, [profile])
   const seeded = useRef('')
   useEffect(() => {
@@ -170,6 +171,11 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
             <span className="truncate text-[10px] uppercase tracking-[0.26em] text-white/40">{p.amazon ? p.brand || 'On Amazon' : p.brand}</span>
           </div>
           <h3 className="mt-3 font-serif text-[17px] leading-snug">{p.name}</h3>
+          {p.eco && (
+            <span className="mt-1.5 text-[10.5px] tracking-[0.04em]" style={{ color: p.eco.level === 'strong' ? '#bfe6c2' : '#9fd6a4' }} title="Natural material, read from the listing's name — check the listing" data-louis-leaf>
+              ❦ {p.eco.label}{p.eco.level === 'strong' ? '' : ' · partly'}
+            </span>
+          )}
           <p className="mt-2 flex-1 text-[12px] leading-relaxed text-white/50">{p.why}</p>
           <div className="mt-3 text-[10.5px] uppercase tracking-[0.22em] text-white/35">{p.over ? 'Above your budget' : p.amazon ? 'Price on Amazon' : 'Within your budget'}</div>
           <div className="mt-4 flex flex-col gap-2">

@@ -11,6 +11,8 @@
  * Louis AI may write the final reply over the same candidates (hard monthly cap); everything here works without it.
  */
 import { toUsd } from './currency.js'
+import { ecoMatchFor } from './ecology/ecoMatch.ts'
+import { ECO_WORDS } from './louis.js'
 
 // ------------------------------------------------------------------ words
 
@@ -251,6 +253,8 @@ function formOf(t, kind) {
 const NOT_COLOUR_WHEN = { natural: / natural light /, gold: / gold standard /, light: / /, rose: / rose gold / }
 
 /** Everything Louis can read from one message (any subset). */
+// words that only express the eco wish (handled by chat.eco), never product-name words
+const ECO_FILLER = new Set(['eco', 'friendly', 'ecofriendly', 'sustainable', 'sustainably', 'sustainability', 'biodegradable', 'compostable', 'environment', 'environmental', 'environmentally', 'planet', 'earth', 'please', 'plastic', 'zero', 'waste', 'toxic', 'paryavaran', 'versions', 'version'])
 export function readMessage(text, kindNow) {
   const u = understandWords(text)
   const t = u.text
@@ -275,14 +279,15 @@ export function readMessage(text, kindNow) {
   const brands = [...BRANDS].filter((b) => hasWord(t, b))
   if (brands.length) out.brands = brands
   // describing words the catalogue can match ("quiet", "curved", "4k", "ergonomic", "colourful")
-  const extra = u.words.filter((w) => w.length > 2 && !COMMON.has(w) && !COLOURS.includes(w) && !MATERIALS.includes(w) && !(k && k.words.includes(w)) && !Object.values(PURPOSES).some((p) => p.words.includes(w)) && !/\d|\$/.test(w) && !['inch', 'inches', 'seats', 'seater'].includes(w))
+  const extra = u.words.filter((w) => w.length > 2 && !ECO_FILLER.has(w) && !COMMON.has(w) && !COLOURS.includes(w) && !MATERIALS.includes(w) && !(k && k.words.includes(w)) && !Object.values(PURPOSES).some((p) => p.words.includes(w)) && !/\d|\$/.test(w) && !['inch', 'inches', 'seats', 'seater'].includes(w))
   if (extra.length) out.words = extra
   return out
 }
 
 // ------------------------------------------------------------------ the conversation
 
-export const newChat = (profile) => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [], who: {}, profile: profile || {} })
+// eco: the member asked for eco-friendly pieces (or chose Eco choices in the Catalogue). It stays for the whole chat, across pieces.
+export const newChat = (profile) => ({ kind: null, a: {}, asked: [], pending: null, shown: [], log: [], who: {}, profile: profile || {}, eco: !!profile?.eco })
 
 /*
  * WHO IS SHOPPING (owner, Dec 18, 2026): Louis is the personal shopper, so he asks the gender and age questions the Edit asks.
@@ -412,6 +417,8 @@ export function step(chat, input, catalogue) {
       }
     }
     const t = understandWords(said).text
+    // ECO (owner, Dec 19, 2026): "eco-friendly", "sustainable", "natural materials"… — and "not eco"/"don't care" turns it off
+    if (ECO_WORDS.test(said.toLowerCase())) c.eco = !/\b(not|no|don'?t|dont)\b[^.]{0,20}\b(eco|sustainab|environment)/i.test(said)
     // after a recommendation, short follow-ups refine it
     if (c.done) {
       if (/ (cheaper|less expensive|lower|too expensive|too much|smaller budget) /.test(t) && c.shown.length) {
@@ -734,7 +741,12 @@ export function recommend(c, k, catalogue) {
     return list
   }
   pool = byForm(pool)
-  const score = (p) => scoreFor(p, a, k, budget)
+  const ecoBoost = (p) => {
+    if (!c.eco) return 0
+    const m = ecoMatchFor({ name: p.name || p.n })
+    return m ? (m.level === 'strong' ? 4 : 2) : 0
+  }
+  const score = (p) => scoreFor(p, a, k, budget) + ecoBoost(p)
   const fits = pool.filter((p) => (p.price || 0) <= budget)
   const ranked = fits.sort((x, y) => score(y) - score(x))
   const studio = ranked.slice(0, 3).map((p) => ({ ...p }))
@@ -761,7 +773,7 @@ export function recommend(c, k, catalogue) {
   }
   amz = byForm(amz)
   const tier = tierFor(k, a.cheap ? Math.min(budget, 1) : budget, catalogue)
-  const amzScored = amz.map((p) => ({ p, s: scoreFor(p, a, k, budget, tier) })).sort((x, y) => y.s - x.s)
+  const amzScored = amz.map((p) => ({ p, s: scoreFor(p, a, k, budget, tier) + ecoBoost(p) })).sort((x, y) => y.s - x.s)
   // only pieces nearly as right as the best one (a 5x8 outdoor rug is not an answer to "8x10 for the living room")
   const amzRanked = amzScored.filter((x) => x.s >= amzScored[0].s - 4).map((x) => x.p)
   const candidates = amzRanked.slice(0, 6).map((p) => ({ ...p }))
@@ -787,7 +799,20 @@ export function recommend(c, k, catalogue) {
   if (a.brands?.length && picks.length && picks[0].amazon && !a.brands.includes(brandOf(picks[0]))) {
     note = `${and(a.brands.map(brandName))} isn't in this month's Amazon research yet, so these are the closest matches.`
   }
-  for (const p of [...candidates, ...picks, ...alsoStudio]) p.why = reasonFor(p, a, k)
+  for (const p of [...candidates, ...picks, ...alsoStudio]) {
+    p.why = reasonFor(p, a, k)
+    const m = ecoMatchFor({ name: p.name || p.n })
+    if (m) {
+      p.eco = { slug: m.slug, label: m.label, level: m.level }
+      if (c.eco) p.why = `${m.label} — ${m.level === 'strong' ? 'a natural material' : 'partly natural'}. ${p.why}`
+    }
+  }
+  if (c.eco && picks.length && !note) {
+    const n = picks.filter((p) => p.eco).length
+    note = n
+      ? `${n} of these ${n === 1 ? 'is' : 'are'} made of natural materials (read from the listing's name — check the listing).`
+      : `I couldn't find a ${k.label || 'piece'} made of natural materials that fits what you asked, so these are the best matches. Tell me a material — jute, rattan, linen, wool, solid wood — and I'll look again.`
+  }
   // an Amazon piece is placed in 3D with the closest Étude model of the same kind
   const tpl = k.id === 'piece' ? null : ranked.find((p) => p.cat3d) || catalogue.find((p) => k.is(p) && p.cat3d)
   if (tpl) for (const p of [...candidates, ...picks]) if (p.amazon) p.template = tpl
@@ -807,6 +832,7 @@ export function recommend(c, k, catalogue) {
     follow: [
       { key: '_more', id: 'cheaper', label: 'Something less expensive' },
       { key: '_more', id: 'other', label: 'Show me others' },
+      ...(c.eco ? [] : [{ key: '_more', id: 'eco', label: 'Eco-friendly versions' }]),
       ...(k.sizes ? [{ key: '_more', id: 'bigger', label: 'Bigger' }] : []),
       { key: '_more', id: 'new', label: 'Find something else' },
     ],
@@ -894,7 +920,7 @@ function reasonFor(p, a, k) {
 /** The follow-up chips after a recommendation. */
 export function more(chat, id, catalogue) {
   if (id === 'new') return { chat: newChat(), turn: { text: 'Of course. What else are you looking for?', options: [] } }
-  const words = { cheaper: 'cheaper', other: 'show me other options', bigger: 'bigger' }[id]
+  const words = { cheaper: 'cheaper', other: 'show me other options', bigger: 'bigger', eco: 'eco friendly please' }[id]
   return step(chat, words, catalogue)
 }
 
