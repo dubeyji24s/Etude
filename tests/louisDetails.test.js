@@ -101,3 +101,61 @@ describe('every kind of piece gets its detail question (universal rule)', () => 
     for (const [t, key, id] of cases) expect(readMessage(t, null).details?.[key], t).toBe(id)
   })
 })
+
+describe('a typed answer to a detail question never switches to another piece', () => {
+  const ASK = { bed: ['a king bed', 'bedstore', 'with storage'], desk: ['a desk for work', 'feature', 'with drawers'], storage: ['a bookcase', 'unit', 'with doors'], sofa: ['a sofa for lounging', 'cover', 'one that turns into a bed'], tv: ['a 65 inch tv', 'panel', 'oled'], chair: ['a desk chair for office', 'feature', 'with arm rests'] }
+  for (const [kind, [opener, key, answer]] of Object.entries(ASK))
+    test(`${kind}: "${answer}"`, () => {
+      let r = step(newChat({ gender: 'female', age: 35 }), opener, cat)
+      for (let i = 0; i < 6 && r.chat.pending !== key; i++) r = step(r.chat, r.turn.options[0], cat)
+      expect(r.chat.pending).toBe(key)
+      r = step(r.chat, answer, cat)
+      expect(r.chat.kind).toBe(kind)
+      expect(r.chat.a[key]).not.toBe('any')
+    })
+  test('the Amazon picks for a bed with storage are beds', () => {
+    let r = step(newChat({ gender: 'female', age: 35 }), 'a king bed', cat)
+    for (let i = 0; i < 8 && !r.chat.done; i++) r = step(r.chat, r.chat.pending === 'bedstore' ? 'with storage' : r.turn.options[0], cat)
+    for (const p of r.turn.picks) expect(p.name.toLowerCase(), p.name).toMatch(/bed|headboard/)
+  })
+})
+
+
+// Owner, Dec 22 2026 — a detail typed AFTER the picks ("curved" after monitors, "with storage" after a bed) narrows that piece,
+// never starts a new search for "anything curved" (wall art, hair clips…). For every kind and every detail option.
+describe('a detail after the picks refines the same piece', () => {
+  const KIND_OPENER = { monitor: 'a monitor', tv: 'a tv', computer: 'a computer', console: 'a gaming console', sound: 'a speaker', chair: 'a chair', desk: 'a desk', sofa: 'a sofa', bed: 'a bed', lighting: 'a lamp', rug: 'a rug', table: 'a table', storage: 'a bookcase', kitchen: 'a coffee maker' }
+  for (const [kid, opener] of Object.entries(KIND_OPENER)) {
+    test(`${kid}: every detail answer keeps it a ${kid}`, () => {
+      const base = chat(opener)
+      expect(base.r.chat.kind).toBe(kid)
+      for (const d of DETAILS[kid] || []) for (const o of d.opts) {
+        if (o[0] === 'any') continue
+        const r = step(structuredClone(base.r.chat), String(o[1]), cat)
+        expect(r.chat.kind, `${kid} + "${o[1]}"`).toBe(kid)
+      }
+    })
+  }
+  test('"curved" after 27" 4K monitors stays monitors (with the honest note when none is curved)', () => {
+    const { r } = chat('a 27 inch monitor for work', { resolution: '4k', shape: 'flat' })
+    const r2 = step(r.chat, 'curved', cat)
+    expect(r2.chat.kind).toBe('monitor')
+    expect(r2.turn.picks.length).toBeGreaterThan(0)
+    for (const p of r2.turn.picks) expect(p.name).toMatch(/monitor|display/i)
+    if (!r2.turn.picks.some((p) => /curved/i.test(p.name))) expect(r2.turn.note).toMatch(/curved/)
+  })
+  test('"with storage" after a king bed stays beds — never under-bed boxes, pet beds or sofa-cum-beds', () => {
+    const { r } = chat('a king bed')
+    for (const t of [r.turn, step(r.chat, 'with storage', cat).turn]) {
+      expect(t.picks.length).toBeGreaterThan(0)
+      for (const p of t.picks) expect(p.name).not.toMatch(/under.?bed|container|box|pet|dog|cat\b|hamster|sofa|skirt|sheet|garden|warmer/i)
+    }
+  })
+  test('a plain sofa or chair never brings outdoor / patio pieces', () => {
+    for (const o of ['a sofa', 'a chair']) for (const p of [...chat(o).r.turn.picks, ...(chat(o).r.turn.studio || [])]) expect(p.name).not.toMatch(/outdoor|patio|garden/i)
+  })
+})
+test('an office chair is a desk / swivel chair, never a café arm chair', () => {
+  const { r } = chat('a desk chair for office', { feature: 'arms' })
+  for (const p of r.turn.picks.filter((x) => x.amazon)) expect(p.name).toMatch(/office|desk|ergonomic|mesh|executive|revolving|swivel|task|computer|study|gaming/i)
+})

@@ -65,9 +65,21 @@ const near = new Map()
 export function amazonPick(p) {
   if (!ready || !p) return null
   const m = exactFor(p)
-  if (m) return { x: m, url: m.amazonAffiliateUrl, title: m.name, exact: true }
+  // "exact" only when it really is that product: the same brand (when the piece names a real one) and the same size in inches;
+  // otherwise it is shown honestly as the closest listing (owner, Dec 22 2026 — for every piece, everywhere)
+  if (m) return { x: m, url: m.amazonAffiliateUrl, title: m.name, exact: sameProduct(p, m) }
   const key = `${p.cat3d || ''}|${p.q || p.name || ''}|${p.want || ''}`
   if (!near.has(key)) near.set(key, closestOfKind(p, ready))
   const c = near.get(key)
   return c ? { x: c, url: c.amazonAffiliateUrl, title: c.name, exact: false } : null
+}
+
+const HOUSE = /étude|etude|atelier|commons|everyday|lumen|maison|edit\b/i
+const inchOf = (t) => Number((String(t || '').match(/(\d{2,3})\s*(?:"|”|inch)/) || [])[1] || 0)
+function sameProduct(p, m) {
+  const a = inchOf(p.name), b = inchOf(m.name)
+  if (a && b && Math.abs(a - b) > 2) return false
+  const brand = String(p.brand || '').toLowerCase().trim()
+  if (brand && !HOUSE.test(brand) && !String(m.name || '').toLowerCase().includes(brand.split(/\s+/)[0])) return false
+  return true
 }

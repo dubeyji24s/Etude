@@ -1043,7 +1043,7 @@ const SLOT_META = {
   coffee: ['Decor', 'mug planter plant decor coffee'],
   sofa: ['Sofas', 'sofa couch sectional modular', 'sofa'],
   coffeetable: ['Tables & Desks', 'coffee table travertine marble glass', 'table'],
-  tv: ['Electronics', 'tv television oled smart tv'],
+  tv: ['Electronics', 'tv television oled smart tv', 'tv'],
   tvlight: ['Lighting', 'tv backlight led sync'],
   sidetable: ['Tables & Desks', 'side table end table', 'sidetable'],
   plant: ['Plants', 'plant tree olive fiddle leaf fig faux greenery', 'plant'],
@@ -1165,6 +1165,8 @@ const FIND_PRODUCTS = FIND_ROWS.map(({ kw, ...r }) =>
 
 /** Every product in the app: signature + trending + value + catalog finds. */
 export const GLOBAL_PRODUCT_CATALOG = [...SIGNATURE, ...ALTERNATE_PRODUCTS, ...FIND_PRODUCTS]
+// one of these per room: placing a new one replaces the one already there (owner, Dec 22 2026)
+const REPLACE_KINDS = new Set(['tv', 'bed', 'sofa', 'desk', 'rug', 'table'])
 export const PRODUCT_CATALOG = GLOBAL_PRODUCT_CATALOG
 const PRODUCT_INDEX = Object.fromEntries(GLOBAL_PRODUCT_CATALOG.map((p) => [p.id, p]))
 
@@ -15405,6 +15407,35 @@ export default function App() {
     [mutate, deleteItem, notify, registry, setCfg]
   )
 
+  /*
+   * LOUIS "PLACE IN MY ROOM" (owner, Dec 22 2026: "the TV already there by default should get replaced by this"): every pick
+   * can be placed. A one-per-room piece (TV, bed, sofa, desk, rug, coffee/dining table) REPLACES the one already standing in the
+   * room — the room's own or one the member added — in the same spot; other pieces are added. A pick with no 3D model of its own
+   * is shown with the closest Étude model of the same kind (p.template), carrying the pick's own name and Amazon link.
+   */
+  const placeFromLouis = useCallback(
+    (p) => {
+      const room = cfgRef.current.room
+      const rc = cfgRef.current[room]
+      const named = (t) => ({ ...t, id: p.id, name: p.name, brand: p.brand, q: p.q || p.name, amazonAffiliateUrl: p.amazonAffiliateUrl || t.amazonAffiliateUrl, price: p.amazon ? t.price : p.price ?? t.price, room: undefined, slot: undefined })
+      // the room's own slot for this piece (a TV in the living room): swap it in
+      if (p.room === room && p.slot && ACTIVATE[room]?.[p.slot]) return addFromCatalog(p)
+      const piece = p.amazon ? named(p.template || {}) : p.cat3d ? p : p.template ? named(p.template) : null
+      if (!piece?.cat3d) return notify('That piece cannot be placed in 3D yet. Use its Amazon.in button instead.')
+      const kind = piece.cat3d
+      if (REPLACE_KINDS.has(kind)) {
+        // what already stands in the room: pieces the member added, then the room's own (built-in) furniture
+        const extra = (rc.extras || []).find((e) => e.cat3d === kind)
+        const own = extra ? null : [...registry.anchors.entries()].filter(([, a]) => a.primary).map(([id]) => PRODUCT_INDEX[id]).find((x) => x && x.room === room && x.cat3d === kind && !(rc.hidden || []).includes(x.slot))
+        const old = extra || own
+        if (old) return replaceWith(old, { ...piece, room: undefined, slot: undefined })
+      }
+      return addFromCatalog(piece)
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [addFromCatalog, replaceWith, notify, registry]
+  )
+
   const save = () => {
     try {
       localStorage.setItem(LS_KEY, JSON.stringify({ cfg, budget: budget === Infinity ? 'inf' : budget }))
@@ -15975,8 +16006,8 @@ export default function App() {
         siteAsk={siteFind}
         seed={findSeed}
         profile={shopperProfile}
-        onPlace={(p) => addFromCatalog(p.amazon ? { ...p.template, name: p.name, brand: p.brand, amazonAffiliateUrl: p.amazonAffiliateUrl } : p)}
-        canPlace={(p) => (p.amazon ? !!p.template?.cat3d : !!p.cat3d || (p.room && p.room === cfg.room))}
+        onPlace={placeFromLouis}
+        canPlace={(p) => !!(p.cat3d || p.template?.cat3d || (p.room && p.room === cfg.room && ACTIVATE[cfg.room]?.[p.slot]))}
       />
       {louisRun && (
         <div className="pointer-events-none fixed left-1/2 top-20 z-[60] w-[min(92vw,460px)] -translate-x-1/2" style={{ animation: 'fade .5s ease' }}>

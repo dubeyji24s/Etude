@@ -8,7 +8,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { learnCatalogue, more, newChat, prepCatalogue, shopperOf, step } from './louisConcierge.js'
 import { getCatalogMode } from './ecology/ecoMode.js'
-import { loadShelf, shelfNow } from './amazonShelf.js'
+import { amazonPick, loadShelf, shelfNow } from './amazonShelf.js'
+
+const EXACT_IN = /^https:\/\/www\.amazon\.in\/dp\/[A-Z0-9]{10}/
+/** The amazon.in page a pick's button opens: its own exact link, else its exact twin / closest listing from the research, else null. */
+export function buyLink(p) {
+  if (EXACT_IN.test(p?.amazonAffiliateUrl || '')) return { url: p.amazonAffiliateUrl, exact: true, title: p.name }
+  if (p?.amazon) return null
+  const m = amazonPick(p)
+  if (!m || !EXACT_IN.test(m.url || '')) return null
+  return { url: m.url, exact: m.exact, title: m.title }
+}
 
 const GOLD = '#c8a96a'
 const IVORY = '#efe8dc'
@@ -179,9 +189,18 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
           <p className="mt-2 flex-1 text-[12px] leading-relaxed text-white/50">{p.why}</p>
           <div className="mt-3 text-[10.5px] uppercase tracking-[0.22em] text-white/35">{p.over ? 'Above your budget' : p.amazon ? 'Price on Amazon' : 'Within your budget'}</div>
           <div className="mt-4 flex flex-col gap-2">
-            <a href={p.amazonAffiliateUrl} target="_blank" rel="noopener noreferrer sponsored" className="border py-2 text-center text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 hover:bg-[#efe8dc] hover:text-black" style={{ borderColor: 'rgba(239,232,220,.3)' }}>
-              View on Amazon
-            </a>
+            {(() => {
+              // owner, Dec 22 2026: "View on Amazon is not clicking" — collection pieces had no link. Every button is a real
+              // amazon.in /dp/ page: the piece's exact twin, else the closest real listing of that kind; else no button, said honestly.
+              const link = buyLink(p)
+              return link ? (
+                <a href={link.url} target="_blank" rel="noopener noreferrer sponsored" title={link.exact ? 'Opens this product on Amazon.in' : `Closest on Amazon.in: ${link.title}`} className="border py-2 text-center text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 hover:bg-[#efe8dc] hover:text-black" style={{ borderColor: 'rgba(239,232,220,.3)' }} data-louis-buy>
+                  {link.exact ? 'View on Amazon.in' : 'Closest on Amazon.in'}
+                </a>
+              ) : (
+                <span className="py-2 text-center text-[10.5px] uppercase tracking-[0.2em] text-white/35" data-louis-nobuy>Not on Amazon.in yet</span>
+              )
+            })()}
             {canPlace(p) && (
               <button
                 type="button"
@@ -231,11 +250,11 @@ export default function LouisConcierge({ open, onClose, products, ai, siteAsk, o
                   <p className="mt-3 text-[11.5px] italic text-white/35">Understood {t.fixed.map(([a, b]) => `“${a}” as ${b}`).join(', ')}.</p>
                 )}
                 {t.note && <p className="mt-4 text-[13px] leading-relaxed text-white/60">{t.note}</p>}
-                {t.picks?.length > 0 && <Cards list={t.picks} numbered />}
+                {t.picks?.length > 0 && Cards({ list: t.picks, numbered: true })}
                 {t.studio?.length > 0 && (
                   <div className="mt-8">
                     <div className="mb-3 text-[10.5px] uppercase tracking-[0.3em] text-white/40">Also in the Étude collection — place it in 3D</div>
-                    <Cards list={t.studio} />
+                    {Cards({ list: t.studio })}
                   </div>
                 )}
               </div>
