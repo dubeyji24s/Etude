@@ -8331,6 +8331,30 @@ function CameraRig({ room, preset, nonce, orbit, wide }) {
     return () => controls.removeEventListener('start', stop)
   }, [controls])
 
+  // THE OPENING FILM NEVER GRAZES A PIECE (owner, Dec 23 2026: "glitches in the starting video"): while the camera circles the
+  // room, small pieces it passes too close to (a floor lamp's shade, a plant) are hidden instead of filling the frame as a blur.
+  const scene = useThree((s) => s.scene)
+  const near = useRef({ n: 0, hidden: new Set(), v: new THREE.Vector3(), sph: new THREE.Sphere() })
+  useEffect(() => {
+    if (orbit) return
+    for (const o of near.current.hidden) o.visible = true
+    near.current.hidden.clear()
+  }, [orbit])
+  useFrame(() => {
+    if (!orbit) return
+    const nr = near.current
+    if (nr.n++ % 6) return
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
+      nr.sph.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld)
+      if (nr.sph.radius > 1.1) return // walls, floors, big pieces stay
+      const gap = nr.sph.center.distanceTo(camera.position) - nr.sph.radius
+      if (gap < 0.7 && (o.visible || nr.hidden.has(o))) { o.visible = false; nr.hidden.add(o) }
+      else if (gap > 0.95 && nr.hidden.has(o)) { o.visible = true; nr.hidden.delete(o) }
+    })
+  })
+
   useFrame((_, dt) => {
     if (!controls) return
     const a = anim.current
@@ -8678,7 +8702,7 @@ function Wordmark({ onClick, small = false }) {
   return (
     <button onClick={onClick} className="group flex items-baseline gap-3 text-left">
       <span className={`font-serif font-medium text-[#f4efe7] ${small ? 'text-[22px] tracking-[0.34em]' : 'text-[22px] tracking-[0.2em] min-[360px]:tracking-[0.34em] sm:text-[26px]'}`}>ÉTUDE</span>
-      <span className={`hidden text-[10px] uppercase tracking-[0.42em] text-white/40 transition duration-700 group-hover:text-[#d8c3a0] ${small ? 'sm:inline' : 'xl:inline'}`}>Maison d'intérieurs</span>
+      <span className={`hidden whitespace-nowrap text-[10px] uppercase tracking-[0.42em] text-white/40 transition duration-700 group-hover:text-[#d8c3a0] ${small ? 'sm:inline' : '2xl:inline'}`}>Maison d'intérieurs</span>
     </button>
   )
 }
@@ -8708,7 +8732,7 @@ function MagneticButton({ children, onClick, className = '', style, disabled }) 
 function LouisButton({ onClick, glassy, compact }) {
   // compact (top bar on phones): just the monogram, so every button fits on a 360-px screen
   return (
-    <button onClick={onClick} aria-label="Louis, your personal shopper" className={`group flex items-center rounded-full border text-[12.5px] text-white/90 transition hover:text-white ${compact ? 'h-10 w-10 shrink-0 justify-center sm:h-11 sm:w-auto sm:justify-start sm:gap-2.5 sm:pl-1.5 sm:pr-4' : 'h-11 gap-2.5 pl-1.5 pr-4'} ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
+    <button onClick={onClick} aria-label="Louis, your personal shopper" className={`group flex items-center rounded-[2px] border text-[12.5px] text-white/90 transition hover:text-white ${compact ? 'h-10 w-10 shrink-0 justify-center sm:h-11 sm:w-auto sm:justify-start sm:gap-2.5 sm:pl-1.5 sm:pr-4' : 'h-11 gap-2.5 pl-1.5 pr-4'} ${glassy ? `${glass} border-transparent` : 'border-white/15 hover:border-white/35'}`}>
       <span className="grid h-8 w-8 place-items-center rounded-full border border-[#c8a96a]/60 font-serif text-[16px] italic text-[#efe8dc] transition-colors duration-500 group-hover:border-[#c8a96a]">L</span>
       <span className={`tracking-[0.18em] uppercase text-[10.5px] ${compact ? 'hidden sm:inline' : ''}`}>Louis</span>
     </button>
@@ -8722,12 +8746,12 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
       <div className="flex min-w-0 items-center gap-1 min-[360px]:gap-1.5 sm:gap-2">
         {ON_SITE && (
           <>
-            <a href="/edit" className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white md:block">
+            <a href="/edit" className="hidden whitespace-nowrap px-3 py-2 text-[10.5px] uppercase tracking-[0.2em] text-white/70 transition hover:text-white md:block">
               The Edit
             </a>
           </>
         )}
-        <button onClick={onCatalog} className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white lg:block">
+        <button onClick={onCatalog} className="hidden whitespace-nowrap px-3 py-2 text-[10.5px] uppercase tracking-[0.2em] text-white/70 transition hover:text-white lg:block">
           Catalogue
         </button>
         {onEcology && (
@@ -8737,7 +8761,7 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
               e.preventDefault()
               onEcology()
             }}
-            className="hidden h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] text-[#bfe6c2]/90 transition hover:text-white min-[430px]:flex"
+            className="hidden h-10 shrink-0 items-center gap-1.5 px-3 text-[10.5px] uppercase tracking-[0.2em] text-white/70 transition hover:text-white min-[430px]:flex"
             aria-label="Ecology — eco-friendly and biodegradable items"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-4 w-4" aria-hidden="true">
@@ -8748,28 +8772,28 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
           </a>
         )}
         {!ON_SITE && (
-          <button onClick={onGlove} className="hidden whitespace-nowrap rounded-full px-4 py-2 text-[13px] text-white/70 transition hover:text-white xl:block">
+          <button onClick={onGlove} className="hidden whitespace-nowrap px-3 py-2 text-[10.5px] uppercase tracking-[0.2em] text-white/70 transition hover:text-white 2xl:block">
             White-Glove Setup
           </button>
         )}
         {onLouis && <LouisButton onClick={onLouis} compact />}
-        <button onClick={onHome3d} className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
+        <button onClick={onHome3d} className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[10.5px] uppercase tracking-[0.16em] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
           <Icon.home className="h-4 w-4" /> <span className="hidden lg:inline">My Home 3D</span>
         </button>
         {onAi && (
-          <button onClick={onAi} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="Ask Étude AI">
+          <button onClick={onAi} className="flex items-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[10.5px] uppercase tracking-[0.16em] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="Ask Étude AI">
             <Icon.spark className="h-4 w-4" /> <span className="hidden xl:inline">Ask Étude</span>
           </button>
         )}
         <button onClick={onUpload} className="hidden h-10 w-10 shrink-0 place-items-center rounded-full border border-white/15 text-white/80 sm:grid transition hover:border-white/35 hover:text-white" aria-label="Add your own product" title="Add your own product">
           <Icon.upload className="h-4 w-4" />
         </button>
-        <button onClick={onCart} aria-label={`Budget ${fmt(budget)} per room, ${count} pieces`} className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-1.5 pr-1.5 text-[12.5px] text-white/85 transition hover:border-white/35 hover:text-white sm:pl-4">
+        <button onClick={onCart} aria-label={`Budget ${fmt(budget)} per room, ${count} pieces`} className="relative flex h-10 shrink-0 items-center gap-2.5 rounded-full border border-white/15 py-1.5 pl-1.5 pr-1.5 text-[10.5px] uppercase tracking-[0.16em] text-white/85 transition hover:border-white/35 hover:text-white sm:pl-4">
           <Icon.wallet className="hidden h-4 w-4 sm:block" />
-          <span className="hidden whitespace-nowrap lg:inline">
+          <span className="hidden whitespace-nowrap xl:inline">
             Budget <span className="tabular-nums text-white">{fmt(budget)}</span> <span className="text-white/45">/ room</span>
           </span>
-          <span className="flex items-center gap-1.5 rounded-full bg-[#efe8dc] px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-black">
+          <span className="flex items-center gap-1.5 bg-[#efe8dc] px-2.5 py-1 text-[11px] font-medium tabular-nums text-black">
             <Icon.bag className="h-3.5 w-3.5" /> {SHOW_PRICES ? `${fmt(total)} · ` : ''}{count}
           </span>
         </button>
@@ -14380,6 +14404,39 @@ function LuxField({ label, type = 'text', value, onChange, autoComplete, max, in
   )
 }
 
+/** Date of birth as Day / Month / Year (the Indian order, never the US mm/dd/yyyy box). Value: 'YYYY-MM-DD' once complete. */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+function DobField({ value, onChange }) {
+  const [y0, m0, d0] = String(value || '').split('-')
+  const [p, setP] = useState({ d: d0 || '', m: m0 || '', y: y0 || '' })
+  const top = new Date().getFullYear() - 18
+  const upd = (k) => (e) => {
+    const n = { ...p, [k]: e.target.value }
+    setP(n)
+    onChange(n.d && n.m && n.y ? `${n.y}-${n.m}-${n.d}` : '')
+  }
+  const sel = 'w-full appearance-none border-0 border-b border-white/15 bg-transparent pb-2.5 pt-1 text-[15px] text-[#f4efe7] outline-none transition-colors duration-500 focus:border-[#d8c3a0]/70 [color-scheme:dark]'
+  return (
+    <fieldset className="lux-dob pt-3">
+      <legend className="text-[11px] tracking-[0.04em] text-white/45">Date of birth</legend>
+      <div className="mt-1 grid grid-cols-[1fr_1.6fr_1.2fr] gap-4">
+        <select aria-label="Day" value={p.d} onChange={upd('d')} className={`${sel} ${p.d ? '' : 'text-white/40'}`}>
+          <option value="">Day</option>
+          {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0')).map((d) => <option key={d} value={d}>{Number(d)}</option>)}
+        </select>
+        <select aria-label="Month" value={p.m} onChange={upd('m')} className={`${sel} ${p.m ? '' : 'text-white/40'}`}>
+          <option value="">Month</option>
+          {MONTHS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, '0')}>{m}</option>)}
+        </select>
+        <select aria-label="Year" value={p.y} onChange={upd('y')} className={`${sel} ${p.y ? '' : 'text-white/40'}`}>
+          <option value="">Year</option>
+          {Array.from({ length: 90 }, (_, i) => String(top - i)).map((y) => <option key={y} value={y}>{y}</option>)}
+        </select>
+      </div>
+    </fieldset>
+  )
+}
+
 const GoogleMark = () => (
   <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" aria-hidden="true">
     <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.3 14.6 2.3 12 2.3 6.6 2.3 2.3 6.6 2.3 12s4.3 9.7 9.7 9.7c5.6 0 9.3-3.9 9.3-9.5 0-.6-.1-1.1-.2-1.6H12z" />
@@ -14402,11 +14459,6 @@ function AtelierEntrance({ member, needsAge, slide, setSlide, onDone, onMember, 
     const t = setTimeout(() => setSlide((i) => (i + 1) % ENTRANCE_SLIDES.length), SLIDE_MS)
     return () => clearTimeout(t)
   }, [slide, paused, ready, setSlide])
-  const maxDob = useMemo(() => {
-    const d = new Date()
-    d.setFullYear(d.getFullYear() - 18)
-    return d.toISOString().slice(0, 10)
-  }, [])
   const leave = (m) => {
     onMember(m)
     // members without a confirmed date of birth (Google, or a new device) answer the age step first
@@ -14521,15 +14573,15 @@ function AtelierEntrance({ member, needsAge, slide, setSlide, onDone, onMember, 
 
           {/* the members' panel */}
           <section className="lux-panel order-1 self-center lg:order-2 lg:self-end">
-            <div className="relative overflow-hidden rounded-[2px] border border-[#d8c3a0]/18 bg-[#0d0c0b]/[0.97] px-7 md:bg-[#0d0c0b]/[0.88] pb-6 pt-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] backdrop-blur-2xl md:px-9 md:pb-7 md:pt-8">
-              <span className="lux-sheen pointer-events-none absolute inset-0" />
+            <div className="relative overflow-hidden rounded-[2px] border border-[#d8c3a0]/18 bg-[#0c0b0a] px-7 pb-6 pt-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,.9)] backdrop-blur-2xl md:px-9 md:pb-7 md:pt-8">
+              <span className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[#d8c3a0]/50 to-transparent" />
               {needsAge && member ? (
                 <form onSubmit={confirmAge}>
                   <div className="text-[10px] uppercase tracking-[0.38em] text-[#d8c3a0]/80">One final detail</div>
                   <h2 className="mt-3 font-serif text-[34px] font-light leading-[1.05]">Welcome, {member.name}.</h2>
                   <p className="mt-3 text-[13px] leading-relaxed text-white/50">Étude is for adults. Please confirm your date of birth to continue.</p>
                   <div className="mt-7">
-                    <LuxField label="Date of birth" type="date" value={f.dob} onChange={set('dob')} max={maxDob} autoComplete="bday" />
+                    <DobField value={f.dob} onChange={set('dob')} />
                   </div>
                   {err && <div className="mt-5 text-[12.5px] text-[#f0c2b4]">{err}</div>}
                   <button className="btn-lux mt-8 w-full">Enter the Maison</button>
@@ -14574,7 +14626,7 @@ function AtelierEntrance({ member, needsAge, slide, setSlide, onDone, onMember, 
                     {mode === 'join' && <LuxField label="Full name" value={f.name} onChange={set('name')} autoComplete="name" />}
                     <LuxField label="Email" type="email" value={f.email} onChange={set('email')} autoComplete="email" inputMode="email" />
                     {mode !== 'reset' && <LuxField label="Password" type="password" value={f.password} onChange={set('password')} autoComplete={mode === 'join' ? 'new-password' : 'current-password'} />}
-                    {mode === 'join' && <LuxField label="Date of birth" type="date" value={f.dob} onChange={set('dob')} max={maxDob} autoComplete="bday" />}
+                    {mode === 'join' && <DobField value={f.dob} onChange={set('dob')} />}
                   </div>
                   {mode === 'join' && (
                     <label className="mt-5 flex cursor-pointer items-start gap-3 text-[12px] leading-relaxed text-white/50">
@@ -14970,6 +15022,8 @@ export default function App() {
   // decided in the same render the membership is known, so returning members never see a flash of the entrance
   if (member !== undefined && entered === null) setEntered(!!member && !needsAge)
   const gate = entered === false
+  // while membership is still being checked, nothing of the inside shows (no flash of the budget page before the entrance)
+  const deciding = entered === null
   useEffect(() => {
     if (gate && stageRef.current === 'studio') setStage('hero')
   }, [gate])
@@ -15692,7 +15746,7 @@ export default function App() {
       {flash > 0 && <div key={flash} className="pointer-events-none absolute inset-0 z-20 animate-[flash_1.1s_ease-out_forwards]" style={{ background: `radial-gradient(circle at 50% 55%, ${accent}40, transparent 70%)` }} />}
 
       {/* editorial stages */}
-      <div inert={inStudio || gate} className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-700 ${inStudio || gate ? 'opacity-0' : 'opacity-100'}`}>
+      <div inert={inStudio || gate || deciding} className={`pointer-events-none absolute inset-0 z-20 transition-opacity duration-700 ${inStudio || gate || deciding ? 'opacity-0' : 'opacity-100'}`}>
         <div className="absolute inset-x-0 top-0 z-10">
           <NavBar
             onHome={() => stage !== 'hero' && go('hero')}

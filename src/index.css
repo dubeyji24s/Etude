@@ -79,6 +79,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 ::selection { background: rgba(216, 195, 160, .32); color: #fff; }
 :focus-visible { outline: 1px solid rgba(216, 195, 160, .8); outline-offset: 3px; }
 .lux-field:focus-visible { outline: none; border-color: rgba(200, 169, 106, .75) !important; transition: border-color .4s ease; }
+.lux-field input:focus-visible, .lux-dob select:focus-visible { outline: none; }
 
 @keyframes lux-rise { from { opacity: 0; transform: translateY(0.9em) rotate(2deg); filter: blur(6px) } to { opacity: 1; transform: none; filter: blur(0) } }
 @keyframes lux-line { from { transform: translateY(105%) } to { transform: none } }
@@ -138,3 +139,12 @@ input[type=date]::-webkit-calendar-picker-indicator { filter: invert(.85) sepia(
   0% { transform: translateX(-100%); }
   100% { transform: translateX(200%); }
 }
+
+/* MAISON FINISH (owner, Dec 23 2026: "it doesn't feel really luxury and high-end like Louis Vuitton").
+   Fashion-house rules for the whole app: square, hairline edges instead of soft app "pills" and bubbly cards (real circles —
+   avatars, dots, slider thumbs — stay round), calmer surfaces, finer type. */
+.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl,
+[class*="rounded-[1"], [class*="rounded-[2"], [class*="rounded-[3"] { border-radius: 2px !important; }
+.rounded-full:not([class*=" w-"]):not([class^="w-"]):not([class*="aspect-square"]):not([class*="size-"]) { border-radius: 2px !important; }
+button, a { -webkit-font-smoothing: antialiased; }
+::selection { background: rgba(216, 195, 160, .28); }
