@@ -159,3 +159,24 @@ test('an office chair is a desk / swivel chair, never a café arm chair', () => 
   const { r } = chat('a desk chair for office', { feature: 'arms' })
   for (const p of r.turn.picks.filter((x) => x.amazon)) expect(p.name).toMatch(/office|desk|ergonomic|mesh|executive|revolving|swivel|task|computer|study|gaming/i)
 })
+test('a lamp is a lamp — never a necklace "pendant", a cooker light, glasses, clothes or a pumpkin', () => {
+  for (const o of ['a floor lamp for reading', 'a table lamp', 'a lamp', 'a pendant light']) for (const tone of ['warm', 'cool', 'any']) {
+    const { r } = chat(o, { tone })
+    for (const p of r.turn.picks) expect(p.name, `${o}/${tone}`).toMatch(/lamp|light|chandelier|sconce|lantern|pendant/i)
+    for (const p of r.turn.picks) expect(p.name, `${o}/${tone}`).not.toMatch(/necklace|cooker|glasses|jacket|pumpkin|guard|lampshade/i)
+  }
+})
+test('every kind × every detail: Amazon picks are that kind of piece, never an accessory or something else that shares a word', () => {
+  const O = { computer: ['a computer', /laptop|desktop|pc|computer|macbook|chromebook/i, /tote|bag for|laptop bag|guide|made simple|protector|portable monitor/i], console: ['a gaming console', /console|playstation|xbox|switch|ps5/i, /\bcar\b|\bseat\b|organi[sz]er|\bstand\b|\bskins?\b|\bcase\b/i], table: ['a coffee table', /table/i, /frother|jar|mug|maker|machine/i], kitchen: ['a microwave', /microwave|oven/i, /popcorn|bowl|pan|steamer|safe|cover/i], chair: ['a chair', /chair|recliner|stool/i, /camping|beach/i], rug: ['a rug', /rug|carpet|dhurrie/i, /prayer|janamaz|masjid/i], lighting: ['a lamp', /lamp|light|chandelier|sconce|lantern|pendant/i, /necklace|cooker|glasses|jacket|camping|fan/i] }
+  for (const [kid, [op, ok, bad]] of Object.entries(O)) for (const d of DETAILS[kid] || []) for (const o of d.opts) {
+    const { r } = chat(op, { [d.key]: o[0] })
+    for (const p of r.turn.picks.filter((x) => x.amazon)) { expect(p.name, `${op}/${o[0]}`).toMatch(ok); expect(p.name, `${op}/${o[0]}`).not.toMatch(bad) }
+  }
+})
+test('every pick of a named-piece search (vase, mirror, plant…) can be placed in 3D', () => {
+  for (const o of ['a vase', 'a mirror', 'a plant', 'a clock', 'a cushion']) {
+    const { r } = chat(o)
+    const placeable = r.turn.picks.filter((p) => p.cat3d || p.template?.cat3d)
+    expect(placeable.length, o).toBe(r.turn.picks.length)
+  }
+})

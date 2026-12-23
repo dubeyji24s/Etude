@@ -849,26 +849,42 @@ const GROUP = { monitor: 'elec', computer: 'elec', tv: 'elec', console: 'elec', 
 const headOf = (n) => ` ${n.split(/\s(?:for|compatible|compatibility|fits|fit|works with|with|w\/|replacement|designed for|including|includes|\+)\s|\s[-–—|]\s|,/)[0].trim()} `
 // listings that name the kind but are something else, unless the member asked for exactly that
 const NOT_PIECE = {
+  // a laptop's bag, keyboard, guide book or screen guard is not the computer
+  computer: /\b(bags?|totes?|backpacks?|sleeves?|keyboards?|guide|book|made simple|manual|protectors?|skins?|stickers?|decals?|stands?|cooling|cooler|chargers?|adapters?|mouse|mice|cases?|covers?|batter(y|ies)|ram only|hinge|screen replacement|lcd panel)\b/,
+  // "coffee" in a frother's or a jar's name is not a coffee TABLE
+  table: /\b(frothers?|jars?|mugs?|cups?|makers?|machines?|beans|powder|grinders?|kettles?|book|books|runners?|cloth|cover|covers|mats?|lamps?|clocks?|fans?|tennis|pool|foosball|game)\b/,
+  // a microwave's popcorn, bowl, cover or stand is not the appliance
+  kitchen: /\b(pans?|lids?|steamers?|popcorn|bowls?|containers?|plates?|cups?|mugs?|mitts?|gloves?|splatter|racks?|stands?|cookbook|recipe|safe|covers?|liners?|cleaner|cleaning|descal\w*|filters?|capsules?|pods?|beans|ground coffee|coffee powder|jars?|toy|kids)\b/,
   tv: /projector|streaming|\bstick\b|antenna|soundbar|frame tv kit/,
   monitor: /\btv\b|television|projector|blood|pressure|baby|heart rate|glucose/,
   rug: /table runner|placemat|decoration|tablecloth|mouse pad|yoga|bath mat/,
+  // a lamp is a lamp: not a necklace "pendant", a cooker's "indicator light", a seasonal pumpkin, a torch or a fairy string
+  lighting: /\b(lamp ?shades?|necklaces?|earrings?|jewell?e?ry|chains?|cookers?|indicator|pumpkin|halloween|christmas|diwali|festive|seasonal|torch|flashlights?|head ?lamps?|headlights?|bike|car|cycle|fairy|string lights?|strip lights?|rope lights?|bulbs?|tube ?lights?|batten|emergency|mosquito|insect|lava|toy|kids?|projector|disco|stage|ring light|selfie|camera|aquarium|grow light|solar garden|lightweight|light (blue|grey|gray|green|pink|brown|yellow|purple|orange|red|beige|weight)|jackets?|guards?|shoes?|shirts?|t-shirts?|dress|kurtas?|bags?|bottles?|glasses|spectacles|blocking|sunglasses|therapy|signal|traffic)\b|^(?!.*\b(lamps?|lights?|lighting|chandeliers?|sconces?|lanterns?|luminaires?)\b)/,
   // things for a bed ("Under Bed Storage Box", bed sheets, a bedside lamp) are not a bed
   bed: /\b(under ?-?bed|bed ?sheets?|bedsheets?|bedspreads?|bed ?skirts?|bed ?bugs?|bed ?rails?|bedside|bed ?warmers?|warmers?|garden beds?|raised|flower beds?|containers?|storage (box|boxes|bags?|bins?|organi[sz]ers?)|organi[sz]ers?|pillows?|protectors?|toppers?|comforters?|duvets?|blankets?|trays?|tents?|canopy nets?|mosquito|heated|electric|wedge|sofa|sofas|futon|cum)\b/,
-  console: /\bgames?\b|amiibo|gift card|membership|subscription|\bcontroller|headset/,
+  console: /\bfor (xbox|playstation|ps[45]|nintendo|switch)\b|\b(car|seat|organi[sz]ers?|storage|armrest|stands?|skins?|stickers?|cooling|fans?|charging|chargers?|docks?|cases?|covers?|bags?)\b|\bgames?\b|amiibo|gift card|membership|subscription|\bcontroller|headset/,
   // "storage" in a bag's or a gadget's name ("golf bag with storage pockets", "128GB storage") is not furniture
   storage: /\b(bag|bags|backpack|pouch|pockets?|suitcase|luggage|wallet|purse|car|bike|phone|tablet|laptop|\d+ ?gb|\d+ ?tb|ssd|hdd|cloud|vacuum|kitchen container|containers?|jars?|lunch)\b/,
 }
+// what the WHOLE title says it is, after a "|" or "for" ("Laptop | Tote Bag for Work", "… Stand for Xbox Series X")
+const NOT_IN_TITLE = {
+  computer: /\b(tote|laptop bags?|bag for|sleeves?|backpacks?|anti.?glare|privacy (screen|filter)|screen protectors?|skins?|keyboard covers?|guide|book|portable monitor|laptop monitor)\b/,
+  console: /\bfor (the )?(xbox|playstation|ps[45]|nintendo|switch)\b|\b(stand|skin|sticker|cooling fan|charging (station|dock)|carrying case)\b/,
+  kitchen: /\b(microwave (safe|popcorn|bowls?|pans?|steamer|cover|plate)|grill(ing)? pans?|rice cooker steamer|for microwave)\b/,
+  tv: /\b(wall mount|tv mount|remote|antenna|stand for|cover for|screen guard|protector)\b/,
+  monitor: /\b(monitor arm|monitor stand|monitor mount|riser|privacy filter|screen protector)\b/,
+}
 const UNLESS_ASKED = {
   table: ['outdoor', 'patio', 'garden', 'balcony', 'kids', 'toddler'],
-  lighting: ['outdoor', 'patio', 'garden', 'solar', 'kids'],
+  lighting: ['outdoor', 'patio', 'garden', 'solar', 'kids', 'camping', 'night light', 'ceiling fan', 'fan', 'rechargeable', 'emergency'],
   monitor: ['portable', 'travel'],
   bed: ['murphy', 'bunk', 'loft', 'daybed', 'trundle', 'sofa bed', 'futon', 'headboard only', 'kids', 'toddler', 'dog', 'cat', 'pet', 'hamster', 'puppy', 'kitten', 'mattress', 'headboard', 'headboards'],
   sofa: ['sleeper', 'futon', 'sofa bed', 'pull out', 'convertible', 'kids', 'toddler', 'dog', 'cat', 'pet', 'outdoor', 'patio', 'garden', 'balcony'],
-  chair: ['kids', 'toddler', 'dog', 'cat', 'pet', 'outdoor', 'patio', 'garden', 'balcony'],
+  chair: ['camping', 'folding', 'foldable', 'beach', 'kids', 'toddler', 'dog', 'cat', 'pet', 'outdoor', 'patio', 'garden', 'balcony'],
   desk: ['kids', 'toddler'],
   computer: ['kids', 'refurbished', 'renewed'],
   tv: ['refurbished', 'renewed'],
-  rug: ['outdoor', 'patio', 'doormat', 'door mat', 'runner', 'bath', 'kids', 'nursery', 'kitchen'],
+  rug: ['prayer', 'janamaz', 'masjid', 'namaz', 'outdoor', 'patio', 'doormat', 'door mat', 'runner', 'bath', 'kids', 'nursery', 'kitchen'],
 }
 const ACCESSORY = {
   elec: /\b(shell|keyboard cover|screen protector|kvm|switch(?!\s*(2|oled|lite|console))|switcher|splitter|mount|mounts|arm|arms|riser|stand|stands|bracket|cable|cables|adapter|hub|docking|dock|mat|pad|pads|case|cases|cover|covers|sleeve|skin|skins|sticker|decal|protector|filter|cleaner|cleaning|remote|charger|charging|battery|batteries|grip|grips|light ?bar|backlight|backlights|led strip|bag|backpack|strap|parts?|stick|antenna|box|receiver|extender|cart|shelf|holder|hook|game|games|controller|controllers|headset stand|ear ?pads|tips)\b/,
@@ -908,6 +924,7 @@ function shelfIs(p, k) {
   const head = { ...p, n: p.head, cat3d: null }
   if (!k.is(head)) return false
   if (NOT_PIECE[k.id]?.test(p.head)) return false
+  if (NOT_IN_TITLE[k.id]?.test(p.n)) return false
   const acc = ACCESSORY[GROUP[k.id]]
   if (acc && acc.test(p.head)) {
     // the accessory word is part of the piece's own kind ("standing desk", "tv stand" for storage, "switch 2" console)
@@ -1036,7 +1053,10 @@ export function recommend(c, k, catalogue) {
       : `I couldn't find a ${k.label || 'piece'} made of natural materials that fits what you asked, so these are the best matches. Tell me a material — jute, rattan, linen, wool, solid wood — and I'll look again.`
   }
   // an Amazon piece is placed in 3D with the closest Étude model of the same kind
-  const tpl = k.id === 'piece' ? null : ranked.find((p) => p.cat3d) || catalogue.find((p) => k.is(p) && p.cat3d)
+  // a "piece" search (a vase, a mirror…) borrows the 3D shape of the closest studio piece by name, so every pick can be placed
+  const tpl = k.id === 'piece'
+    ? ranked.find((p) => p.cat3d && !p.amazon) || (c.nameWords?.length ? matchByName(catalogue, c.nameWords).find((p) => p.cat3d) : null) || null
+    : ranked.find((p) => p.cat3d) || catalogue.find((p) => k.is(p) && p.cat3d)
   if (tpl) for (const p of [...candidates, ...picks, ...alsoStudio]) if (p.amazon || !p.cat3d) p.template = tpl // every pick can be placed in 3D (owner, Dec 22 2026)
   const fromAmazon = picks.length && picks[0].amazon
   const lead = !picks.length || picks[0].over
