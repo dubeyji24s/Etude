@@ -1171,6 +1171,10 @@ const FIND_PRODUCTS = FIND_ROWS.map(({ kw, ...r }) =>
 /** Every product in the app: signature + trending + value + catalog finds. */
 export const GLOBAL_PRODUCT_CATALOG = [...SIGNATURE, ...ALTERNATE_PRODUCTS, ...FIND_PRODUCTS]
 // one of these per room: placing a new one replaces the one already there (owner, Dec 22 2026)
+// what goes away with a removed or replaced built-in piece: a TV's backlight, a bed's bedding. Without it the old piece stayed drawn
+// in the 3D room (they share one group), next to the new one (Dec 24 2026)
+const COMPANIONS = { tv: ['tvlight'], bed: ['bedding'], kidsbed: ['kidsbedding'], nookdesk: ['nooklaptop'] }
+export const withCompanions = (slots) => [...new Set(slots.flatMap((s) => [s, ...(COMPANIONS[s] || [])]))]
 const REPLACE_KINDS = new Set(['tv', 'bed', 'sofa', 'desk', 'rug', 'table'])
 export const PRODUCT_CATALOG = GLOBAL_PRODUCT_CATALOG
 const PRODUCT_INDEX = Object.fromEntries(GLOBAL_PRODUCT_CATALOG.map((p) => [p.id, p]))
@@ -13365,9 +13369,9 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       {phase === 'view' && house && (
         <>
           {/* rooms on this floor */}
-          <div className="no-scrollbar absolute bottom-4 left-4 right-4 z-10 flex items-end justify-between gap-3 md:left-5 md:right-5">
-            <div className={`${glass} pointer-events-auto max-w-[min(720px,100%)] rounded-3xl p-3`}>
-              <div className="flex items-center justify-between gap-3 px-1">
+          <div className="no-scrollbar absolute bottom-4 left-4 right-4 z-10 flex flex-col-reverse items-end justify-between gap-3 md:left-5 md:right-5 md:flex-row">
+            <div className={`${glass} pointer-events-auto w-full min-w-0 max-w-[720px] rounded-3xl p-3 md:w-auto`}>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-1">
                 <div className="text-[12px] text-white/60">
                   {mode === 'walk' ? (room ? <>You are in the <span className="text-white">{room.name}</span></> : 'Click the floor to walk there · drag to look around · W A S D') : 'Dollhouse view · drag to orbit · pick a room to walk in'}
                 </div>
@@ -15516,7 +15520,7 @@ export default function App() {
       const c = cfgRef.current
       const rc = c[c.room]
       if ((rc.extras || []).some((e) => e.id === p.id)) mutate((x) => ({ ...x, [x.room]: { ...x[x.room], extras: x[x.room].extras.filter((e) => e.id !== p.id) } }))
-      else if (p.slot) mutate((x) => ({ ...x, [x.room]: { ...x[x.room], hidden: [...new Set([...(x[x.room].hidden || []), p.slot])] } }))
+      else if (p.slot) mutate((x) => ({ ...x, [x.room]: { ...x[x.room], hidden: withCompanions([...(x[x.room].hidden || []), p.slot]) } }))
       setCard(null)
       setHighlight(null)
       if (!silent) notify(`Removed · ${p.name}`)
@@ -15530,7 +15534,7 @@ export default function App() {
       const room = cfgRef.current.room
       setReplaceTarget(null)
       if (p.room === room && p.slot && p.slot === old.slot && ACTIVATE[room][p.slot]) {
-        mutate((x) => ({ ...x, [room]: { ...x[room], ...ACTIVATE[room][p.slot](p.variant), picks: { ...x[room].picks, [p.slot]: p.tier }, hidden: (x[room].hidden || []).filter((h) => h !== p.slot) } }), p.name)
+        mutate((x) => ({ ...x, [room]: { ...x[room], ...ACTIVATE[room][p.slot](p.variant), picks: { ...x[room].picks, [p.slot]: p.tier }, hidden: (x[room].hidden || []).filter((h) => !withCompanions([p.slot]).includes(h)) } }), p.name)
         setHighlight(p.id)
         setCard(p.id)
         return notify(`Replaced with · ${p.name}`)
