@@ -1522,3 +1522,129 @@ export function looksLikeShopping(text) {
   if (roomTalk && !asks) return false
   return asks || money || raw.trim().split(/\s+/).length <= 4
 }
+
+// THE CLOSEST REAL LISTING BY WHAT THE PIECE IS (owner, Dec 24 2026: "explain why these products don't have a link… everything else
+// you have to fix"). Étude's own house designs ("Nordhaus Japandi Low Platform Bed — Solid Oak, King") have no exact twin on amazon.in,
+// and the kind rules above gave up whenever the name didn't fit one of their fixed types, so the card showed no Amazon button.
+// This last step is a strict list: what the piece is (by its name) → the researched amazon.in categories that are the same kind of
+// thing, and the word that must be in the listing's own name. Only listings from those categories, most words in common first.
+// Anything not on the list stays honestly "Not on Amazon.in yet" — never a wrong product. Shown as "Closest on Amazon.in".
+const CLOSE_BY_WHAT = [
+  // piece name                                                       listing categories                          word in the listing's name
+  // things with no real counterpart in the researched categories: no button rather than a wrong product
+  [/smart display|monitor arm|gas-spring arm|desk mount|monitor mount|fire pit|deck tiles|grass mat|turntable|projector|induction range|sink|faucet|chaise/, [], null],
+  [/dining (table|set)|table \+ \d chairs|pedestal dining|bistro (table|set)|dining set/, ['dining-tables'], /dining|table/],
+  [/bunk bed/, ['bunk-beds'], /bunk/, /tray|mattress|ladder hook|curtain/],
+  [/floor bed|house bed/, ['toddler-beds'], /bed/],
+  [/sleeper|futon|sofa bed|sofa-bed/, ['sleeper-sofas'], /sofa|futon|couch/],
+  [/\bbed\b(?!ding|side|sheet|-in)/, ['bed-frames', 'bed-frames-with-storage'], /\bbed\b/, /skirt|sheet|tray|mattress|cover|pillow|rail|riser|bug|table/],
+  [/bedding|duvet|bedsheet|bed sheet|comforter|bed-in-a-bag/, ['bed-sheets', 'comforters', 'duvet-covers', 'bedsheet'], /sheet|duvet|comforter|bedding/],
+  [/sectional|sofa|loveseat|couch/, ['sofas-and-couches'], /sofa|sectional|couch|loveseat/],
+  [/bean bag/, ['accent-chairs', 'bean'], /bean ?bag/],
+  [/gaming chair/, ['gaming-chairs'], /chair/],
+  [/desk chair|office chair|executive chair|task chair|study chair/, ['office-chairs', 'desk-chairs'], /chair/],
+  [/dining chair|side chair/, ['dining-chairs'], /chair/],
+  [/counter stool|bar stool|swivel stool|stools/, ['bar-stools'], /stool/],
+  [/chair|armchair|recliner/, ['accent-chairs'], /chair|recliner/],
+  [/pouf|ottoman/, ['ottomans', 'storage-ottomans'], /pouf|ottoman/],
+  [/bench/, ['benches'], /bench/],
+  [/bedside|nightstand/, ['nightstands'], /bedside|nightstand|night stand/],
+  [/side table|end table|garden stool/, ['side-tables'], /table|stool/],
+  [/coffee table/, ['coffee-tables'], /table/],
+  [/island cart|kitchen cart|rolling kitchen/, ['kitchen-islands', 'bar-carts'], /island|cart|trolley/],
+  [/kitchen island/, ['kitchen-islands'], /island/],
+  [/bar cart/, ['bar-carts'], /cart|trolley/],
+  [/study table|writing desk|\bdesk\b(?! (mat|lamp|chair|organi|globe))/, ['desks', 'computer-desks', 'standing-desks'], /desk|table/],
+  [/tv stand|media console|media unit|tv unit|tv floor stand|easel tv/, ['tv-stands'], /tv|stand|unit/],
+  [/credenza|sideboard|cabinet|buffet/, ['cabinets'], /cabinet|sideboard|credenza|buffet/],
+  [/bookcase|bookshel|shelving|libreria|shel(f|ves)|ledge/, ['wall-shelves', 'floating-shelves'], /shel|rack|ledge/],
+  [/toy organi|cube organi|cube storage|cube shelf|storage bins|toy cube/, ['storage-bins', 'closet-organizers'], /cube|organi|bin/],
+  [/basket/, ['laundry-baskets', 'storage-bins'], /basket/],
+  [/canvas|painting|print|poster|artwork|wall art/, ['wall-art', 'posters'], /art|painting|canvas|poster|print/],
+  [/wall hanging|macram|wall plates|wall basket/, ['wall-art', 'wall-decor'], /wall|hanging|decor/],
+  [/photo frame|picture frame/, ['picture-frames'], /frame/],
+  [/mirror/, ['mirrors'], /mirror/],
+  [/sconce|wall light|wall lamp/, ['lamps', 'ceiling-lights'], /wall/],
+  [/pendant|chandelier|ceiling light/, ['ceiling-lights'], /pendant|chandelier|ceiling/],
+  [/led strip|backlight|cove led|light strip/, ['led-strip-lights'], /strip|led/],
+  [/floor lamp|arc lamp/, ['floor-lamps'], /lamp/],
+  [/table lamp|desk lamp|bedside lamp|mushroom.*lamp|lamps? \(pair\)/, ['table-lamps', 'desk-lamps', 'lamps'], /lamp/],
+  [/night light/, ['night-lights'], /night light/, /torch|inspection|work/],
+  [/lantern/, ['outdoor-lighting', 'solar-lights'], /lantern/],
+  [/candle/, ['candles'], /candle/],
+  [/vase|pampas|stems|branches|dried grass/, ['vases', 'fake-flowers'], /vase|pampas|stem|flower/],
+  [/orchid|peony|rose|tulip|hydrangea|bouquet|blooms|arrangement|bougainvillea/, ['fake-flowers'], /flower|orchid|peony|rose|bouquet|bloom/],
+  [/fig|olive|monstera|palm|bonsai|cactus|succulent|bird of paradise|tree|fern|\bplants?\b/, ['artificial-plants', 'indoor-plants'], /plant|tree|fig|olive|palm|bonsai|cactus|succulent|fern|monstera/, /planter pot|pot for|seeds?\b|stand|soil|fertili|grow light|pruning|shears/],
+  [/planter|plant pot/, ['planters'], /planter|pot/],
+  [/sculpture|bust|statue|orbs|object|knot/, ['sculptures'], /sculpture|statue|bust|showpiece|decor/],
+  [/tray/, ['decorative-trays'], /tray/],
+  [/pillows?|cushions?/, ['throw-pillows'], /pillow|cushion/],
+  [/throw|blanket/, ['throw-blankets', 'sherpa-blankets', 'fleece-blankets'], /throw|blanket/],
+  [/umbrella|parasol/, ['patio-umbrellas'], /umbrella/],
+  [/outdoor rug/, ['outdoor-rugs'], /rug|mat/],
+  [/runner|\brug\b|carpet/, ['rugs'], /rug|runner|carpet/],
+  [/\bbooks?\b|novels|library|atlas/, ['-books'], /book|novel|edition|set/, null, 1],
+  [/bookends/, ['bookends'], /bookend/],
+  [/refrigerator|fridge/, ['refrigerators'], /refrigerator|fridge/, /mini|portable|compact|magnet|shelf|bottle|organi|stand|cover|handle|gasket|mat\b|light|strip|led\b|sticker/],
+  [/stand mixer/, ['stand-mixers'], /mixer/],
+  [/blender/, ['blenders'], /blender/],
+  [/multicooker|instant pot|pressure cooker/, ['instant-pot', 'pressure-cooker'], /pot|cooker/],
+  [/rice cooker/, ['rice-cookers'], /rice cooker/],
+  [/microwave/, ['microwaves'], /microwave/],
+  [/air fryer/, ['air-fryers'], /fryer/],
+  [/robot vacuum/, ['robot-vacuums'], /robot|vacuum/],
+  [/vacuum/, ['vacuum-cleaners', 'cordless-vacuums'], /vacuum/],
+  [/monitor|display(?! with recipes)|ultrawide/, ['monitors', 'gaming-monitors'], /monitor|display/, /arm|mount|stand|bp|blood|baby/],
+  [/oled|smart tv|\btv\b/, ['tvs', 'thomson-tvs', 'iffalcon-tvs'], /tv|television/, /remote|mount|stand|stick|cover|box|antenna/],
+  [/gaming laptop/, ['gaming-laptops'], /laptop/],
+  [/laptop stand/, ['laptop-stands'], /stand/],
+  [/laptop|macbook/, ['laptops', 'macbook'], /laptop|macbook/],
+  [/desktop pc|gaming pc|tower/, ['desktop-computers'], /desktop|pc|computer/],
+  [/ipad|tablet/, ['tablets', 'ipad'], /ipad|tablet/],
+  // the research found only game codes and cases, no consoles: no button until the restock finds real ones
+  [/playstation|ps5|xbox/, [], null],
+  [/headphones|earbuds/, ['headphones'], /headphone|earbud/],
+  [/speaker|soundbar/, ['speakers'], /speaker|soundbar/],
+  [/mouse/, ['computer-mouse', 'gaming-mouse', 'mouse'], /mouse/],
+  [/piano|\d+-key/, ['digital-pianos', 'keyboards-and-pianos'], /piano|keyboard/],
+  [/keyboard(?! piano)/, ['keyboards', 'gaming-keyboards', 'keyboard'], /keyboard/],
+
+  [/router|mesh wi-?fi/, ['routers'], /wi-?fi|mesh|wireless|dual band|tp-link|mbps/],
+  [/nest cam|security cam|indoor cam|camera/, ['security-cameras'], /camera|cam\b/],
+  [/smart bulb/, ['smart-bulbs'], /bulb/],
+  [/smart plug/, ['smart-plugs'], /plug/],
+]
+export function closestByWhat(product, shelf) {
+  if (!shelf?.length || !product?.name) return null
+  const n = ` ${String(product.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/"[^"]*"/g, ' ')} `
+  // its main part (before " — finish" or "(…)"), so "Bistro Table + 2 Chairs" is a table set and a colour name doesn't steer it
+  const main = n.split(/\s[—·–]\s|\(/)[0]
+  const rule = CLOSE_BY_WHAT.find(([re]) => re.test(main))
+  if (!rule) return null
+  const [, subs, nameRe, notRe, minShared = 0] = rule
+  if (!subs.length) return null
+  const kidsPiece = /\bkids?\b|children|toddler|montessori|bunk/.test(n)
+  const mine = new Set(wordsOf(n))
+  let best = null
+  let bestS = -Infinity
+  for (const x of shelf) {
+    const sub = String(x.sub || '')
+    if (!subs.some((w) => (w.startsWith('-') ? sub.endsWith(w) : sub === w || sub.startsWith('req-') && sub.includes(w)))) continue
+    if (!nameRe.test(x.head || x.n)) continue
+    if (notRe && notRe.test(x.n) && !notRe.test(n)) continue
+    // books: no religious, exam, colouring or children's books unless the piece says so
+    if (subs[0] === '-books' && /religious|test-prep|workbooks|textbooks|coloring|kindle|childrens|board-books|picture-books|puzzle/.test(sub) && !kidsPiece) continue
+    if (NOT_FOR.some((w) => wordIn(x.n, w) && !n.includes(w))) continue
+    if (!kidsPiece && /\b(kids?|baby|toddler|children)\b/.test(x.n)) continue
+    let s = 0
+    for (const w of wordsOf(x.n)) if (mine.has(w)) s += 1
+    if (minShared) {
+      // books: a shared topic word beyond book / set / collection
+      const topic = wordsOf(x.n).filter((w) => mine.has(w) && !/^(book|set|collection|library|edition|bundle|stack)$/.test(w)).length
+      if (topic < minShared) continue
+    }
+    s += (x.trend || 0) / 100
+    if (s > bestS) (bestS = s), (best = x)
+  }
+  return best
+}

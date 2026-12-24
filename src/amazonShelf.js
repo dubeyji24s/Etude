@@ -3,7 +3,7 @@
  * Every live amazon.in listing from the monthly Google research. Site: members' endpoint; preview: a build-time copy.
  * exactFor(piece) = that piece's closest real listing (amazon.in/dp/ASIN) or null — never an Amazon search page.
  */
-import { exactMatch, closestOfKind, prepShelf, colorOfListing } from './louisConcierge.js'
+import { exactMatch, closestOfKind, closestByWhat, prepShelf, colorOfListing } from './louisConcierge.js'
 
 let ready = null
 let loading = null
@@ -69,7 +69,7 @@ export function amazonPick(p) {
   // otherwise it is shown honestly as the closest listing (owner, Dec 22 2026 — for every piece, everywhere)
   if (m) return { x: m, url: m.amazonAffiliateUrl, title: m.name, exact: sameProduct(p, m) }
   const key = `${p.cat3d || ''}|${p.q || p.name || ''}|${p.want || ''}`
-  if (!near.has(key)) near.set(key, closestOfKind(p, ready))
+  if (!near.has(key)) near.set(key, closestOfKind(p, ready) || closestByWhat(p, ready))
   const c = near.get(key)
   return c ? { x: c, url: c.amazonAffiliateUrl, title: c.name, exact: false } : null
 }

@@ -9865,6 +9865,8 @@ function CatalogPanel({ cfg, onAdd, canAdd, inRoomIds, onUpload }) {
                   <AmazonLink href={pickFor(p)?.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/12 px-3 py-1 text-center text-[10.5px] text-white/75 transition hover:bg-white hover:text-black">
                     {pickFor(p)?.exact === false ? 'Closest · Amazon' : 'Amazon'}
                   </AmazonLink>
+                  {/* said honestly instead of a missing button (owner, Dec 24 2026) */}
+                  {!exactUrl(pickFor(p)?.url) && <span className="px-1 text-center text-[9.5px] leading-tight text-white/35">Not on<br />Amazon.in yet</span>}
                   <a href={p.googleUrl} target="_blank" rel="noopener noreferrer" className="rounded-full px-3 py-0.5 text-center text-[10.5px] text-white/50 transition hover:text-white">
                     Google
                   </a>
