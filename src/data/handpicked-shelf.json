@@ -1,5 +1,5 @@
 {
- "note": "Hand-checked amazon.in listings (Dec 22 2026, via web search; listings shown as 'currently unavailable' were skipped). Added to every Louis shelf (site + preview) for kinds the monthly research is missing. Exact /dp/ only, never prices. Re-check monthly.",
+ "note": "Hand-checked amazon.in listings (Dec 22 and 24 2026, via web search; listings shown as 'currently unavailable' were skipped). Added to every Louis shelf (site + preview) for kinds the monthly research is missing. Exact /dp/ only, never prices. Re-check monthly.",
  "items": [
   [
    "TCL 65\" 4K Ultra HD Smart QLED Google TV 65C61B",
@@ -162,6 +162,192 @@
    "B0FLWQL5TM",
    "bed-frames-with-storage",
    50
+  ],
+  [
+   "Sony PlayStation 5 Slim Console",
+   "B0GNMKL3VP",
+   "playstation-console",
+   95
+  ],
+  [
+   "Sony PlayStation 5 Slim Console, EA Sports FC 26 Bundle",
+   "B0FWJJCKCB",
+   "playstation-console",
+   80
+  ],
+  [
+   "Nintendo Switch 2 Console, Red & Blue Joy-Con, Black",
+   "B0HPYGDGHL",
+   "nintendo-switch-console",
+   90
+  ],
+  [
+   "Apple iMac 24\" M4, All-in-One Desktop Computer, 16GB, 256GB SSD, Nano-Texture Glass, Silver",
+   "B0DL73966M",
+   "imac",
+   85
+  ],
+  [
+   "Amazon Echo Show 5 Smart Display",
+   "B09B2VNNCS",
+   "smart-display",
+   85
+  ],
+  [
+   "Amazon Echo Show 11 Smart Display 11\", Graphite, combo with Qubo CCTV camera",
+   "B0G44GBVXD",
+   "smart-display",
+   70
+  ],
+  [
+   "Audio-Technica AT-LP60X Automatic Belt-Drive Turntable",
+   "B0BTVZ14BH",
+   "turntables",
+   90
+  ],
+  [
+   "Audio-Technica AT-LP60XBT-BK Bluetooth Belt-Drive Turntable, Black",
+   "B07N3RFXRL",
+   "turntables",
+   85
+  ],
+  [
+   "Audio-Technica AT-LP70X Automatic Belt-Drive Turntable",
+   "B0DDGRNXVK",
+   "turntables",
+   75
+  ],
+  [
+   "Audio-Technica AT-LP120XUSB Direct-Drive Turntable",
+   "B07N3S4X3P",
+   "turntables",
+   80
+  ],
+  [
+   "WALI Dual Gas Spring Monitor Arm, Desk Mount up to 32\", Black",
+   "B0DGPT759H",
+   "monitor-arms",
+   85
+  ],
+  [
+   "BIJASANI Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"",
+   "B0DQLLJRVL",
+   "monitor-arms",
+   75
+  ],
+  [
+   "Portronics Aerolift Duo Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"",
+   "B0GRHXNKKG",
+   "monitor-arms",
+   80
+  ],
+  [
+   "Mount-It! Dual Monitor Desk Mount, 13 to 32\"",
+   "B0DVC4DDH9",
+   "monitor-arms",
+   65
+  ],
+  [
+   "Samsung 550 L Frost Free French Door Refrigerator RF57A5032S9, Silver",
+   "B093Q1SLL4",
+   "french-door-refrigerators",
+   90
+  ],
+  [
+   "LG 655 L Side by Side Refrigerator GL-B257HWBY, Black",
+   "B0CM9HND4R",
+   "side-by-side-refrigerators",
+   88
+  ],
+  [
+   "LG 655 L Wi-Fi Side by Side Refrigerator GL-B257DLWX",
+   "B0C28MKW34",
+   "side-by-side-refrigerators",
+   80
+  ],
+  [
+   "Lyla Kids Karaoke Machine, 2 Microphones & Adjustable Stand, Pink",
+   "B0DW46GPW9",
+   "karaoke-machines",
+   70
+  ],
+  [
+   "MAAZO Kids Teepee Tent, Mat & Light Strip, White",
+   "B09QY7MHRR",
+   "kids-teepee",
+   80
+  ],
+  [
+   "POLKA TOTS Kids Teepee Tent, LED Light & Padded Mat, Green",
+   "B082R7VDDB",
+   "kids-teepee",
+   70
+  ],
+  [
+   "Greymond Wood Slat Acoustic Wall Panels, Espresso Walnut, 47.2 x 23.6 in",
+   "B0G7XSM46C",
+   "acoustic-panels",
+   80
+  ],
+  [
+   "LARWORKS Acoustic Wood Slat Panels",
+   "B0FJ29S2XY",
+   "acoustic-panels",
+   60
+  ],
+  [
+   "GLOBE DADDY 8\" Antique World Globe, Metal Stand",
+   "B0CK2CRK5V",
+   "desk-globe",
+   80
+  ],
+  [
+   "Globeskart 8\" Antique World Globe, Brass Finish Arc and Base",
+   "B01N5N0M0R",
+   "desk-globe",
+   75
+  ],
+  [
+   "Sharpex Interlocking Deck Tiles, Outdoor Balcony Flooring",
+   "B098NTWBTD",
+   "deck-tiles",
+   75
+  ],
+  [
+   "BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Set of 2, Dark Brown & Green",
+   "B0C717VTD6",
+   "sun-loungers",
+   80
+  ],
+  [
+   "BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Brown",
+   "B0B6PHW5GB",
+   "sun-loungers",
+   75
+  ],
+  [
+   "Dyson V8 Absolute Cordless Vacuum Cleaner",
+   "B0CGWXLZDC",
+   "cordless-vacuums",
+   90
+  ],
+  [
+   "Dyson V12 Detect Slim Cordless Vacuum Cleaner",
+   "B0CCYK5135",
+   "cordless-vacuums",
+   85
+  ],
+  [
+   "Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner",
+   "B0CHYVJW93",
+   "air-conditioners",
+   85
+  ],
+  [
+   "Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner 185V ADQ, White",
+   "B088SR7NWW",
+   "air-conditioners",
+   70
   ]
  ]
 }

@@ -85,6 +85,8 @@ export function sameProduct(p, m) {
   if (p.amazon || p.amazonExact) return true
   const a = inchOf(p.name), b = inchOf(m.name)
   if (a && b && Math.abs(a - b) > 2) return false
+  // another version of the same product is not that product ("PS5 Pro" is not a "PS5 Slim")
+  for (const w of ['pro', 'slim', 'max', 'ultra', 'mini', 'lite', 'plus', 'digital']) if (new RegExp(`\\b${w}\\b`, 'i').test(p.name || '') && !new RegExp(`\\b${w}\\b`, 'i').test(m.name || '')) return false
   // "exact" only when the listing is the same real brand. Étude's own designs (Nordhaus, Lumière Maison, Hearth & Loom…) and
   // unbranded pieces are never sold under that name, so their button always says "Closest" (owner, Dec 25 2026: a mushroom-lamp
   // card said "Amazon" but opened a black wire lamp)
