@@ -23,7 +23,7 @@
  *   6. APP
  */
 
-import { AMAZON_AFFILIATE_TAG, amazonProduct } from './affiliate.js'
+import { AMAZON_AFFILIATE_TAG, AMAZON_DISCLOSURE, amazonProduct } from './affiliate.js'
 import { FAMILY_FINDS } from './catalogFamilies.js'
 import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.js'
 import LouisAtelier from './LouisAtelier.jsx'
@@ -38,6 +38,7 @@ import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjus
 import { QIBLA } from './louis.js'
 import { fmtInr, toUsd, toInr, ceilInr, rupeesOf } from './currency.js'
 import { createContext, lazy, Suspense, useCallback, useContext, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ecoMatchFor, isLuxury } from './ecology/ecoMatch.ts'
 import { useCatalogMode, setCatalogMode } from './ecology/ecoMode.js'
 import { AUTH_LIVE, ageFrom, dobOf, idToken, resetPassword, saveDob, signIn, signInWithGoogle, signOut, signUp, watchMember } from './auth.js'
@@ -8752,7 +8753,72 @@ function LouisButton({ onClick, glassy, compact }) {
   )
 }
 
+/**
+ * The phone menu (owner, Dec 25 2026: "I don't see the other sections on the phone"). Below the width where the text links
+ * fit, every section is one tap away here: The Edit, Catalogue, Ecology, Louis, My Home 3D, your own product, Ask Étude,
+ * White-Glove and the bag.
+ */
+function MenuSheet({ open, onClose, items }) {
+  useEffect(() => {
+    if (!open) return
+    const k = (e) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    const o = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', k)
+      document.body.style.overflow = o
+    }
+  }, [open, onClose])
+  if (!open) return null
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Menu" className="fixed inset-0 z-[90] flex flex-col bg-[#0c0b0a]/[0.97] px-7 pb-10 pt-6 text-white backdrop-blur-xl">
+      <div className="flex items-center justify-between">
+        <span className="font-serif text-[22px] tracking-[0.42em]">ÉTUDE</span>
+        <button onClick={onClose} aria-label="Close menu" className="grid h-10 w-10 place-items-center border border-white/15 text-white/80 transition hover:border-white/40 hover:text-white">
+          <Icon.close className="h-4 w-4" />
+        </button>
+      </div>
+      <span className="mt-6 h-px bg-gradient-to-r from-transparent via-[#d8c3a0]/45 to-transparent" />
+      <nav className="thin-scroll mt-4 flex-1 overflow-y-auto">
+        {items.map(([label, note, act, href], i) => {
+          const cls = 'group flex w-full items-baseline justify-between gap-4 border-b border-white/[0.07] py-4 text-left'
+          const inner = (
+            <>
+              <span className="flex items-baseline gap-4">
+                <span className="w-5 text-[10px] tabular-nums tracking-[0.2em] text-[#d8c3a0]/70">{String(i + 1).padStart(2, '0')}</span>
+                <span className="font-serif text-[26px] font-light leading-none text-white/90 transition group-hover:text-white">{label}</span>
+              </span>
+              <span className="shrink-0 text-right text-[10px] uppercase tracking-[0.18em] text-white/40">{note}</span>
+            </>
+          )
+          return href ? (
+            <a key={label} href={href} className={cls} onClick={act ? (e) => { e.preventDefault(); onClose(); act() } : onClose}>{inner}</a>
+          ) : (
+            <button key={label} className={cls} onClick={() => { onClose(); act() }}>{inner}</button>
+          )
+        })}
+      </nav>
+      <p className="mt-6 text-[10.5px] leading-relaxed text-white/35">{AMAZON_DISCLOSURE}</p>
+    </div>,
+    document.body,
+  )
+}
+
 function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, onLouis, onEcology, budget, total, count, member, onSignOut }) {
+  const [menu, setMenu] = useState(false)
+  const closeMenu = useCallback(() => setMenu(false), [])
+  const items = [
+    ON_SITE && ['The Edit', 'Trending now', null, '/edit'],
+    ['Catalogue', 'Every piece', onCatalog],
+    onEcology && ['Ecology', 'Eco & biodegradable', onEcology, ON_SITE ? ECO_PATH : '#ecology'],
+    onLouis && ['Louis', 'Your personal shopper', onLouis],
+    ['My Home 3D', 'Your floor plan', onHome3d],
+    ['Your own product', 'Photo → 3D', onUpload],
+    onAi && ['Ask Étude', 'Design questions', onAi],
+    !ON_SITE && ['White-Glove Setup', 'Delivered & set up', onGlove],
+    ['Your room', `${count} pieces · budget`, onCart],
+  ].filter(Boolean)
   return (
     <nav className="pointer-events-auto flex items-center justify-between gap-3 px-3 py-4 min-[360px]:px-4 sm:px-6 sm:py-5 md:px-12 md:py-7">
       <Wordmark onClick={onHome} />
@@ -8790,7 +8856,7 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
           </button>
         )}
         {onLouis && <LouisButton onClick={onLouis} compact />}
-        <button onClick={onHome3d} className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[10.5px] uppercase tracking-[0.16em] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
+        <button onClick={onHome3d} className="hidden h-10 shrink-0 min-[400px]:flex items-center justify-center gap-2 rounded-full border border-white/15 px-3 py-2 text-[10.5px] uppercase tracking-[0.16em] text-white/85 transition hover:border-white/35 hover:text-white sm:px-4" aria-label="My Home in 3D from your floor plan">
           <Icon.home className="h-4 w-4" /> <span className="hidden lg:inline">My Home 3D</span>
         </button>
         {onAi && (
@@ -8811,7 +8877,11 @@ function NavBar({ onHome, onCatalog, onGlove, onCart, onUpload, onAi, onHome3d, 
           </span>
         </button>
         <MemberChip member={member} onSignOut={onSignOut} />
+        <button onClick={() => setMenu(true)} aria-label="Menu — all sections" aria-expanded={menu} className="grid h-10 w-10 shrink-0 place-items-center border border-white/15 text-white/85 transition hover:border-white/40 hover:text-white lg:hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-4 w-4" aria-hidden="true"><path d="M4 8h16M4 16h16" strokeLinecap="round" /></svg>
+        </button>
       </div>
+      <MenuSheet open={menu} onClose={closeMenu} items={items} />
     </nav>
   )
 }
