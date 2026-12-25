@@ -16,8 +16,9 @@ const token = process.env.POLLINATIONS_TOKEN
 if (!token) { console.error('Needs POLLINATIONS_TOKEN (keyed = no watermark). Refusing to use the watermarked anonymous tier.'); process.exit(1) }
 // The old zero-price community model is gone (Dec 20 2026). Z-Image Turbo costs 0.004 pollen/photo, paid from the FREE daily
 // allowance only: the guard stops if PAID credit changes at all, or if more than MAX_FREE_SPEND free pollen is used.
-const FREE_MODEL = 'tongyi-mai/z-image-turbo'
-const MAX_FREE_SPEND = 0.1
+const FREE_MODEL = (process.argv.find((a) => a.startsWith('--model=')) || '').slice(8) || 'tongyi-mai/z-image-turbo'
+// the free daily allowance is 0.25 pollen: one run uses at most 0.24 of it (≈ 60 photos), the rest come the next days
+const MAX_FREE_SPEND = 0.24
 
 // Hand-written, material-accurate descriptions (what the real product looks like), one per item.
 export const PHOTOS = {
@@ -58,7 +59,10 @@ async function image(slug, seed) {
     try {
       const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(180000) })
       if (r.ok && (r.headers.get('content-type') || '').startsWith('image/')) return Buffer.from(await r.arrayBuffer())
-      console.warn(`  attempt ${a}: HTTP ${r.status} ${(await r.text().catch(() => '')).slice(0, 140)}`)
+      const body = await r.text().catch(() => '')
+      // the key's own spending limit is 0: only the owner can raise it (enter.pollinations.ai → the key → budget). Stop now.
+      if (r.status === 402 && /KEY_BUDGET_EXHAUSTED/.test(body)) { console.log('STOPPED: the Pollinations key budget is 0 — the owner must raise it (free daily pollen only). Nothing was spent.'); process.exit(3) }
+      console.warn(`  attempt ${a}: HTTP ${r.status} ${body.slice(0, 140)}`)
     } catch (e) { console.warn(`  attempt ${a}: ${e.cause?.code || e.message}`) }
     await new Promise((res) => setTimeout(res, a * 10000))
   }
@@ -69,6 +73,16 @@ const args = process.argv.slice(2)
 const force = args.includes('--force')
 const seedArg = Number((args.find((a) => a.startsWith('--seed=')) || '').slice(7)) || 0
 const only = args.filter((a) => !a.startsWith('--'))
+// EVERY Ecology item gets a photo (owner, Dec 25 2026): hand-written descriptions first, the rest described from the item's
+// own name, materials and parts (what it is made of is what it looks like)
+const DATA = path.join(ROOT, 'src/ecology/data/items')
+for (const f of fs.readdirSync(DATA).filter((x) => x.endsWith('.json'))) {
+  for (const it of JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'))) {
+    if (PHOTOS[it.slug] || it.verification_status === 'quarantined') continue
+    const parts = (it.components || []).map((c) => `${c.name.toLowerCase()} of ${c.material}`).join(', ')
+    PHOTOS[it.slug] = `${it.name.toLowerCase()}, made of ${(it.materials || []).join(', ')}${parts ? ` (${parts})` : ''}, a plain unbranded everyday product shown clearly on its own`
+  }
+}
 const todo = Object.keys(PHOTOS).filter((s) => (!only.length || only.includes(s)) && (force || !fs.existsSync(path.join(OUT, `${s}.webp`))))
 fs.mkdirSync(OUT, { recursive: true })
 const start = await balance()
