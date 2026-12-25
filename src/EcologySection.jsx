@@ -10,6 +10,7 @@ import { CATEGORY_IDS, CATEGORY_LABELS, END_OF_LIFE_TYPES, EOL_LABELS, COMPONENT
 import { setCatalogMode } from './ecology/ecoMode.js'
 import AMAZON from './ecology/data/amazon.json'
 import { amazonProduct, AMAZON_DISCLOSURE } from './affiliate.js'
+import { loadShelf } from './amazonShelf.js'
 
 const EOL_COLOR = {
   home_compostable: '#9fd6a4',
@@ -342,6 +343,9 @@ function RootDetail({ root, onClose, onRoot, onItem }) {
 export default function EcologySection({ onClose, onEcoStudio, ecoCount = 0, initialSlug }) {
   const [q, setQ] = useState('')
   const dq = useDeferredValue(q)
+  // the Associates tag comes with the Amazon shelf (server .env): load it, then draw the buy links again with it
+  const [, setTagged] = useState(0)
+  useEffect(() => { let gone = false; loadShelf().then(() => !gone && setTagged((t) => t + 1)); return () => { gone = true } }, [])
   const [cat, setCat] = useState(null)
   const [eol, setEol] = useState(null)
   const [plasticFree, setPlasticFree] = useState(false)

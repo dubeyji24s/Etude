@@ -8,12 +8,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { learnCatalogue, more, newChat, prepCatalogue, shopperOf, step } from './louisConcierge.js'
 import { getCatalogMode } from './ecology/ecoMode.js'
-import { amazonPick, loadShelf, shelfNow } from './amazonShelf.js'
+import { amazonPick, loadShelf, shelfNow, sameProduct } from './amazonShelf.js'
 
 const EXACT_IN = /^https:\/\/www\.amazon\.in\/dp\/[A-Z0-9]{10}/
 /** The amazon.in page a pick's button opens: its own exact link, else its exact twin / closest listing from the research, else null. */
 export function buyLink(p) {
-  if (EXACT_IN.test(p?.amazonAffiliateUrl || '')) return { url: p.amazonAffiliateUrl, exact: true, title: p.name }
+  // a real listing is that product; a link the app saved on a studio piece is only its closest listing unless it is the same
+  // brand and model line (owner, Dec 25 2026)
+  if (EXACT_IN.test(p?.amazonAffiliateUrl || '')) {
+    const exact = !!(p.amazon || p.amazonExact || (p.amazonTitle && sameProduct(p, { name: p.amazonTitle })))
+    return { url: p.amazonAffiliateUrl, exact, title: p.amazon ? p.name : p.amazonTitle || p.name }
+  }
   if (p?.amazon) return null
   const m = amazonPick(p)
   if (!m || !EXACT_IN.test(m.url || '')) return null

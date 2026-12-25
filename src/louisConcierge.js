@@ -55,7 +55,7 @@ const KINDS = [
     ask: ['purpose', 'budget'], purposes: ['movies', 'music', 'smart', 'gaming'] },
   { id: 'chair', label: 'chair', words: ['chair', 'chairs', 'armchair', 'seat', 'recliner', 'stool'], is: (p) => (p.cat3d === 'chair' || p.cat3d === 'recliner' || /chair|recliner/.test(p.n)) && !/high chair|kids|bean bag|beanbag|stool|chair mat|chair pad|cushion/.test(p.n),
     ask: ['purpose', 'budget'], purposes: ['office', 'gaming', 'reading', 'dining', 'lounging'] },
-  { id: 'desk', label: 'desk', words: ['desk', 'desks', 'workstation desk', 'writing table', 'standing desk'], is: (p) => /desk/.test(p.n) && !/lamp|mat|organizer|organiser|chair|shelf/.test(p.n),
+  { id: 'desk', label: 'desk', words: ['desk', 'desks', 'workstation desk', 'writing table', 'standing desk'], is: (p) => /\bdesks?\b/.test(p.n) && !/lamp|mat|organizer|organiser|chair|shelf|globe|led|strip|kit\b|mount|riser|dock|fan|tidy|pad\b|clock|calendar|plant|toy/.test(p.n),
     ask: ['purpose', 'form', 'budget'], purposes: ['office', 'gaming', 'study'],
     forms: [['standing', 'Standing (sit-stand)'], ['classic', 'Classic'], ['compact', 'Compact']] },
   { id: 'sofa', label: 'sofa', words: ['sofa', 'sofas', 'couch', 'couches', 'sectional', 'loveseat', 'settee', 'chesterfield', 'sofa cum bed', 'sofa bed', 'sofa beds', 'sleeper sofa', 'futon'], is: (p) => /sofa|sectional|loveseat|couch|settee|chesterfield/.test(p.n) && !/table|cover|pillow|throw/.test(p.n),
@@ -72,7 +72,7 @@ const KINDS = [
   { id: 'table', label: 'table', words: ['table', 'tables', 'coffee table', 'dining table', 'side table', 'end table', 'nightstand', 'console table'], is: (p) => /table|nightstand/.test(p.n) && !/lamp|runner|tv/.test(p.n),
     ask: ['form', 'budget'], purposes: [],
     forms: [['coffee', 'Coffee table'], ['dining', 'Dining table'], ['side', 'Side / bedside table']] },
-  { id: 'storage', label: 'storage', words: ['storage', 'shelf', 'shelves', 'shelving', 'bookcase', 'bookshelf', 'cabinet', 'dresser', 'sideboard', 'credenza', 'wardrobe', 'console'], is: (p) => /shelf|bookcase|cabinet|dresser|sideboard|credenza|storage|wardrobe|console(?! table)/.test(p.n) && !/game|playstation|xbox/.test(p.n),
+  { id: 'storage', label: 'storage', words: ['storage', 'shelf', 'shelves', 'shelving', 'bookcase', 'bookshelf', 'cabinet', 'dresser', 'sideboard', 'credenza', 'wardrobe', 'console'], is: (p) => /shelf|bookcase|cabinet|dresser|sideboard|credenza|storage|wardrobe|armoire|almirah|console(?! table)/.test(p.n) && !/game|playstation|xbox/.test(p.n),
     ask: ['purpose', 'budget'], purposes: ['reading', 'office', 'movies'] },
   { id: 'kitchen', label: 'kitchen piece', words: ['espresso', 'coffee machine', 'mixer', 'blender', 'fridge', 'refrigerator', 'range', 'oven', 'toaster', 'kettle', 'air fryer', 'appliance', 'coffee maker', 'coffee makers', 'microwave', 'microwaves', 'mixer grinder', 'juicer', 'dishwasher', 'induction cooktop', 'food processor'], is: (p) => p.cat3d === 'appliance' || /espresso|mixer|fridge|refrigerator|range|oven|toaster|kettle|fryer|coffee maker|blender|microwave|juicer|dishwasher|induction|food processor/.test(p.n),
     ask: ['budget'], purposes: [] },
@@ -195,7 +195,7 @@ function detailScore(p, a, k) {
 }
 const detailSay = (k, a) => detailsOf(k).map((d) => { const id = a[d.key]; const o = id && id !== 'any' && d.opts.find((x) => x[0] === id); return o ? o[5] || o[1].toLowerCase() : null }).filter(Boolean)
 
-const COMMON = new Set('dad dads mom moms mum account accounts girl boy son daughter wife husband year years old least most lowest fastest minimal lag latency a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
+const COMMON = new Set('preference preferences prefer matter care mind idea sure whatever either both skip dad dads mom moms mum account accounts girl boy son daughter wife husband year years old least most lowest fastest minimal lag latency a an the i im i\'m me my we our us you your it its is are was be to of for in on at by with and or but so very really just some any want wants need needs looking look find get buy something thing things good best nice new please help can could would like love lovely that this these those one ones which what who how much many more less than about around under below over above max up within budget dollars dollar bucks usd price cost spend afford cheap cheaper affordable expensive premium luxury mostly mainly usually often also too not no yes ok okay maybe kind sort type size big bigger small smaller large tiny huge room home house bedroom living office kitchen kids patio balcony from have has had will use used using its'.split(' '))
 
 const BRANDS = new Set(['apple', 'dell', 'lg', 'samsung', 'sony', 'asus', 'lenovo', 'hp', 'acer', 'msi', 'corsair', 'microsoft', 'nintendo', 'bose', 'sonos', 'dyson', 'herman miller', 'steelcase', 'secretlab', 'tcl', 'hisense', 'philips', 'logitech', 'razer', 'alienware', 'benq'])
 const VOCAB = new Set([...COMMON, ...COLOURS, ...MATERIALS])
@@ -632,22 +632,38 @@ export function step(chat, input, catalogue) {
       c.done = false
       c.exclude = []
     }
-    for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord']) if (r[key] != null) c.a[key] = r[key]
+    // "no preference" / "any" answers the question asked and never replaces what the member is looking for (owner, Dec 25 2026:
+    // "no preference" to "what is it for?" turned a floor lamp search into one for the word "preference")
+    const anyAnswer = ANY.test(said.toLowerCase())
+    for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord']) {
+      if (r[key] == null) continue
+      if (key === 'words') {
+        if (anyAnswer) continue
+        // describing words add to the piece's own words ("floor" + "reading"), within the same piece
+        c.a.words = [...new Set([...(c.a.words || []), ...r.words])]
+        continue
+      }
+      c.a[key] = r[key]
+    }
     for (const [key, v] of Object.entries(r.details || {})) c.a[key] = v
     // a free-text answer to the pending question that names nothing Louis knows: keep it as describing words, move on
     if (c.pending && c.a[c.pending] == null && !r.kind) {
       if (c.pending === 'budget' && /\b(no|none|not sure|don'?t know|whatever|any)\b/.test(said.toLowerCase())) c.a.budget = Infinity
-      else if (c.pending === 'purpose' && said.trim()) c.a.purposeText = said.trim()
+      else if (c.pending === 'purpose' && said.trim() && !anyAnswer) c.a.purposeText = said.trim()
       c.skipped = [...(c.skipped || []), c.pending]
     }
     c.pending = null
     c.fixed = r.fixed
     if (!c.kind) {
       // no kind word: try the catalogue by name ("a travertine vase", "a hammock")
-      const hits = [...matchByName(catalogue, r.words || []), ...matchByName(catalogue.shelf || [], r.words || [])]
+      // piece nouns the purpose reader takes for itself ("wall art" → creative) are still the piece's name
+      const low = ` ${said.toLowerCase()} `
+      const nw = [...new Set([...(r.words || []), ...Object.keys(NAME_ALT).filter((k) => new RegExp(`[^a-z]${k}s?[^a-z]`).test(low))])]
+      const hits = [...matchByName(catalogue, nw), ...matchByName(catalogue.shelf || [], nw)]
       if (hits.length) {
         c.kind = 'piece'
-        c.nameWords = r.words
+        c.nameWords = nw
+        if (nw.length > (r.words || []).length) c.a.words = nw
       } else {
         return reply(c, {
           text: r.fixed?.length || said.trim().length > 2
@@ -832,11 +848,36 @@ function brandOf(p) {
   return (p.brand || '').toLowerCase()
 }
 
+// what members call a piece → the words its listings use ("wall art" is sold as canvas / prints / paintings) (owner, Dec 25 2026)
+const NAME_ALT = {
+  art: ['wall art', 'canvas', 'painting', 'print', 'poster', 'artwork'], painting: ['painting', 'canvas', 'wall art', 'artwork'], artwork: ['wall art', 'canvas', 'painting', 'artwork'],
+  poster: ['poster', 'print'], cushion: ['cushion', 'pillow'], pillow: ['pillow', 'cushion'], wardrobe: ['wardrobe', 'armoire', 'almirah', 'cupboard'],
+  almirah: ['almirah', 'wardrobe', 'armoire', 'cupboard'], cupboard: ['cupboard', 'wardrobe', 'armoire', 'almirah'], curtain: ['curtain', 'drape'], drape: ['drape', 'curtain'],
+  plant: ['plant', 'tree', 'fig', 'monstera', 'palm', 'fern', 'succulent', 'cactus'], flower: ['flower', 'orchid', 'peony', 'rose', 'bouquet', 'bloom'], planter: ['planter', 'pot'],
+  frame: ['frame'], photo: ['photo', 'picture'], throw: ['throw', 'blanket'], blanket: ['blanket', 'throw'], bedsheet: ['bedsheet', 'bed sheet', 'bedding', 'duvet', 'comforter'],
+}
+const NAME_SHORT = new Set(['art'])
+// a piece found by name is something for the home: never clothes, shoes, seeds, a car part or a bathroom scale, unless asked
+const NOT_HOME = /\b(women'?s?|men'?s?|girls?|boys?|shoes?|sneakers?|sandals?|slippers?|heels|wedges?|boots?|beanies?|caps?|shirts?|t-shirts?|tops?|pants?|trousers|jeans|leggings|dress(es)?|kurtas?|sarees?|wallets?|purses?|handbags?|jackets?|socks|bras?|earrings|necklaces?|keychains?|phone cases?|seeds?|soil|fertili[sz]ers?|raised (garden )?beds?|blind spot|rear ?view|car|bike|motorcycle|makeup|cosmetic|bathroom scale|weighing|ebook|kindle edition|course|guide|protein|powder|supplements?|capsules?|tablets?|tea|coffee beans|snacks?|masala|sauce|spices?|shampoo|lotion|cream|serum|soap)\b/
+// a part or gadget that names the piece ("Wardrobe Sensor", "Desk Essentials Stapler", "Plant Stands") is not the piece, for every kind
+const PART_OF = /\b(sensors?|gap seal|seal strips?|staplers?|applicators?|paint pens?|exercisers?|elliptical|pedal|treadmill|plant stands?|greenhouse|pruning|shears|door stoppers?|hinges?|knobs?|handles? only|replacement)\b/
+const notHomePiece = (p, words) => NOT_HOME.test(p.n) && !(words || []).some((w) => NOT_HOME.test(` ${w} `))
+// the word they used, or what that piece is also sold as ("wardrobe" → armoire / almirah)
+const kwIn = (t, kw) => { const w = String(kw).replace(/s$/, ''); return (NAME_ALT[w] || [w]).some((x) => t.includes(x)) }
 function matchByName(catalogue, words) {
-  const ws = (words || []).filter((w) => w.length > 3)
+  const ws = (words || []).filter((w) => w.length > 3 || NAME_SHORT.has(w))
   if (!ws.length) return []
-  const all = catalogue.filter((p) => ws.every((w) => p.n.includes(w)))
-  return all.length ? all : catalogue.filter((p) => ws.some((w) => p.n.includes(w)))
+  // "wall art": the main noun (the last word) decides; "wall" alone would bring wall clocks, wall cabinets and wall-hugger recliners
+  const alt = (w) => NAME_ALT[w] || NAME_ALT[sing(w)] || (sing(w) !== w ? [w, sing(w)] : [w])
+  // whole words in what the listing IS (its head): "desk" ≠ desktop, "bean" ≠ beanie, "canvas" in "canvas sneakers" is not art
+  const hit = (p, w) => alt(w).some((a) => new RegExp(`(^|[^a-z])${a.replace(/[^a-z ]/g, '')}(e?s)?([^a-z]|$)`).test(p.head || p.n))
+  const all = catalogue.filter((p) => ws.every((w) => hit(p, w)))
+  // what the piece IS comes first: "cushion" pillows before a papasan chair "with charcoal cushion"
+  const mainHit = (p) => { const hd = ` ${p.n.split(/\s(?:—|-|–|\(|with|in|on|for)\s/)[0]} `; return alt(ws[ws.length - 1]).some((a) => hd.includes(a)) }
+  if (all.length) { const lead = all.filter(mainHit); return lead.length ? lead : all }
+  const main = ws[ws.length - 1]
+  const byMain = catalogue.filter((p) => hit(p, main))
+  return byMain.length ? byMain : catalogue.filter((p) => ws.some((w) => hit(p, w)))
 }
 
 // ------------------------------------------------------------------ the Amazon shelf (owner, Dec 11)
@@ -855,7 +896,7 @@ const NOT_PIECE = {
   table: /\b(frothers?|jars?|mugs?|cups?|makers?|machines?|beans|powder|grinders?|kettles?|book|books|runners?|cloth|cover|covers|mats?|lamps?|clocks?|fans?|tennis|pool|foosball|game)\b/,
   // a microwave's popcorn, bowl, cover or stand is not the appliance
   kitchen: /\b(pans?|lids?|steamers?|popcorn|bowls?|containers?|plates?|cups?|mugs?|mitts?|gloves?|splatter|racks?|stands?|cookbook|recipe|safe|covers?|liners?|cleaner|cleaning|descal\w*|filters?|capsules?|pods?|beans|ground coffee|coffee powder|jars?|toy|kids)\b/,
-  tv: /projector|streaming|\bstick\b|antenna|soundbar|frame tv kit/,
+  tv: /projector|streaming|videos on|watch .* on fire|\bapp\b|remote|\bstick\b|antenna|soundbar|frame tv kit/,
   monitor: /\btv\b|television|projector|blood|pressure|baby|heart rate|glucose/,
   rug: /table runner|placemat|decoration|tablecloth|mouse pad|yoga|bath mat/,
   // a lamp is a lamp: not a necklace "pendant", a cooker's "indicator light", a seasonal pumpkin, a torch or a fairy string
@@ -955,7 +996,7 @@ export function recommend(c, k, catalogue) {
   pool = pool.filter((p) => !exclude.has(p.id))
   // they named the exact thing ("soundbar", "recliner", "playstation"): stay with it when the catalogue has enough
   if (a.kindWord) {
-    const named = pool.filter((p) => p.n.includes(a.kindWord.replace(/s$/, '')))
+    const named = pool.filter((p) => kwIn(p.n, a.kindWord))
     if (named.filter((p) => (p.price || 0) <= (a.budget ?? Infinity)).length >= 2) pool = named
   }
   // same name sold in several style editions: keep one of each
@@ -979,14 +1020,15 @@ export function recommend(c, k, catalogue) {
   const studio = ranked.slice(0, 3).map((p) => ({ ...p }))
 
   // ---- Amazon: every product the monthly Google research found, strictly that kind of piece
-  let amz = (k.id === 'piece' ? matchByName(shelf, words) : shelf.filter((p) => shelfIs(p, k))).filter((p) => !exclude.has(p.id))
+  let amz = (k.id === 'piece' ? matchByName(shelf, words).filter((p) => !notHomePiece(p, words)) : shelf.filter((p) => shelfIs(p, k)))
+    .filter((p) => !exclude.has(p.id) && !(PART_OF.test(p.n) && !(words || []).some((w) => PART_OF.test(` ${w} `))))
   let shelfShort = null
   if (a.kindWord) {
     const w = a.kindWord.replace(/s$/, '')
-    const named = amz.filter((p) => p.head.includes(w))
+    const named = amz.filter((p) => kwIn(p.head, a.kindWord))
     if (named.length >= 2) amz = named
     // the research has (almost) none of exactly that ("soundbar", "playstation") but the collection does: be honest, show the collection
-    else if (catalogue.some((p) => k.is(p) && p.n.includes(w))) { amz = []; shelfShort = a.kindWord }
+    else if (catalogue.some((p) => k.is(p) && kwIn(p.n, a.kindWord))) { amz = []; shelfShort = a.kindWord }
   }
   if (a.size && (k.id === 'tv' || k.id === 'monitor') && amz.length) {
     const near = amz.filter((p) => { const m = p.n.match(/(\d{2,3})"/); return m && Math.abs(Number(m[1]) - Number(a.size)) <= (k.id === 'tv' ? 5 : 3) })
@@ -1119,7 +1161,7 @@ function scoreFor(p, a, k, budget, tier) {
   }
   if (a.form === 'standing' && /standing|sit.?stand|adjustable/.test(p.n)) s += 3
   if (a.form === 'compact' && /compact|writing|small|mini/.test(p.n)) s += 2
-  if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) s += 4
+  if (a.kindWord && kwIn(p.n, a.kindWord)) s += 4
   for (const col of a.colours || []) if (p.n.includes(col) || String(p.color || '') === col) s += 2.5
   if (a.colours?.length && !a.colours.some((col) => p.n.includes(col)) && COLOURS.some((col) => hasWord(p.n, col))) s -= 1.5
   for (const m of a.materials || []) if (p.n.includes(m)) s += 2
@@ -1158,7 +1200,7 @@ function reasonFor(p, a, k) {
   if (p.over) return 'The closest we have — a little above your budget.'
   const r = []
   if (a.purpose && !(a.purpose !== 'gaming' && /gaming/.test(p.n)) && PURPOSE_SCORE[a.purpose]?.test(p.n)) r.push(`made for ${forOf(a.purpose, k)}`)
-  else if (a.kindWord && p.n.includes(a.kindWord.replace(/s$/, ''))) r.push('exactly what you asked for')
+  else if (a.kindWord && kwIn(p.n, a.kindWord)) r.push('exactly what you asked for')
   if (a.size && (k.id === 'monitor' || k.id === 'tv') && p.n.includes(`${a.size}"`)) r.push(`${a.size} inches`)
   const cols = (a.colours || []).filter((col) => p.n.includes(col))
   if (cols.length) r.push(`in ${and(cols)}`)

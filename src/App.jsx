@@ -31,7 +31,7 @@ import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
 import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
-import { exactFor, amazonPick, loadShelf, onShelf, shelfNow } from './amazonShelf.js'
+import { exactFor, amazonPick, loadShelf, onShelf, shelfNow, sameProduct } from './amazonShelf.js'
 import { colorOfListing } from './louisConcierge.js'
 import { matchRooms, layoutRoom } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
@@ -343,6 +343,8 @@ function paletteProduct(p) {
     swatch: hex,
     styleTag: p.tier === 'signature' ? 'Your Palette' : p.styleTag,
     amazonAffiliateUrl: amazonSearch(q, p.cat3d) || p.amazonAffiliateUrl,
+    amazonTitle: exactFor({ q, name: q, cat3d: p.cat3d })?.name || p.amazonTitle,
+    amazonGuess: true,
     googleUrl: googleShopping(q),
     keywords: `${p.keywords} ${name.toLowerCase()} palette`,
   }
@@ -357,7 +359,7 @@ function paletteFind(p) {
   const hex = stops[Math.floor(hashNum(p.id) * stops.length) % stops.length]
   const cn = paletteColorName(hex)
   const q = `${cn.toLowerCase()} ${p.q}`
-  const out = { ...p, id: `${p.id}@palette`, baseId: p.id, name: `${p.name} — in ${cn}`, color: hex, swatch: hex, q, amazonAffiliateUrl: amazonSearch(q, p.cat3d) || p.amazonAffiliateUrl, googleUrl: googleShopping(q), keywords: `${p.keywords} ${cn.toLowerCase()} palette` }
+  const out = { ...p, id: `${p.id}@palette`, baseId: p.id, name: `${p.name} — in ${cn}`, color: hex, swatch: hex, q, amazonAffiliateUrl: amazonSearch(q, p.cat3d) || p.amazonAffiliateUrl, amazonTitle: exactFor({ q, name: q, cat3d: p.cat3d })?.name || p.amazonTitle, amazonGuess: true, googleUrl: googleShopping(q), keywords: `${p.keywords} ${cn.toLowerCase()} palette` }
   paletteCache.set(ck, out)
   return out
 }
@@ -1130,6 +1132,8 @@ function finishProduct(p) {
     keywords: `${p.name} ${p.brand} ${p.category || ''} ${p.group || ''} ${meta[1] || ''} ${p.keywordsExtra || ''} ${p.badge || ''} ${p.room || ''}`.toLowerCase(),
     dims: p.dims || DIMS[`${p.room}.${p.slot}.${p.variant}`] || DIMS[`${p.room}.${p.slot}`] || '',
     amazonAffiliateUrl: AFFILIATE_LINKS[p.id] || (EXACT_ASINS[p.id] || EXACT_ASINS[p.name] ? amazonProduct(EXACT_ASINS[p.id] || EXACT_ASINS[p.name]) : null),
+    // links pasted by hand for this very product are exact
+    amazonExact: !!(AFFILIATE_LINKS[p.id] || EXACT_ASINS[p.id] || EXACT_ASINS[p.name]),
     exact: !!(AFFILIATE_LINKS[p.id] || EXACT_ASINS[p.id] || EXACT_ASINS[p.name]),
     googleUrl: googleShopping(q),
   }
@@ -1549,8 +1553,17 @@ const priceBand = (n) => (n < 100 ? '₹' : n < 400 ? '₹₹' : n < 1200 ? '₹
 const money = (n) => (SHOW_PRICES ? fmt(n) : 'Price on Amazon')
 const pctOf = (t, b) => (b === Infinity ? 0 : Math.round((t / b) * 100))
 export const FINAL_PRICE_NOTE = "Final price = Amazon's live price for each exact product + your setup crew's quote for delivery, packing, shipping & setup. You confirm it before anything is charged."
-function PriceTag({ className = '' }) {
-  return <span className={`inline-flex items-center rounded-full border border-white/12 px-2 py-px text-[9.5px] uppercase tracking-[0.14em] text-white/50 ${className}`}>Price on Amazon</span>
+function PriceTag({ p, className = '' }) {
+  // clickable: opens the same real amazon.in listing as the card's button, where the live price is (owner, Dec 25 2026)
+  const pk = p ? pickFor(p) : null
+  const url = pk && exactUrl(pk.url)
+  const cls = `inline-flex items-center rounded-full border border-white/12 px-2 py-px text-[9.5px] uppercase tracking-[0.14em] ${className}`
+  if (!url) return <span className={`${cls} text-white/35`}>{p ? 'Not on Amazon.in yet' : 'Price on Amazon'}</span>
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer sponsored" title={pk.exact ? 'See the live price on Amazon.in' : `Live price of the closest listing: ${pk.title}`} className={`${cls} text-white/60 transition hover:border-white/40 hover:text-white`}>
+      {pk.exact ? 'Price on Amazon' : 'Closest price on Amazon'}
+    </a>
+  )
 }
 
 /** Slots in the room, minus the ones a designed room type switches off (a home cinema has no coffee table). */
@@ -11359,7 +11372,7 @@ Do not guess a brand or model you cannot see. If the image does not show a home 
                   <a href={googleShopping(query)} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
                     Find similar on Google
                   </a>
-                  <AmazonLink href={amazonSearch(query)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
+                  <AmazonLink href={pickFor({ upload: true, q: query, name: query })?.url} target="_blank" rel="noopener noreferrer sponsored" className="rounded-xl border border-white/15 py-2 text-center text-[12px] text-white/80 transition hover:bg-white hover:text-black">
                     Find on Amazon
                   </AmazonLink>
                 </div>
@@ -11679,9 +11692,17 @@ How you work:
                           <a href={googleShopping(r.search)} target="_blank" rel="noopener noreferrer" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
                             Google Shopping
                           </a>
-                          <AmazonLink href={amazonSearch(r.search)} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
-                            Amazon live price
-                          </AmazonLink>
+                          {(() => {
+                            // a real amazon.in listing (exact /dp/), never a search page: the catalogue piece's own pick, else the closest real listing
+                            const pk = pickFor(r.id && PRODUCT_INDEX[r.id] ? PRODUCT_INDEX[r.id] : { name: r.title, q: r.search, brand: r.brand })
+                            return pk ? (
+                              <AmazonLink href={pk.url} title={pk.exact ? undefined : `Closest real listing: ${pk.title}`} target="_blank" rel="noopener noreferrer sponsored" className="rounded-full border border-white/15 px-3 py-1.5 text-[11.5px] text-white/80 transition hover:bg-white hover:text-black">
+                                {pk.exact ? 'Amazon live price' : 'Closest on Amazon.in'}
+                              </AmazonLink>
+                            ) : (
+                              <span className="px-1 py-1.5 text-[11px] text-white/40">Not on Amazon.in yet</span>
+                            )
+                          })()}
                         </div>
                       </div>
                     ))}
@@ -12996,6 +13017,10 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       size: p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8],
       photo: p.photo,
       url: p.amazonAffiliateUrl,
+      amazonTitle: p.amazonTitle,
+      amazonExact: p.amazon || p.amazonExact,
+      amazonGuess: p.amazonGuess,
+      brand: p.brand,
       upload: !!(p.upload || p.tier === 'upload'),
       ownUrl: p.ownUrl,
     }
@@ -13448,7 +13473,9 @@ function pickFor(p) {
     return k ? { ...k, exact: false } : null
   }
   const own = p.amazonAffiliateUrl && EXACT_URL.test(p.amazonAffiliateUrl) ? p.amazonAffiliateUrl : null
-  if (own) return { url: own, title: p.amazonTitle || '', exact: true }
+  // a stored link is "this exact product" only when it really is: a real listing itself (Louis), or a listing of the same brand and
+  // model line. The matched link saved on catalogue pieces and palette versions is otherwise the closest listing (owner, Dec 25 2026)
+  if (own) return { url: own, title: p.amazonTitle || '', exact: !!(p.amazon || p.amazonExact || (p.amazonTitle ? sameProduct(p, { name: p.amazonTitle }) : false)) }
   return amazonPick(p)
 }
 const PRICE_LINE = (pick) => (!pick ? 'Not on Amazon.in yet' : pick.exact ? 'Live on Amazon.in' : 'Closest listing on Amazon.in')
@@ -15473,7 +15500,7 @@ export default function App() {
     (p) => {
       const room = cfgRef.current.room
       const rc = cfgRef.current[room]
-      const named = (t) => ({ ...t, id: p.id, name: p.name, brand: p.brand, q: p.q || p.name, amazonAffiliateUrl: p.amazonAffiliateUrl || t.amazonAffiliateUrl, price: p.amazon ? t.price : p.price ?? t.price, room: undefined, slot: undefined })
+      const named = (t) => ({ ...t, id: p.id, name: p.name, brand: p.brand, q: p.q || p.name, amazonAffiliateUrl: p.amazonAffiliateUrl || t.amazonAffiliateUrl, amazonExact: !!p.amazon, price: p.amazon ? t.price : p.price ?? t.price, room: undefined, slot: undefined })
       // the room's own slot for this piece (a TV in the living room): swap it in
       if (p.room === room && p.slot && ACTIVATE[room]?.[p.slot]) return addFromCatalog(p)
       const piece = p.amazon ? named(p.template || {}) : p.cat3d ? p : p.template ? named(p.template) : null

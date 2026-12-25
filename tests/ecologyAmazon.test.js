@@ -22,7 +22,7 @@ describe('Ecology Amazon links', () => {
         expect(title.length).toBeGreaterThan(3)
         expect(asin).toMatch(ASIN)
         const u = amazonProduct(asin)
-        expect(u).toMatch(/^https:\/\/www\.amazon\.in\/dp\/B0[A-Z0-9]{8}\?tag=/)
+        expect(u).toMatch(/^https:\/\/www\.amazon\.in\/dp\/B0[A-Z0-9]{8}(\?tag=[a-z0-9-]+-21)?$/)
         expect(u).not.toMatch(/\/s\?|[?&]k=/)
       }
       expect(new Set(rows.map((r) => r[1])).size).toBe(rows.length)
@@ -35,5 +35,16 @@ describe('Ecology Amazon links', () => {
   it('no prices in the link data, disclosure text present', () => {
     expect(JSON.stringify(AMAZON)).not.toMatch(/₹|Rs\.?\s?\d|INR/)
     expect(AMAZON_DISCLOSURE).toBe('As an Amazon Associate we earn from qualifying purchases.')
+  })
+})
+
+describe('the Associates tag (owner, Dec 25 2026)', () => {
+  it('links carry the real tag from the server, never a placeholder', async () => {
+    const { amazonProduct, setAffiliateTag } = await import('../src/affiliate.js')
+    expect(amazonProduct('B0ABCDEFGH')).not.toMatch(/youraffiliate|YOUR_/)
+    setAffiliateTag('YOUR_ASSOCIATE_ID')
+    expect(amazonProduct('B0ABCDEFGH')).toBe('https://www.amazon.in/dp/B0ABCDEFGH')
+    setAffiliateTag('nexaedits-21')
+    expect(amazonProduct('B0ABCDEFGH')).toBe('https://www.amazon.in/dp/B0ABCDEFGH?tag=nexaedits-21')
   })
 })
