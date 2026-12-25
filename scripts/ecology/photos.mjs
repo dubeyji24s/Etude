@@ -22,6 +22,9 @@ const MAX_FREE_SPEND = 0.24
 
 // Hand-written, material-accurate descriptions (what the real product looks like), one per item.
 export const PHOTOS = {
+  // first in line (owner's screenshot, Dec 25 2026)
+  'wooden-cutlery': 'a small pile of plain light birch wood disposable spoons, forks and knives, flat smooth unvarnished wood with fine grain',
+  'laundry-detergent-sheets': 'a stack of thin flat white rectangular laundry detergent sheets like thin paper strips, a few fanned out, next to a small plain kraft paper box',
   'bamboo-toothbrush': 'two plain natural bamboo toothbrushes with light tan bamboo handles showing fine wood grain and soft white bristles, lying side by side',
   'stainless-steel-straw': 'four brushed stainless steel drinking straws, two straight and two bent, with a small thin straw cleaning brush, lying beside a clear glass of lemon water',
   'copper-bottle': 'a smooth polished pure copper water bottle with a copper screw cap, warm reddish copper metal, standing upright beside a small copper tumbler',
@@ -51,7 +54,8 @@ const seedFor = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0,
 async function balance() {
   const r = await fetch('https://gen.pollinations.ai/account/balance', { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) })
   if (!r.ok) throw new Error(`balance check failed (HTTP ${r.status})`)
-  const j = await r.json(); return { total: Number(j.accountBalance?.total ?? 0), paid: Number(j.accountBalance?.paid ?? 0) + Number(j.balance ?? 0) }
+  // accountBalance.paid = real money (must stay 0); balance = what is left of this key's own budget (not money)
+  const j = await r.json(); return { total: Number(j.accountBalance?.total ?? 0), paid: Number(j.accountBalance?.paid ?? 0), key: Number(j.balance ?? 0) }
 }
 async function image(slug, seed) {
   const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt(PHOTOS[slug]))}?${new URLSearchParams({ model: FREE_MODEL, width: '896', height: '768', seed: String(seed) })}`
