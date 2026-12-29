@@ -19,6 +19,7 @@ if (!token) { console.error('Needs POLLINATIONS_TOKEN (keyed = no watermark). Re
 const FREE_MODEL = (process.argv.find((a) => a.startsWith('--model=')) || '').slice(8) || 'tongyi-mai/z-image-turbo'
 // the free daily allowance is 0.25 pollen: one run uses at most 0.24 of it (≈ 60 photos), the rest come the next days
 const MAX_FREE_SPEND = 0.24
+const PRICE = 0.004 // free pollen per photo
 
 // Hand-written, material-accurate descriptions (what the real product looks like), one per item.
 export const PHOTOS = {
@@ -92,7 +93,10 @@ fs.mkdirSync(OUT, { recursive: true })
 const start = await balance()
 console.log(`${todo.length} photo(s), model ${FREE_MODEL}. Pollen at start: free+paid ${start.total}, paid ${start.paid}`)
 let ok = 0
+let left = start.total
 for (const s of todo) {
+  // today's free pollen is used up: every further photo would only be refused (and retried for a minute each)
+  if (left < PRICE) { console.log(`STOPPED: today's free pollen is used up (${left} left, a photo needs ${PRICE}). The rest is made after the daily refill.`); break }
   const t0 = Date.now()
   const img = await image(s, seedFor(s) + seedArg)
   if (img) {
@@ -101,7 +105,7 @@ for (const s of todo) {
     fs.unlinkSync(raw); ok++
     console.log(`  ✓ ${s} (${Math.round(fs.statSync(path.join(OUT, `${s}.webp`)).size / 1024)} KB)`)
   } else console.log(`  ✗ ${s}`)
-  const now = await balance()
+  const now = await balance(); left = now.total
   if (now.paid !== start.paid || start.total - now.total > MAX_FREE_SPEND) { console.log(`STOPPED: paid ${start.paid}→${now.paid}, total ${start.total}→${now.total}. Nothing more will be generated.`); break }
   await new Promise((r) => setTimeout(r, Math.max(0, 9000 - (Date.now() - t0)))) // free model: 8 per minute
 }
