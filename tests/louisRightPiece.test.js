@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { GLOBAL_PRODUCT_CATALOG, withCompanions } from '../src/App.jsx'
 import { amazonProduct } from '../src/affiliate.js'
-import { closestByWhat, exactMatch, learnCatalogue, newChat, prepCatalogue, prepShelf, readMessage, step, understandWords } from '../src/louisConcierge.js'
+import { closestByWhat, exactMatch, learnCatalogue, more, newChat, prepCatalogue, prepShelf, readMessage, step, understandWords } from '../src/louisConcierge.js'
 
 const read = (f) => JSON.parse(fs.readFileSync(`src/data/${f}`))
 learnCatalogue(GLOBAL_PRODUCT_CATALOG)
@@ -86,4 +86,38 @@ test('removing a built-in TV or bed takes its backlight / bedding with it, so th
   expect(withCompanions(['tv'])).toEqual(['tv', 'tvlight'])
   expect(withCompanions(['art', 'bed', 'bedding'])).toEqual(['art', 'bed', 'bedding'])
   expect(withCompanions(['rug'])).toEqual(['rug'])
+})
+
+describe('audit Dec 29 2026', () => {
+  test.each([
+    ['projector for home theatre', /projector/i, /galaxy|hologram|screen|light box/i],
+    ['printer', /printer/i, /paper|label|thermal|3d/i],
+    ['mattress queen', /mattress/i, /protector|topper|cover|\bair\b|inflatable/i],
+    ['table lamp for study under 2k', /lamp|light/i, /fridge|humidifier|speaker/i],
+    ['pooja mandir', /mandir/i, /namkeen/i],
+    ['3 door wardrobe', /3.door/i, /sensor|hanger|doll/i],
+  ])('%s: the thing itself, never a look-alike or a part for it', (q, re, not) => {
+    const { turn } = picksFor(q)
+    expect(turn.picks.length).toBeGreaterThan(0)
+    expect(turn.picks.some((x) => x.amazon)).toBe(true)
+    for (const p of turn.picks.filter((x) => x.amazon)) { expect(p.name).toMatch(re); expect(p.name).not.toMatch(not) }
+  })
+  test.each(['vase', 'wall clock', 'pooja mandir', 'bar stools', 'indoor plants', 'air purifier', 'blackout curtains', 'chandelier', 'wardrobe', 'king size bed', '65 inch tv', 'office chair', 'coffee table', 'rug', 'printer'])('%s: "Show me others", "less expensive", "eco" and "bigger" stay with that piece', (q) => {
+    const first = picksFor(q)
+    for (const id of ['other', 'cheaper', 'eco', 'bigger']) {
+      const r = more(first.chat, id, cat)
+      expect(r.chat.kind, id).toBe(first.chat.kind)
+      expect(r.chat.nameWords || [], id).toEqual(first.chat.nameWords || [])
+      for (const p of r.turn.picks || []) expect(p.name, `${q} / ${id}`).not.toMatch(/echo show/i)
+      if (id === 'other') for (const p of (r.turn.picks || []).filter((x) => x.amazon)) expect(first.turn.picks.map((x) => x.id)).not.toContain(p.id)
+      if (!(r.turn.picks || []).length) expect(r.turn.note || r.turn.text).toBeTruthy()
+    }
+  })
+  test('a modest budget is not answered with the top model', () => {
+    for (const p of picksFor('laptop for study 60k').turn.picks) expect(p.name).not.toMatch(/thinkpad x1|macbook pro/i)
+  })
+  test('a size or count no listing has is said out loud', () => {
+    expect(picksFor('blackout curtains 9 feet').turn.note).toMatch(/9 feet/)
+    expect(picksFor('blackout curtains 7 feet').turn.note || '').not.toMatch(/7 feet/)
+  })
 })

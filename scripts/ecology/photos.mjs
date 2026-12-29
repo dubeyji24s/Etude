@@ -67,6 +67,8 @@ async function image(slug, seed) {
       const body = await r.text().catch(() => '')
       // the key's own spending limit is 0: only the owner can raise it (enter.pollinations.ai → the key → budget). Stop now.
       if (r.status === 402 && /KEY_BUDGET_EXHAUSTED/.test(body)) { console.log('STOPPED: the Pollinations key budget is 0 — the owner must raise it (free daily pollen only). Nothing was spent.'); process.exit(3) }
+      // today's free allowance is used up: every other photo would be refused too, so stop instead of retrying for an hour
+      if (r.status === 402 && /balance/i.test(body)) { console.log("STOPPED: today's free Pollinations allowance is used up. The rest are made on the next days. Nothing was spent."); process.exit(0) }
       console.warn(`  attempt ${a}: HTTP ${r.status} ${body.slice(0, 140)}`)
     } catch (e) { console.warn(`  attempt ${a}: ${e.cause?.code || e.message}`) }
     await new Promise((res) => setTimeout(res, a * 10000))
