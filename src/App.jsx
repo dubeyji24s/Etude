@@ -11912,7 +11912,7 @@ const guessType = (name) => {
  * then sized so the middle-sized space (shrunk by the door closing) is about 6 m². Wall thickness alone misleads on plans
  * drawn with heavy outer walls (a 15 m house read as 8 m and every room sealed shut).
  */
-function guessWidthM(det) {
+export function guessWidthM(det) {
   const { W, H, walls, bbox, tw } = det
   const bw = bbox[2] - bbox[0] + 1
   const bh = bbox[3] - bbox[1] + 1
@@ -11923,13 +11923,17 @@ function guessWidthM(det) {
     for (let i = 0; i < W * H; i++) open[i] = closed[i] ? 0 : 1
     const { comps } = components(open, W, H)
     const rooms = comps.filter((c) => c.minX > 0 && c.minY > 0 && c.maxX < W - 1 && c.maxY < H - 1 && c.n >= bw * bh * 0.008).map((c) => c.n)
-    if (rooms.length < 4) return byWalls
     rooms.sort((a, b) => a - b)
+    // thin lines say nothing about the real wall: without enough rooms to compare, the home stays a believable size
+    // (areas here are after the door closing: about 60 m² for a one-room plan, 30 m² for the largest of 2-3 rooms) — audit, Dec 29 2026: a small flat became 260 m²
+    if (!rooms.length) return Math.min(12, byWalls)
+    if (rooms.length < 4) return Math.max(5, Math.min(byWalls, bw * Math.sqrt((rooms.length === 1 ? 42 : 20) / rooms[rooms.length - 1])))
     const med = rooms[rooms.length >> 1]
     const byRooms = bw * Math.sqrt(6 / med)
     // hairline drawings hit the 30 m ceiling of the wall-thickness guess; the rooms are the better witness there
     if (byWalls >= 30) return Math.min(40, Math.max(6, byRooms * 1.3))
-    return Math.min(40, Math.max(6, Math.max(byWalls, byRooms)))
+    // wall thickness may say "bigger" than the rooms do, but never so big that ordinary rooms become halls
+    return Math.min(40, Math.max(6, Math.min(Math.max(byWalls, byRooms), byRooms * 1.6)))
   } catch {
     return byWalls
   }
