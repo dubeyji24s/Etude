@@ -21,6 +21,16 @@ export const ceilInr = (usd, step = 10000) => toUsd(Math.ceil(toInr(usd) / step)
  * "a 15 year old" is never money.
  */
 const MONEY_MULT = { k: 1e3, thousand: 1e3, grand: 1e3, l: 1e5, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, cr: 1e7 }
+// "4k tv", "5k display", "2k monitor" is sharpness, not money; "laptop 60k", "mixer grinder 5k" is money (audit, Dec 29 2026)
+const SCREEN = /\b(tvs?|television|monitors?|display|screens?|projectors?|laptops?|resolution|uhd|qhd|hdr|oled|qled|video|webcam|camera|ultrawide|sharp\w*)\b/
+export const isResolution = (n, unit, text) => /^k$/i.test(unit || '') && [2, 4, 5, 6, 8].includes(Number(n)) && SCREEN.test(text)
+/** An amount written on its own inside a sentence ("laptop for study 60k", "standing desk 20000"), or null. Never a size, a year, a model or a battery. */
+export function bareRupees(text) {
+  const t = ` ${String(text ?? '').toLowerCase().replace(/(\d),(?=\d)/g, '$1')} `
+  for (const m of t.matchAll(/(?<![\w.$-])(\d{1,3}(?:\.\d+)?)\s*(k|thousand|grand)\b/g)) if (!isResolution(m[1], m[2], t)) return Math.round(Number(m[1]) * 1000)
+  const m = t.match(/(?<![\w.$-])(?<!\b(?:rtx|gtx|rx|model|series|wifi|ax|be|no) )(\d{2,6}00)(?!\s*(?:mah|rpm|btu|lumens?|lm|mm|cm|w|watts?|hz|dpi|ml|l|litres?|pa|sq|gsm|tc|thread|mbps|x)\b)(?![\w.])/)
+  return m ? Number(m[1]) : null
+}
 export function rupeesOf(text, { box = false } = {}) {
   const t = ` ${String(text ?? '').toLowerCase().replace(/(\d),(?=\d)/g, '$1')} `
   const unit = '(k|thousand|grand|lakhs?|lacs?|crores?|cr' + (box ? '|l' : '') + ')'
@@ -34,7 +44,7 @@ export function rupeesOf(text, { box = false } = {}) {
   if (box) pats.push(new RegExp(`^\\s*${num}\\s*$`))
   for (const re of pats) {
     const m = t.match(re)
-    if (m) {
+    if (m && !(!box && isResolution(m[1], m[2], t))) {
       const v = Number(m[1]) * (MONEY_MULT[m[2]] || 1)
       if (v >= 1000 || box) return Math.round(v)
     }
