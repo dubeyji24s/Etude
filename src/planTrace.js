@@ -156,9 +156,60 @@ function keepBuilding(mask, W, H, minExtent) {
   for (let k = 2; k <= jc.length; k++) if (real[k] > real[best]) best = k
   const keep = new Set([best])
   for (let k = 1; k <= jc.length; k++) if (k !== best && real[k] >= real[best] / 6) keep.add(k)
+  // an inner wall standing free between two doorways touches nothing, yet it is a wall: long, inside the house, and not a closed
+  // outline (a bed, a table and a rug are). Dropping it merged a two-bedroom flat into one room.
+  const hw = jc[best - 1]
+  const reach = Math.max(hw.maxX - hw.minX, hw.maxY - hw.minY) * 0.14 // the widest doorway beside it
+  for (const c of jc) {
+    if (keep.has(c.id)) continue
+    const bw = c.maxX - c.minX + 1
+    const bh = c.maxY - c.minY + 1
+    if (Math.max(bw, bh) < Math.max(minExtent, S * 0.08)) continue
+    if (c.minX < hw.minX || c.minY < hw.minY || c.maxX > hw.maxX || c.maxY > hw.maxY) continue
+    if (isClosedShape(jl, W, c) || !nearStructure(jl, W, H, c, best, reach)) continue
+    keep.add(c.id)
+  }
   const out = new Uint8Array(W * H)
   for (let i = 0; i < W * H; i++) out[i] = kept[i] && keep.has(jl[i]) ? 1 : 0
   return out
+}
+
+/** Does component c close around empty space (a piece of furniture drawn as an outline)? */
+function isClosedShape(lab, W, c) {
+  const w = c.maxX - c.minX + 3
+  const h = c.maxY - c.minY + 3
+  const seen = new Uint8Array(w * h)
+  const at = (x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && lab[(c.minY + y - 1) * W + c.minX + x - 1] === c.id
+  const st = [0]
+  seen[0] = 1
+  let out = 0
+  while (st.length) {
+    const q = st.pop()
+    out++
+    const x = q % w
+    const y = (q / w) | 0
+    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (a < 0 || b < 0 || a >= w || b >= h || seen[b * w + a] || at(a, b)) continue
+      seen[b * w + a] = 1
+      st.push(b * w + a)
+    }
+  }
+  return w * h - out - c.n > (w - 2) * (h - 2) * 0.08
+}
+/** Is the main structure within a doorway's reach of one end of c, in line with it? */
+function nearStructure(lab, W, H, c, main, reach) {
+  const hit = (x, y, dx, dy) => {
+    for (let i = 1; i <= reach; i++) {
+      const X = Math.round(x + dx * i)
+      const Y = Math.round(y + dy * i)
+      if (X < 0 || Y < 0 || X >= W || Y >= H) return false
+      if (lab[Y * W + X] === main) return true
+    }
+    return false
+  }
+  for (let y = c.minY; y <= c.maxY; y += 2) if ((lab[y * W + c.minX] === c.id && hit(c.minX, y, -1, 0)) || (lab[y * W + c.maxX] === c.id && hit(c.maxX, y, 1, 0))) return true
+  for (let x = c.minX; x <= c.maxX; x += 2) if ((lab[c.minY * W + x] === c.id && hit(x, c.minY, 0, -1)) || (lab[c.maxY * W + x] === c.id && hit(x, c.maxY, 0, 1))) return true
+  return false
 }
 
 /** Local-contrast ink: darker than the paper around it, so uneven light, grey paper and pale watermarks do not matter. */
@@ -223,6 +274,26 @@ function inkOf(lum, W, H) {
     }
   }
   return ink
+}
+
+/**
+ * A photo of a plan lying on a table: the paper's edge and the strip of table around it read as one big "wall" around everything.
+ * Ink that touches the picture's edge on two sides or more and stays near it is not the drawing, as long as a drawing remains inside.
+ */
+function withoutPaperEdge(ink, W, H) {
+  const m = Math.round(Math.min(W, H) * 0.09)
+  const { lab, comps } = components(ink, W, H)
+  const inner = new Uint32Array(comps.length + 1)
+  for (let y = m; y < H - m; y++) for (let x = m; x < W - m; x++) inner[lab[y * W + x]]++
+  const drop = new Set(comps.filter((c) => (c.minX === 0) + (c.minY === 0) + (c.maxX === W - 1) + (c.maxY === H - 1) >= 2 && inner[c.id] < c.n * 0.08).map((c) => c.id))
+  if (!drop.size) return ink
+  const strip = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) strip[i] = drop.has(lab[i]) ? 1 : 0
+  const near = morph(strip, W, H, 3, true)
+  const out = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) out[i] = ink[i] && !near[i] ? 1 : 0
+  const left = bboxOf(out, W, H)
+  return left && left[2] - left[0] > W * 0.4 && left[3] - left[1] > H * 0.4 && count(out) > W * H * 0.006 ? out : ink
 }
 
 /** A. Solid walls: keep the thickest strokes (the original method). */
@@ -330,7 +401,7 @@ function lineWalls(ink, W, H, loose = false) {
 
 /** Picks the tracer that found the building. Works on luminance (0-255) at any size. */
 export function traceMask(lum, W, H) {
-  const ink = inkOf(lum, W, H)
+  const ink = withoutPaperEdge(inkOf(lum, W, H), W, H)
   const A = solidWalls(ink, W, H)
   const B = lineWalls(ink, W, H)
   const area = W * H
@@ -400,6 +471,13 @@ export function detectWalls(img) {
   const d = ctx.getImageData(0, 0, WW, HH).data
   const lum = new Uint8Array(WW * HH)
   for (let i = 0; i < WW * HH; i++) lum[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2])
+  return wallsFrom(lum, W, H, f)
+}
+
+/** Luminance at f times the builder's grid -> { W, H, walls, tw, bbox, mode } (pure, so it can be tested anywhere). */
+export function wallsFrom(lum, W, H, f) {
+  const WW = W * f
+  const HH = H * f
   let got = traceMask(lum, WW, HH)
   // never a dead end: when no walls can be read, the drawing's own outline becomes the outer walls
   if (!got || !bboxOf(got.walls, WW, HH)) got = outlineWalls(lum, WW, HH)
@@ -409,4 +487,64 @@ export function detectWalls(img) {
   for (let y = 0; y < HH; y++) for (let x = 0; x < WW; x++) if (got.walls[y * WW + x]) walls[((y / f) | 0) * W + ((x / f) | 0)] = 1
   const bbox = bboxOf(walls, W, H)
   return { W, H, walls, tw: Math.max(2, Math.round(got.tw / f)), bbox, mode: got.mode }
+}
+
+/**
+ * The home's width when nobody typed it and nothing was read from the drawing.
+ * Rooms are found at the drawing's own scale (door gaps closed at about 1 m of a typical home's width),
+ * then sized so the middle-sized space (shrunk by the door closing) is about 6 m². Wall thickness alone misleads on plans
+ * drawn with heavy outer walls (a 15 m house read as 8 m and every room sealed shut).
+ */
+export function guessWidthM(det) {
+  const { bbox, tw } = det
+  const bw = bbox[2] - bbox[0] + 1
+  const bh = bbox[3] - bbox[1] + 1
+  const byWalls = Math.min(30, Math.max(7, bw * (0.18 / tw)))
+  const first = guessByRooms(det, bw, bh, byWalls)
+  // the doorways check it: at the right scale, closing gaps of about a metre separates the rooms. When a slightly different
+  // closing finds more rooms, the first guess left the doorways open (thin lines and wide doors: a flat read as one 598 m² room)
+  const byDoors = guessByDoors(det, bw, bh, first)
+  return byDoors || first
+}
+function roomsAt(det, bw, bh, r) {
+  const { W, H, walls } = det
+  const closed = morph(walls, W, H, r, true)
+  const open = new Uint8Array(W * H)
+  for (let i = 0; i < W * H; i++) open[i] = closed[i] ? 0 : 1
+  const { comps } = components(open, W, H)
+  return comps.filter((c) => c.minX > 0 && c.minY > 0 && c.maxX < W - 1 && c.maxY < H - 1 && c.n >= bw * bh * 0.004 && Math.min(c.maxX - c.minX, c.maxY - c.minY) >= bw * 0.025)
+}
+/** A doorway is about 0.9 m: the smallest closing that separates the most rooms tells the scale. Null when it adds nothing. */
+function guessByDoors(det, bw, bh, first) {
+  const now = roomsAt(det, bw, bh, Math.max(2, Math.min(60, Math.round(0.55 / (first / bw))))).length
+  let best = now
+  let at = 0
+  let last = 0
+  // doors from 5% (an 18 m house) to 13% (a 7 m studio) of the home's width
+  for (let r = Math.max(2, Math.round(bw * 0.024)); r <= bw * 0.066; r += Math.max(1, Math.round(bw * 0.004))) {
+    if (r === last) continue
+    last = r
+    const n = roomsAt(det, bw, bh, r).length
+    if (n > best) (best = n), (at = r)
+  }
+  return at ? Math.min(24, Math.max(6, (bw * 0.5) / at)) : null
+}
+function guessByRooms(det, bw, bh, byWalls) {
+  const { W, H, walls } = det
+  try {
+    const closed = morph(walls, W, H, Math.max(2, Math.round(bw * 0.035)), true)
+    const open = new Uint8Array(W * H)
+    for (let i = 0; i < W * H; i++) open[i] = closed[i] ? 0 : 1
+    const { comps } = components(open, W, H)
+    const rooms = comps.filter((c) => c.minX > 0 && c.minY > 0 && c.maxX < W - 1 && c.maxY < H - 1 && c.n >= bw * bh * 0.008).map((c) => c.n)
+    if (rooms.length < 4) return byWalls
+    rooms.sort((a, b) => a - b)
+    const med = rooms[rooms.length >> 1]
+    const byRooms = bw * Math.sqrt(6 / med)
+    // hairline drawings hit the 30 m ceiling of the wall-thickness guess; the rooms are the better witness there
+    if (byWalls >= 30) return Math.min(40, Math.max(6, byRooms * 1.3))
+    return Math.min(40, Math.max(6, Math.max(byWalls, byRooms)))
+  } catch {
+    return byWalls
+  }
 }

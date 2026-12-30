@@ -170,7 +170,10 @@ export function detailsIn(text, k, pending) {
   for (const d of detailsOf(k)) {
     for (const o of d.opts) {
       if (o[0] === 'any' && pending !== d.key) continue
-      if (o[2] && o[2].test(t)) { out[d.key] = o[0]; break }
+      const m = o[2] && t.match(o[2])
+      // "an office chair WITHOUT wheels" does not ask for wheels
+      if (m && o[0] !== 'any' && /\b(without|no|non|not|never)( \w+)?[ -]$/.test(t.slice(0, m.index)) && !/^\W*(no|not|non|without|don'?t)\b/.test(m[0])) continue
+      if (m) { out[d.key] = o[0]; break }
     }
   }
   return out
@@ -298,6 +301,29 @@ const OWN_PIECES = [
   { id: 'washing machine', ask: /\bwashing machines?\b(?! (covers?|stands?|cleaners?))|\bwasher dryers?\b/, is: /washing machine|washer dryer/, not: /\b(cloths?|filters?|covers?|stands?|rollers?|pulsator|adapter|match|flower|toy|cleaner|cleaning|motor|shaft|hose|descal\w*|powder|trolley|pipe|car|bike|pressure)\b/, shape: ['washer', [0.6, 0.85, 0.6], '#f2f2f2'] },
   { id: 'baby crib', name: 'crib', ask: /\b(cribs?|cradles?|bassinets?|baby (cots?|beds?))\b(?! (sheets?|mattress|nets?))/, is: /\b(crib|cribs|cradle|bassinet|baby (cot|bed)|infant bed)\b/, not: /\b(sheets?|bedsheets?|nets?|fitted|pegs?|games?|mattress|bumpers?|mobile|toys?|cribbage|blankets?)\b/, shape: ['crib', [1.35, 1.0, 0.75], '#f2efe8'] },
   { id: 'mandir', ask: /\b(mandirs?|(pooja|puja|prayer) (mandirs?|units?|cabinets?|temples?|ghar)|home temples?)\b/, is: /\bmandir\b|pooja (unit|ghar|cabinet|temple|stand)|home temple|(wooden|wood|wall|marble) temple/, not: /\b(namkeen|agarbatti|incense|toran|poster|sticker|cleaning|lights?|cloth|decal|snack)\b/, shape: ['cabinet', [0.6, 0.95, 0.4], '#7a4e2e'] },
+  // daily audit, Dec 30 2026: an "inverter AC" brought power inverters, a "smart lock" plain door locks, a "night lamp" a car light bar,
+  // "photo frame" its hooks, a "pet bed" questions about hydraulic storage
+  { id: 'air conditioner', ask: /\bair ?conditioners?\b|\b(split|window|inverter|portable) acs?\b|\bacs? (for|with|under|[\d.]+ ton)\b|\bton acs?\b/, is: /air conditioner/, not: /\b(fan|hose|pads?|covers?|remote|stands?|brackets?|stabili[sz]er|coolers?|detector|cleaner|personal|mini|filter|gas|deflector)\b/, shape: ['cabinet', [0.95, 0.3, 0.22], '#f4f4f2'] },
+  { id: 'smart lock', ask: /\b(smart|digital|fingerprint|biometric|electronic) (door )?locks?\b/, is: /(smart|digital|fingerprint|biometric)( \w+){0,3} locks?\b/, not: /\b(padlock|safe|locker|bag|suitcase|cycle|bike|drawer)\b/, shape: ['cabinet', [0.08, 0.35, 0.07], '#2b2c2f'] },
+  { id: 'pet bed', ask: /\b(pet|dog|cat|puppy|kitten)s? (beds?|sofas?)\b/, is: /\b(pet|dog|cat|puppy|kitten)s?( \w+){0,2} (bed|cave|island|sofa)\b|\b(bed|sofa) (dog|cat|pet)/, not: /\b(toy|litter|feeder|cover only|stairs)\b/, shape: ['ottoman', [0.75, 0.25, 0.6], '#b9a68c'] },
+  { id: 'night light', ask: /\bnight (lamps?|lights?|bulbs?)\b/, is: /night (lamp|light)s?\b/, not: /\b(projector|charger|work|torch|inspection|noise|crafts?|decorations?|bar|car|bulb|humidifier)\b/, shape: ['lamp', [0.14, 0.2, 0.14], '#f3e3c2'] },
+  { id: 'prayer mat', ask: /\b(prayer|namaz|janamaz|masjid) (mats?|rugs?|carpets?)\b|\bjanamaz\b/, is: /(prayer|namaz|janamaz)( \w+)? (mat|rug|carpet)/, not: /\b(rolls?|gallery|mosque|beads|pooja|\d{2,} ?ft|compass)\b/, shape: ['rug', [0.7, 0.02, 1.1], '#2f5d50'] },
+  { id: 'photo frame', ask: /\b(photo|picture) frames?\b/, is: /(photo|picture) frames?\b/, not: /\b(hooks?|nails?|stands? only|led|number|licen[cs]e|car|tv)\b/, shape: ['art', [0.9, 0.7, 0.04], '#3a342e'] },
+  { id: 'full-length mirror', ask: /\b((full|fulll)[- ]?(length|body|size)|floor|standing|leaning) mirrors?\b|\bmirrors? full[- ]?(length|body)\b/, is: /(full.?length|full.?body|floor|standing|leaning|leaner)( \w+)? mirror/, not: /\b(car|makeup|vanity|shaving|sticker|cleaner|table)\b/ },
+  { id: 'bunk bed', ask: /\b(bunk|loft) beds?\b/, is: /(bunk|loft) beds?\b/, not: /\b(trays?|ladder hooks?|curtains?|mattress for|guard|shelf|lights?|toy)\b/ },
+  { id: 'high chair', ask: /\b(high|feeding) chairs?\b/, is: /(high|feeding) chair/, not: /\b(foot ?rest|cushions?|covers?|mats?|pads?|straps?|office|gaming|foot)\b/, shape: ['chair', [0.55, 1.0, 0.6], '#efe9dd'] },
+  { id: 'kitchen trolley', ask: /\b(kitchen|serving|tea|bar) (trolleys?|carts?)\b/, is: /(kitchen|serving|tea|bar|island)( \w+){0,3} (trolley|cart)s?\b/, not: /\b(luggage|suitcase|bags?|inverter|covers?|mats?|wheels? only)\b/, shape: ['cabinet', [0.75, 0.85, 0.4], '#3a3a3c'] },
+  { id: 'kitchen chimney', ask: /\bchimneys?\b/, is: /chimney/, not: /\b(filters?|lock|collector|pipe|cleaner|cap|spray|oil cup|experts|motor|lamp|candle)\b/, shape: ['cabinet', [0.6, 0.5, 0.48], '#2b2c2f'] },
+  { id: 'clothes iron', ask: /\b(iron box|steam irons?|dry irons?|clothes irons?|garment steamers?|irons? for clothes)\b/, is: /(steam|dry|clothes|garment) (iron|steamer)|iron box/, not: /\b(covers?|boards?|stands?|mats?|supplement|salt|soleplate|cord)\b/, shape: ['gadget', [0.28, 0.14, 0.12], '#dfe3e6'] },
+  { id: 'string lights', ask: /\b(fairy|string|rice|diwali) lights?\b/, is: /(fairy|string|rice) lights?\b/, not: /\b(garden ladders?|mini wooden|hooks?|clips?|bulbs? only)\b/, shape: ['lamp', [0.3, 0.3, 0.3], '#ffd98a'] },
+  { id: 'dinner set', ask: /\b(dinner ?(sets?|ware)|crockery sets?|plates? sets?)\b/, is: /dinner ?(ware|set)|crockery set/, not: /\b(covers?|rack|dress|toy|mats?|cabinet)\b/, shape: ['bowl', [0.3, 0.12, 0.3], '#f2efe8'] },
+  { id: 'kids study table', ask: /\b(kids?|child|children|childrens|toddlers?|baby) (study |activity |writing )?(tables?|desks?)\b/, is: /(kids?|children|toddler)( \w+)? (study table|desk|table)/, not: /\b(cloth|covers?|lamps?|toy|tennis|mats?)\b/ },
+  { id: 'exercise bike', ask: /\b(exercise|spin|gym|stationary|air) (bikes?|cycles?|bicycles?)\b/, is: /(exercise|spin|stationary|air|upright) (bike|cycle)/, not: /\b(seats?|cushions?|covers?|mats?|pedals?|padded|shoes?)\b/, shape: ['treadmill', [0.55, 1.25, 1.1], '#2b2c2f'] },
+  { id: 'projector screen', ask: /\bprojector screens?\b|\bprojection screens?\b/, is: /project(or|ion) screen/, not: /\b(paint|cleaner|bag|stand only)\b/ },
+  { id: 'printer', ask: /\bprinters?\b(?! (papers?|inks?|tables?|stands?))/, is: /printer/, not: /\b(papers?|ink|filaments?|labels?|thermal|3d|label|heatbed|spring|covers?|cartridges?|cables?|toner|stickers?)\b/, shape: ['cabinet', [0.42, 0.2, 0.34], '#e9eaec'] },
+  { id: 'router', ask: /\b(wi-?fi )?routers?\b|\bmesh wi-?fi\b/, is: /router|mesh wi-?fi|wi-?fi (6|7|system)/, not: /\b(bits?|wood|trimmer|ups|stands?|holders?|adapter|power bank|shelf|cnc)\b/, shape: ['gadget', [0.24, 0.05, 0.14], '#f2f2f2'] },
+  { id: 'hammock', ask: /\bhammocks?\b(?! chairs?)/, is: /hammock/, not: /\b(hamster|small animal|cat|pet|bab(y|ies)|stand only|straps? only|toy|foot)\b/ },
+  { id: 'rocking chair', ask: /\brocking chairs?\b|\brockers?\b/, is: /rocking chair|\brocker\b(?! recliner)|^ bentwood rocker/, not: /\b(bab(y|ies)|kids?|toy|horse|nursery|office|desk|gaming|ride|headphone|cushion only)\b/ },
   { id: 'treadmill', ask: /\b(treadmills?|walking pads?)\b/, is: /treadmill|walking pad/, not: /\b(mats?|lubricant|oil|belt only|covers?|shoes?|key)\b/, shape: ['treadmill', [0.75, 1.3, 1.7], '#2b2c2f'] },
 ]
 const ownPieceIn = (t) => { const m = mainPhrase(t); return OWN_PIECES.find((o) => o.ask.test(m)) || null }
@@ -435,6 +461,39 @@ function formOf(t, kind) {
   return null
 }
 
+/*
+ * WHAT THEY SAID OUT LOUD (daily audit, Dec 30 2026): a capacity, a part, a shape or a "without …" the member named. Picks whose
+ * listing says it come first; when none says it, Louis tells them so. [as he says it back, how a listing says it]
+ */
+const SAY = [
+  ['with a mirror', /\bwith (a )?mirror|\bmirrored\b/, /mirror/], ['sliding', /\bsliding\b/, /sliding/], ['with a headrest', /\bheadrest\b/, /headrest/],
+  ['with a footrest', /\bfoot ?rest\b/, /foot ?rest|ottoman/], ['with a grill', /\bgrill\b/, /grill/], ['with a mop', /\b(with|and|\+) mop\b/, /mop/], ['with a light', /\bwith (a )?(led )?lights?\b/, /light|\bled\b/],
+  ['Dolby Atmos', /\bdolby|\batmos\b/, /dolby|atmos/], ['convertible', /\bconvertible\b/, /convertible/], ['adjustable', /\badjustable\b/, /adjustable/], ['cordless', /\bcordless\b/, /cordless|wireless/],
+  ['round', /\bround\b/, /\bround\b/], ['square', /\bsquare\b/, /\bsquare\b/], ['oval', /\boval\b/, /\boval\b/], ['foldable', /\bfold(able|ing)\b/, /fold/], ['washable', /\bwashable\b/, /washable/],
+  ['orthopedic', /\borthopa?edic\b/, /orthop/], ['floating', /\bfloating\b/, /floating/], ['waterproof', /\bwaterproof\b/, /waterproof|water.?resistant/],
+]
+function askedFor(raw) {
+  const t = ` ${String(raw || '').toLowerCase()} `
+  const out = SAY.filter(([, re]) => { const m = t.match(re); return m && !/\b(without|no|not)( an?)? $/.test(t.slice(0, m.index)) }).map((x) => x[0])
+  const cap = t.match(/\b(\d+(?:\.\d+)?) ?(litres?|liters?|ltrs?|tons?|watts?|w)\b/)
+  if (cap) out.push(`${cap[1]} ${cap[2][0] === 'l' ? 'litre' : cap[2][0] === 't' ? 'ton' : 'watt'}`)
+  const many = t.match(/\b(\d|two|three|four|five|six|single|double) ?-?(seater|doors?|tier|kg|burner)\b/)
+  if (many) out.push(`${many[1]} ${many[2].replace(/s$/, '')}`)
+  const no = t.match(/\bwithout (?:an? |any )?([a-z]+)/)
+  if (no && !/^(any|too|spending|the|my|cost|breaking)$/.test(no[1])) out.push(`without ${no[1]}`)
+  return out
+}
+/** Does listing n say it? */
+function saysIt(n, want) {
+  const m = want.match(/^([\d.]+) (litre|ton|watt)$/)
+  if (m) return new RegExp(`(^|[^\\d.])${m[1].replace('.', '\\.')} ?-?${{ litre: '(l|ltrs?|lit(re|er)s?)', ton: 'tons?', watt: '(w|watts?)' }[m[2]]}\\b`).test(n)
+  const c = want.match(/^(\w+) (seater|door|tier|kg|burner)$/)
+  if (c) { const num = { two: 2, three: 3, four: 4, five: 5, six: 6, double: 2, single: 1 }[c[1]] || c[1]; const word = { 1: 'single|one', 2: 'double|two', 3: 'triple|three', 4: 'four', 5: 'five', 6: 'six' }[num]; return new RegExp(`\\b(${[num, word].filter(Boolean).join('|')})[- ]?${c[2] === 'seater' ? 'seat' : c[2]}`).test(n) }
+  if (want.startsWith('without ')) { const w = want.slice(8).replace(/s$/, ''); return new RegExp(`\\b(without|no) ${w}|${w}s?[- ]?(less|free)`).test(n) }
+  const s = SAY.find((x) => x[0] === want)
+  return s ? s[2].test(n) : n.includes(want)
+}
+
 const NOT_COLOUR_WHEN = { natural: / natural light /, gold: / gold standard /, light: / /, rose: / rose gold / }
 
 // where a lamp stands: a bedside lamp is never a chandelier, a floor lamp never a table lamp
@@ -457,6 +516,13 @@ export function readMessage(raw, kindNow, pending) {
   const out = { fixed: u.fixed, kind: kind?.id || null, kindWord: hit && hit.w !== kind.words[0] && !['pc', 'pcs', 'computer', 'computers', 'screen', 'display', 'laptop', 'laptops', 'desktop', 'notebook', 'seat', 'light', 'lights', 'lighting', 'study table', 'computer table', 'office table', 'laptop table', 'gaming table', 'writing table'].includes(hit.w) ? hit.w : null }
   const purpose = purposeOf(t, k?.purposes, / table$/.test(hit?.w || '') ? null : hit?.w)
   if (purpose) out.purpose = purpose
+  // a chair with a headrest, lumbar support or wheels is a desk chair ("ergonomic chair with headrest" brought velvet accent chairs)
+  else if (k?.id === 'chair' && / (ergonomic|headrest|lumbar|posture|revolving|swivel) | back pain /.test(t) && !/ (dining|reading|lounge|recliner|accent|living) /.test(t)) out.purpose = 'office'
+  const asked = askedFor(raw)
+  if (asked.length) out.said = asked
+  // "coffee machine espresso", "mixer grinder": every word of this kind they used, so the listing that is all of it comes first
+  const also = k ? k.words.filter((w) => w !== hit?.w && !(hit?.w || '').includes(w) && w !== k.label && hasWord(t, w)) : []
+  if (also.length) out.alsoWords = also
   // money is never a size: "20,000", "20k", "₹20000", "1.5 lakh", "$500" are taken out before sizes are read
   // (owner, Dec 20 2026: Louis asked for the budget, got "20,000", and answered "about 20 inches")
   const noMoney = understandWords(stripMoney(text)).text
@@ -584,6 +650,7 @@ function optionsFor(key, k) {
 
 /** Applies what the member said (a typed message or a chip) and returns Louis's next turn. */
 export function step(chat, input, catalogue) {
+  if (typeof input === 'object' && input.key === '_say') input = input.id // a suggestion chip that speaks for the member
   const c = { ...chat, a: { ...chat.a }, asked: [...chat.asked], log: [...chat.log] }
   Object.defineProperty(c, 'catalogue', { value: catalogue, enumerable: false })
   const said = typeof input === 'string' ? input : input.label
@@ -675,11 +742,13 @@ export function step(chat, input, catalogue) {
       }
     }
     // a piece sold under its own name (a shoe rack, a mattress, a projector) starts its own request
+    // a budget said before any piece ("my budget is 20,000" … "a sofa") stays
+    const firstPiece = !c.kind
     if (r.own && !(c.kind === 'piece' && c.own === r.own)) {
       c.kind = 'piece'
       c.own = r.own
       c.nameWords = r.own.split(' ')
-      c.a = {}
+      c.a = firstPiece ? budgetOnly(c.a) : {}
       c.asked = []
       c.done = false
       c.exclude = []
@@ -706,7 +775,7 @@ export function step(chat, input, catalogue) {
       // a new piece: start its own questions, keep only what this message said
       c.kind = r.kind
       c.own = null
-      c.a = {}
+      c.a = firstPiece ? budgetOnly(c.a) : {}
       c.asked = []
       c.done = false
       c.exclude = []
@@ -714,8 +783,9 @@ export function step(chat, input, catalogue) {
     // "no preference" / "any" answers the question asked and never replaces what the member is looking for (owner, Dec 25 2026:
     // "no preference" to "what is it for?" turned a floor lamp search into one for the word "preference")
     const anyAnswer = ANY.test(said.toLowerCase())
-    for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord', 'feet', 'lampAt']) {
+    for (const key of ['purpose', 'size', 'form', 'budget', 'colours', 'materials', 'brands', 'words', 'cheap', 'premium', 'kindWord', 'feet', 'lampAt', 'said', 'alsoWords']) {
       if (r[key] == null) continue
+      if (key === 'said') { c.a.said = [...new Set([...(c.a.said || []), ...r.said])]; continue }
       if (key === 'words') {
         if (anyAnswer) continue
         // describing words add to the piece's own words ("floor" + "reading"), within the same piece
@@ -733,6 +803,12 @@ export function step(chat, input, catalogue) {
     }
     c.pending = null
     c.fixed = r.fixed
+    if (!c.kind && GIFT.test(said) && (r.words || []).every((w) => GIFT_WORDS.has(w))) {
+      return reply(c, {
+        text: 'A present — lovely. Which of these would they enjoy? Or tell me something they like, and I will find it.',
+        options: ['Scented candles', 'A vase', 'A table lamp', 'A soft throw blanket', 'Photo frames', 'An indoor plant'].map((x) => ({ key: '_say', id: x, label: x })),
+      })
+    }
     if (!c.kind) {
       // no kind word: try the catalogue by name ("a travertine vase", "a hammock")
       // piece nouns the purpose reader takes for itself ("wall art" → creative) are still the piece's name
@@ -763,6 +839,10 @@ export function step(chat, input, catalogue) {
   return ask(c, KINDS.find((x) => x.id === c.kind) || GENERIC)
 }
 
+const budgetOnly = (a) => (a.budget != null ? { budget: a.budget } : {})
+// a present, not yet a piece ("a gift for my wife", "something nice for my mom's bedroom")
+const GIFT = /\b(gifts?|presents?|surprise|something (nice|pretty|special|beautiful|cute|lovely|good|new))\b/i
+const GIFT_WORDS = new Set(['gift', 'gifts', 'present', 'presents', 'surprise', 'something', 'nice', 'pretty', 'special', 'beautiful', 'cute', 'lovely', 'birthday', 'anniversary', 'wedding', 'housewarming', 'diwali', 'christmas', 'rakhi', 'friend', 'friends', 'sister', 'brother', 'girlfriend', 'boyfriend', 'parents', 'grandma', 'grandmother', 'grandfather', 'aunt', 'uncle', 'teacher', 'boss', 'colleague', 'moms', "mom's", "dad's", "wife's", "sister's", "friend's"])
 const PROFILE_G = { female: 'a woman', male: 'a man', non_binary: 'non-binary', prefer_not: '' }
 /** The next open question, or the picks. Who the shopping is for comes first, once per conversation. */
 function ask(c, k) {
@@ -947,7 +1027,7 @@ const SAME_THING = [['playstation', 'ps5'], ['fridge', 'refrigerator'], ['booksh
 const sameThing = (word) => { const w = word.replace(/s$/, ''); return SAME_THING.find((g) => g.includes(w)) || NAME_ALT[w] || [w] }
 const namesIt = (text, word) => sameThing(word).some((w) => text.includes(w))
 // …and that listing IS it, not a lock, a light or a cleaner for it
-const isNamed = (p, word) => namesIt(p.head, word) && isWhat(p.head, [...sameThing(word).flatMap(wordsOf), ...(/playstation|ps5|xbox|nintendo|switch|steam/.test(word) ? ['console'] : [])], ` ${sameThing(word).join(' ')} `)
+const isNamed = (p, word) => namesIt(p.head, word) && isWhat(p.head, [...sameThing(word).flatMap(wordsOf), ...(/^(macbook|imac|ultrabook|chromebook|notebook)$/.test(word) ? ['laptop', 'computer'] : []), ...(/playstation|ps5|xbox|nintendo|switch|steam/.test(word) ? ['console'] : [])], ` ${sameThing(word).join(' ')} `)
 
 function matchByName(catalogue, words) {
   let ws = (words || []).filter((w) => w.length > 3 || NAME_SHORT.has(w))
@@ -1016,7 +1096,7 @@ const NOT_PIECE = {
   monitor: /\btv\b|television|projector|blood|pressure|baby|heart rate|glucose/,
   rug: /table runner|placemat|decoration|tablecloth|mouse pad|yoga|bath mat/,
   // a lamp is a lamp: not a necklace "pendant", a cooker's "indicator light", a seasonal pumpkin, a torch or a fairy string
-  lighting: /\b(lamp ?shades?|necklaces?|earrings?|jewell?e?ry|chains?|cookers?|indicator|pumpkin|halloween|christmas|diwali|festive|seasonal|torch|flashlights?|head ?lamps?|headlights?|bike|car|cycle|fairy|string lights?|strip lights?|rope lights?|bulbs?|tube ?lights?|batten|emergency|mosquito|insect|lava|toy|kids?|projector|disco|stage|ring light|selfie|camera|aquarium|grow light|solar garden|lightweight|light (blue|grey|gray|green|pink|brown|yellow|purple|orange|red|beige|weight)|jackets?|guards?|shoes?|shirts?|t-shirts?|dress|kurtas?|bags?|bottles?|glasses|spectacles|blocking|sunglasses|therapy|signal|traffic)\b|^(?!.*\b(lamps?|lights?|lighting|chandeliers?|sconces?|lanterns?|luminaires?)\b)/,
+  lighting: /\b(lamp ?shades?|necklaces?|earrings?|jewell?e?ry|chains?|cookers?|indicator|pumpkin|halloween|christmas|diwali|festive|seasonal|torch|flashlights?|head ?lamps?|headlights?|bike|car|cycle|fairy|string lights?|strip lights?|rope lights?|bulbs?|tube ?lights?|batten|emergency|mosquito|insect|lava|toy|kids?|projector|chargers?|work light|light bar|crafts?|ramadan|eid|inspection|disco|stage|ring light|selfie|camera|aquarium|grow light|solar garden|lightweight|light (blue|grey|gray|green|pink|brown|yellow|purple|orange|red|beige|weight)|jackets?|guards?|shoes?|shirts?|t-shirts?|dress|kurtas?|bags?|bottles?|glasses|spectacles|blocking|sunglasses|therapy|signal|traffic)\b|^(?!.*\b(lamps?|lights?|lighting|chandeliers?|sconces?|lanterns?|luminaires?)\b)/,
   // things for a bed ("Under Bed Storage Box", bed sheets, a bedside lamp) are not a bed
   bed: /\b(under ?-?bed|bed ?sheets?|bedsheets?|bedspreads?|bed ?skirts?|bed ?bugs?|bed ?rails?|bedside|bed ?warmers?|warmers?|garden beds?|raised|flower beds?|containers?|storage (box|boxes|bags?|bins?|organi[sz]ers?)|organi[sz]ers?|pillows?|protectors?|toppers?|comforters?|duvets?|blankets?|trays?|tents?|canopy nets?|mosquito|heated|electric|wedge|sofa|sofas|futon|cum)\b/,
   console: /\bfor (xbox|playstation|ps[45]|nintendo|switch)\b|\b(car|seat|organi[sz]ers?|storage|armrest|stands?|skins?|stickers?|cooling|fans?|charging|chargers?|docks?|cases?|covers?|bags?)\b|\bgames?\b|amiibo|gift card|membership|subscription|\bcontroller|headset/,
@@ -1104,6 +1184,7 @@ function tierFor(k, budget, studio) {
 // the 3D kinds that really draw each piece: a TV is placed as a TV (and replaces the room's TV), never as the wooden unit under it,
 // a dining table never as a bistro chair — whatever the budget left in the collection (Dec 24 2026)
 const SHAPE_OF = { tv: ['tv'], bed: ['bed'], sofa: ['sofa'], desk: ['desk'], rug: ['rug'], table: ['table', 'sidetable'], chair: ['chair', 'recliner'] }
+const hasColour = (n, c) => n.includes(c) || (c === 'grey' && n.includes('gray')) || (c === 'gray' && n.includes('grey'))
 /** Picks within the member's budget, scored for what they said; honest note when nothing fits. */
 export function recommend(c, k, catalogue) {
   const a = c.a
@@ -1146,7 +1227,7 @@ export function recommend(c, k, catalogue) {
     .filter((p) => !exclude.has(p.id) && !(PART_OF.test(p.n) && !(words || []).some((w) => PART_OF.test(` ${w} `))))
   let shelfShort = null
   if (a.kindWord) {
-    const named = amz.filter((p) => isNamed(p, a.kindWord))
+    const named = amz.filter((p) => [a.kindWord, ...(a.alsoWords || [])].some((w) => isNamed(p, w)))
     if (named.length) amz = named
     // the research has (almost) none of exactly that ("soundbar", "playstation") but the collection does: be honest, show the collection
     else if (catalogue.some((p) => k.is(p) && namesIt(p.n, a.kindWord))) { amz = []; shelfShort = a.kindWord }
@@ -1216,10 +1297,16 @@ export function recommend(c, k, catalogue) {
     const missing = detailsOf(k).map((d) => detailOpt(k, d.key, a[d.key])).filter((o) => o && o[3] && !picks.some((p) => o[3].test(p.n)))
     if (missing.length) note = `None of this month's listings that fit the rest say ${and(missing.map((o) => o[5] || o[1]))} in their name, so these are the closest — check the listing's details on Amazon.in.`
   }
-  // a size or shape they named that no pick says ("round", "9 feet"): said honestly, never passed over in silence
+  // a size, shape, colour, material, capacity or part they named that no pick says ("round", "9 feet", "pink", "25 litre", "without
+  // wheels"): said honestly, never passed over in silence — for every kind of piece
   if (!note && picks.length && picks[0].amazon) {
-    const said = [...(a.feet ? [`${a.feet} feet`] : []), ...['round', 'square', 'oval', 'foldable', 'folding', 'washable', 'orthopedic', 'floating', 'waterproof'].filter((w) => (a.words || []).includes(w))]
-    const none = said.filter((w) => !picks.some((p) => p.n.includes(w.replace(/feet$/, 'f').replace(/(able|ing)$/, ''))))
+    const said = [
+      ...(a.feet ? [[`${a.feet} feet`, (p) => p.n.includes(`${a.feet} f`)]] : []),
+      ...(a.said || []).map((w) => [w, (p) => saysIt(p.n, w)]),
+      ...(a.colours?.length ? [[a.colours.map((x) => (x === 'gray' ? 'grey' : x)).join(' / '), (p) => a.colours.some((x) => hasColour(p.n, x))]] : []),
+      ...(a.materials || []).filter((m) => !/^(fabric|wood|wooden|metal)$/.test(m)).map((m) => [m, (p) => p.n.includes(m)]),
+    ]
+    const none = said.filter(([, ok]) => !picks.some(ok)).map(([w]) => w)
     if (none.length) note = `None of this month's listings say ${and(none.map((w) => `“${w}”`))} in their name, so these are the closest — check the sizes and details on Amazon.in.`
   }
   if (c.eco && picks.length && !note) {
@@ -1304,6 +1391,8 @@ function scoreFor(p, a, k, budget, tier) {
   if (a.form === 'standing' && /standing|sit.?stand|adjustable/.test(p.n)) s += 3
   if (a.form === 'compact' && /compact|writing|small|mini/.test(p.n)) s += 2
   if (a.kindWord && namesIt(p.n, a.kindWord)) s += 4
+  for (const w of a.alsoWords || []) if (namesIt(p.n, w)) s += 4.5
+  for (const w of a.said || []) if (saysIt(p.n, w)) s += 3
   for (const col of a.colours || []) if (p.n.includes(col) || String(p.color || '') === col) s += 2.5
   if (a.colours?.length && !a.colours.some((col) => p.n.includes(col)) && COLOURS.some((col) => hasWord(p.n, col))) s -= 1.5
   for (const m of a.materials || []) if (p.n.includes(m)) s += 2
@@ -1421,9 +1510,17 @@ const OTHER_THING = [
   [/\bgrass (mat|carpet|rug)/, (x) => !/grass|turf/.test(x)],
   [/monitor[^|]*\b(arm|mount)|desk mount/, (x) => !/monitor|desk/.test(x)],
   [/\bdisplay\b/, (x, n) => /smart display|echo show|nest hub/.test(x) && !/smart display|echo|nest/.test(n)],
+  // a kitchen runner is never an 8x10 rug, a solar lantern never a candle one, a ThinkPad never a MacBook (and the other way round)
+  [/\brunner\b/, (x) => !/runner/.test(x)],
+  [/solar/, (x) => !/solar/.test(x)],
+  [/thinkpad|\bxps\b|chromebook/, (x) => /apple|macbook/.test(x)],
+  [/macbook/, (x) => !/macbook/.test(x) || /anti.?glare|protector|guard|skin|case|cover|sleeve|guide|hub|dock/.test(x)],
   [/media console|tv (stand|unit|console)|media unit/, (x) => /\b(2 ?pcs|table tv stands|tv feet|legs)\b/.test(x)],
 ]
 const otherThing = (n, x) => OTHER_THING.some(([mine, not]) => mine.test(n) && not(x.n, n))
+/** The number in a model's name: an "Echo Show 8" opens the Echo Show 8, never the Show 5. */
+const modelNo = (t) => (String(t).toLowerCase().match(/\b(?:show|dot|xps|quest|switch|playstation|ps|hero|mini|pad|series|gen) (\d{1,2})\b/) || [])[1]
+const modelFit = (product, x) => { const a = modelNo(product.name); const b = a && modelNo(x.n); return a && b ? (a === b ? 4 : -3) : 0 }
 /** Screens: the listing nearest in size, then the piece's own maker (a 55" LG TV opens a 55" or an LG one, not a 65" Sony). */
 function screenFit(product, x) {
   const name = String(product.name || product.q || '').toLowerCase()
@@ -1481,7 +1578,7 @@ export function exactMatch(product, shelf) {
       s += (x.trend || 0) / 100
       if (s <= 2.5) continue
       // among good matches, the listing whose real colour is the one the design wants (the room's style) comes first
-      s += colorFit(x, product.want) + screenFit(product, x)
+      s += colorFit(x, product.want) + screenFit(product, x) + modelFit(product, x)
       if (s > -20 && s > bestS) (bestS = s), (best = x)
     }
   return best || nearestOfKind(product, shelf, n, mainWords, all, noun, k)
@@ -1606,7 +1703,7 @@ function nearestOfKind(product, shelf, n, mainWords, all, noun, k) {
     s -= offPiece(x, n, k)
     s += (x.trend || 0) / 100
     if (s <= 2.5) continue
-    s += colorFit(x, product.want) + screenFit(product, x)
+    s += colorFit(x, product.want) + screenFit(product, x) + modelFit(product, x)
     if (s > -20 && s > bestS) (bestS = s), (best = x)
   }
   return best
@@ -1707,7 +1804,7 @@ export function closestOfKind(product, shelf) {
     for (const w of mainWords) if (shelfIndex.all[i].has(w)) s += 0.6
     s -= offPiece(x, n, k)
     s += (x.trend || 0) / 100
-    s += colorFit(x, product.want) + screenFit(product, x)
+    s += colorFit(x, product.want) + screenFit(product, x) + modelFit(product, x)
     if (s > bestS) (bestS = s), (best = x)
   }
   return bestS > -5 ? best : null
@@ -1737,7 +1834,17 @@ const CLOSE_BY_WHAT = [
   // piece name                                                       listing categories                          word in the listing's name
   // things with no real counterpart in the researched categories: no button rather than a wrong product
   [/sun lounger|(patio|outdoor) lounger|chaise lounge|^ ?(teak|aluminium) chaise/, ['sun-loungers'], /lounger|chaise/],
-  [/smart display/, ['smart-display'], /smart display/],
+  [/smart display|echo show|nest hub/, ['smart-display'], /smart display/],
+  [/printer/, ['printers'], /printer/, /thermal|label|paper|filament|3d/],
+  [/coding robot|robot kit|build-a-robot/, ['coding-robots'], /robot kit/],
+  [/mac mini|mac studio/, ['mac-mini'], /mac mini/],
+  [/airpods max/, ['airpods-max'], /airpods max/, /case|cover|stand/],
+  [/galaxy tab/, ['galaxy-tab'], /galaxy tab/],
+  [/roomba|robot vacuum/, ['robot-vacuums'], /robot/, /ramp|brush|filter|bag/],
+  [/rocking chair|\brocker\b/, ['rocking-chairs'], /rocking/],
+  [/foam play mat|play mat tiles/, ['play-mats'], /interlocking|tiles/],
+  [/floor mirror|full.?length mirror|leaning mirror/, ['floor-mirrors'], /full length|floor mirror/],
+  [/thinkpad|\bxps\b/, ['laptops'], /laptop/, /bag|sleeve|stand|case|cover/],
   [/monitor arm|gas-spring arm|desk mount|monitor mount/, ['monitor-arms'], /arm|mount/],
   [/deck tiles/, ['deck-tiles'], /deck tiles/],
   [/turntable/, ['turntables'], /turntable/],
@@ -1795,7 +1902,8 @@ const CLOSE_BY_WHAT = [
   [/floor lamp|arc lamp/, ['floor-lamps'], /lamp/],
   [/table lamp|desk lamp|bedside lamp|mushroom.*lamp|lamps? \(pair\)/, ['table-lamps', 'desk-lamps', 'lamps'], /lamp/],
   [/night light/, ['night-lights'], /night light/, /torch|inspection|work/],
-  [/lantern/, ['outdoor-lighting', 'solar-lights'], /lantern/],
+  [/solar lantern/, ['solar-lights', 'outdoor-lighting'], /solar.*lantern/],
+  [/lantern/, ['lanterns', 'outdoor-lighting'], /lantern/],
   [/candle/, ['candles'], /candle/],
   [/vase|pampas|stems|branches|dried grass/, ['vases', 'fake-flowers'], /vase|pampas|stem|flower/],
   [/orchid|peony|rose|tulip|hydrangea|bouquet|blooms|arrangement|bougainvillea/, ['fake-flowers'], /flower|orchid|peony|rose|bouquet|bloom/],
@@ -1807,7 +1915,8 @@ const CLOSE_BY_WHAT = [
   [/throw|blanket/, ['throw-blankets', 'sherpa-blankets', 'fleece-blankets'], /throw|blanket/],
   [/umbrella|parasol/, ['patio-umbrellas'], /umbrella/],
   [/outdoor rug/, ['outdoor-rugs'], /rug|mat/],
-  [/runner|\brug\b|carpet/, ['rugs'], /rug|runner|carpet/],
+  [/runner/, ['runner-rugs', 'rugs'], /runner/],
+  [/\brug\b|carpet/, ['rugs'], /rug|runner|carpet/],
   [/\bbooks?\b|novels|library|atlas/, ['-books'], /book|novel|edition|set/, null, 1],
   [/bookends/, ['bookends'], /bookend/],
   [/french-door/, ['french-door-refrigerators', 'side-by-side-refrigerators'], /refrigerator/],
@@ -1875,7 +1984,7 @@ export function closestByWhat(product, shelf) {
     }
     // the size nearest the piece's own, then its own brand: a 55" TV opens a 55" one, an LG TV an LG
     if (otherThing(n, x)) continue
-    s += screenFit(product, x)
+    s += screenFit(product, x) + modelFit(product, x)
     if (s < -20) continue
     s += (x.trend || 0) / 100
     if (s > bestS) (bestS = s), (best = x)

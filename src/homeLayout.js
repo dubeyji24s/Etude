@@ -144,3 +144,29 @@ export function layoutRoom(f, room, pieces, studioRoom, opts = {}) {
   }
   return out
 }
+
+/**
+ * The clear spot nearest (px, py) in room `room` for a new piece (owner's rule: nothing overlaps). Pieces added one after another used
+ * to stand inside each other. `items`: [{px, py, yaw, size, cat3d}] already there; rugs lie under everything. Null when the room is full.
+ */
+export function freeSpot(f, room, piece, items, px, py) {
+  const m = f.mpp
+  const gap = 0.06 / m
+  const flat = (p) => p.cat3d === 'rug' || (p.size[1] || 1) < 0.04
+  const solid = flat(piece) ? items.filter(flat) : items.filter((o) => !flat(o))
+  const there = solid.map((o) => rect(o.px, o.py, o.yaw || 0, o.size[0] / 2 / m, o.size[2] / 2 / m))
+  const step = Math.max(1, Math.round(0.1 / m))
+  const cells = []
+  for (let y = 0; y < f.H; y += step) for (let x = 0; x < f.W; x += step) if (f.labels[y * f.W + x] === room.id) cells.push([x, y, (x - px) ** 2 + (y - py) ** 2])
+  cells.sort((a, b) => a[2] - b[2])
+  cells.unshift([Math.round(px), Math.round(py), 0])
+  for (const yaw of [0, Math.PI / 2]) {
+    for (const [x, y] of cells) {
+      const R = rect(x, y, yaw, piece.size[0] / 2 / m, piece.size[2] / 2 / m)
+      if (!pts(R).every(([a, b]) => f.labels[Math.round(b) * f.W + Math.round(a)] === room.id)) continue
+      if (there.some((S) => overlaps(S, R, gap))) continue
+      return { px: x, py: y, yaw }
+    }
+  }
+  return null
+}

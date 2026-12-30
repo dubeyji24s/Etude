@@ -29,11 +29,11 @@ import { ROOM_TYPES as WORLD_ROOMS, searchRooms, guessRoom } from './roomTypes.j
 import LouisAtelier from './LouisAtelier.jsx'
 import LouisConcierge from './LouisConcierge.jsx'
 import { readWish, nearestStyle } from './homeWish.js'
-import { components, detectWalls, morph } from './planTrace.js'
+import { guessWidthM, components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
 import { exactFor, amazonPick, loadShelf, onShelf, shelfNow, sameProduct } from './amazonShelf.js'
 import { colorOfListing } from './louisConcierge.js'
-import { matchRooms, layoutRoom } from './homeLayout.js'
+import { freeSpot, matchRooms, layoutRoom } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
 import { QIBLA } from './louis.js'
 import { fmtInr, toUsd, toInr, ceilInr, rupeesOf } from './currency.js'
@@ -11906,37 +11906,8 @@ const guessType = (name) => {
   return 'other'
 }
 
-/**
- * The home's width when nobody typed it and nothing was read from the drawing.
- * Rooms are found at the drawing's own scale (door gaps closed at about 1 m of a typical home's width),
- * then sized so the middle-sized space (shrunk by the door closing) is about 6 m². Wall thickness alone misleads on plans
- * drawn with heavy outer walls (a 15 m house read as 8 m and every room sealed shut).
- */
-function guessWidthM(det) {
-  const { W, H, walls, bbox, tw } = det
-  const bw = bbox[2] - bbox[0] + 1
-  const bh = bbox[3] - bbox[1] + 1
-  const byWalls = Math.min(30, Math.max(7, bw * (0.18 / tw)))
-  try {
-    const closed = morph(walls, W, H, Math.max(2, Math.round(bw * 0.035)), true)
-    const open = new Uint8Array(W * H)
-    for (let i = 0; i < W * H; i++) open[i] = closed[i] ? 0 : 1
-    const { comps } = components(open, W, H)
-    const rooms = comps.filter((c) => c.minX > 0 && c.minY > 0 && c.maxX < W - 1 && c.maxY < H - 1 && c.n >= bw * bh * 0.008).map((c) => c.n)
-    if (rooms.length < 4) return byWalls
-    rooms.sort((a, b) => a - b)
-    const med = rooms[rooms.length >> 1]
-    const byRooms = bw * Math.sqrt(6 / med)
-    // hairline drawings hit the 30 m ceiling of the wall-thickness guess; the rooms are the better witness there
-    if (byWalls >= 30) return Math.min(40, Math.max(6, byRooms * 1.3))
-    return Math.min(40, Math.max(6, Math.max(byWalls, byRooms)))
-  } catch {
-    return byWalls
-  }
-}
-
 /** Step 3 — rooms, walkable area, and everything the 3D view needs, at a given scale. */
-function buildFloor(det, read, widthM, name) {
+export function buildFloor(det, read, widthM, name) {
   const { W, H, walls, bbox } = det
   const bw = bbox[2] - bbox[0] + 1
   const mpp = widthM / bw
@@ -11958,6 +11929,18 @@ function buildFloor(det, read, widthM, name) {
   const open = new Uint8Array(W * H)
   for (let i = 0; i < W * H; i++) open[i] = closedWalls[i] || outsideM[i] ? 0 : 1
   let { lab: clab, comps } = components(open, W, H)
+  // a tightly cropped plan: the strip of paper around it is thinner than the entrance closing above, so it was never seen as
+  // outside and became a "room" around the house. Open space that reaches the picture's edge and lies mostly beyond the walls is outside.
+  const inside = new Uint32Array(comps.length + 1)
+  for (let y = bbox[1]; y <= bbox[3]; y++) for (let x = bbox[0]; x <= bbox[2]; x++) inside[clab[y * W + x]]++
+  const strips = new Set(comps.filter((c) => (c.minX === 0 || c.minY === 0 || c.maxX === W - 1 || c.maxY === H - 1) && inside[c.id] < c.n * 0.5).map((c) => c.id))
+  if (strips.size) {
+    const strip = new Uint8Array(W * H)
+    for (let i = 0; i < W * H; i++) if (strips.has(clab[i])) strip[i] = 1
+    const grown = morph(strip, W, H, Math.max(0, g - 1), true)
+    for (let i = 0; i < W * H; i++) if (grown[i]) outsideM[i] = 1
+    comps = comps.filter((c) => !strips.has(c.id))
+  }
   const minArea = 1.0 / (mpp * mpp)
   // a space whose middle lies outside the walls' outline is a yard, margin or title strip, not a room
   const inBox = (c) => {
@@ -11968,9 +11951,9 @@ function buildFloor(det, read, widthM, name) {
   let roomComps = comps.filter((c) => c.n > minArea * 0.35 && inBox(c))
   if (!roomComps.length) {
     // a cropped or unusual drawing: the open space inside the walls' outline becomes one room, so every plan still opens
-    const inside = new Uint8Array(W * H)
-    for (let y = bbox[1]; y <= bbox[3]; y++) for (let x = bbox[0]; x <= bbox[2]; x++) inside[y * W + x] = closedWalls[y * W + x] ? 0 : 1
-    ;({ lab: clab, comps } = components(inside, W, H))
+    const within = new Uint8Array(W * H)
+    for (let y = bbox[1]; y <= bbox[3]; y++) for (let x = bbox[0]; x <= bbox[2]; x++) within[y * W + x] = closedWalls[y * W + x] ? 0 : 1
+    ;({ lab: clab, comps } = components(within, W, H))
     const big = comps.reduce((m, c) => (!m || c.n > m.n ? c : m), null)
     roomComps = big && big.n > 50 ? [big] : []
   }
@@ -13098,9 +13081,19 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
       upload: !!(p.upload || p.tier === 'upload'),
       ownUrl: p.ownUrl,
     }
+    // the nearest clear floor: a new piece never stands inside another one or in a wall (owner: "nothing overlaps")
+    const [sx, sz] = nearestWalkable(f, x, z)
+    const r = roomAt(f, sx, sz) || room || null
+    if (r) {
+      const [px, py] = toPixel(f, sx, sz)
+      const there = house.items.filter((o) => (o.level || 0) === level && o.size).map((o) => { const [ox, oy] = toPixel(f, o.x, o.z); return { px: ox, py: oy, yaw: o.rot || 0, size: o.size, cat3d: o.cat3d } })
+      const spot = freeSpot(f, r, it, there, px, py)
+      if (!spot) return notify?.(`There is no clear floor left in the ${r.name} for ${p.name}, so I kept it out. Remove a piece, choose a smaller one, or walk to another room.`)
+      ;[it.x, it.z] = toWorld(f, spot.px, spot.py)
+      it.rot = spot.yaw
+    }
     setHouse((h) => ({ ...h, items: [...h.items, it] }))
     setSelected(it.id)
-    const r = roomAt(f, x, z)
     const inR = r ? house.items.filter((o) => (o.level || 0) === level && roomAt(f, o.x, o.z)?.id === r.id).reduce((s, o) => s + (o.price || 0), 0) + it.price : 0
     if (r && Number.isFinite(budget) && inR > budget) {
       notify?.(`Placed · ${p.name}. The ${r.name} is now ≈ ${pctOf(inR, budget)}% of its ${fmt(budget)} budget — remove a piece or choose a value version.`)
@@ -13187,7 +13180,8 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
             {house.items.length > 0 && (
               <button
                 onClick={() => {
-                  downloadSetupPlan(house, { title: 'My home' })
+                  // every piece with the same Amazon.in button it has in the app (its own listing, or the closest one, said so)
+                  downloadSetupPlan({ ...house, items: house.items.map((it) => { const pick = pickFor({ ...it, amazonAffiliateUrl: it.url }); return { ...it, url: pick?.url || null, closest: pick ? !pick.exact : false } }) }, { title: 'My home' })
                   notify?.('Setup plan saved — send it to your installer, or open it and print to PDF.')
                 }}
                 title="A printable plan for whoever sets up your pieces: every piece numbered on the plan, where it goes and which way it faces"

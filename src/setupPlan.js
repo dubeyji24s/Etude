@@ -72,7 +72,7 @@ export function setupPlanHtml(house, { title = 'My home', member = '' } = {}) {
         const d = inside ? fromWalls(f, px, py) : null
         const where = d ? `${m(d.left)} from the left wall · ${m(d.top)} from the top wall (as drawn)` : 'see the plan'
         const size = it.size ? `${it.size.map((v) => Math.round(v * 100)).join(' × ')} cm (W × H × D, approx.)` : ''
-        const link = it.url ? `<a href="${esc(it.url)}">View on Amazon</a>` : ''
+        const link = it.url ? `<a href="${esc(it.url)}">${it.closest ? 'Closest on Amazon.in' : 'View on Amazon.in'}</a>` : 'Not on Amazon.in yet'
         return `<tr><td class="n">${no++}</td><td><b>${esc(it.name)}</b>${size ? `<div class="sub">${esc(size)}</div>` : ''}</td><td>${esc(room?.name || '—')}</td><td>${esc(where)}<div class="sub">Front faces ${esc(facing(it.rot))}</div></td><td>${link}</td></tr>`
       })
       .join('')
