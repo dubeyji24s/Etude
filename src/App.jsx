@@ -11940,24 +11940,33 @@ export function guessWidthM(det) {
 }
 
 /** Step 3 — rooms, walkable area, and everything the 3D view needs, at a given scale. */
-function buildFloor(det, read, widthM, name) {
+export function buildFloor(det, read, widthM, name) {
   const { W, H, walls, bbox } = det
   const bw = bbox[2] - bbox[0] + 1
   const mpp = widthM / bw
   const g = Math.max(2, Math.min(60, Math.round(0.55 / mpp))) // closes door gaps up to ~1.1 m
   // the outside: closes even wide entrance openings (up to ~2.4 m), then grows back to the outer wall face
   const G = Math.max(g + 2, Math.min(90, Math.round(1.2 / mpp)))
-  const extClosed = morph(walls, W, H, G, true)
-  const ext = new Uint8Array(W * H)
-  for (let i = 0; i < W * H; i++) ext[i] = extClosed[i] ? 0 : 1
-  const { lab: elab } = components(ext, W, H)
+  // measured on paper with room to spare all round: with a slim margin the closing swallowed the outside, the blank paper round
+  // the house became its largest "room", and the walk-through began outdoors facing black (audit, Dec 31 2026)
+  const pad = G + 2
+  const PW = W + pad * 2
+  const PH = H + pad * 2
+  const pw = new Uint8Array(PW * PH)
+  for (let y = 0; y < H; y++) pw.set(walls.subarray(y * W, y * W + W), (y + pad) * PW + pad)
+  const extClosed = morph(pw, PW, PH, G, true)
+  const ext = new Uint8Array(PW * PH)
+  for (let i = 0; i < ext.length; i++) ext[i] = extClosed[i] ? 0 : 1
+  const { lab: elab } = components(ext, PW, PH)
   const edge = new Set()
-  for (let x = 0; x < W; x++) edge.add(elab[x]), edge.add(elab[(H - 1) * W + x])
-  for (let y = 0; y < H; y++) edge.add(elab[y * W]), edge.add(elab[y * W + W - 1])
+  for (let x = 0; x < PW; x++) edge.add(elab[x]), edge.add(elab[(PH - 1) * PW + x])
+  for (let y = 0; y < PH; y++) edge.add(elab[y * PW]), edge.add(elab[y * PW + PW - 1])
   edge.delete(0)
-  const outSeed = new Uint8Array(W * H)
-  for (let i = 0; i < W * H; i++) outSeed[i] = edge.has(elab[i]) ? 1 : 0
-  const outsideM = morph(outSeed, W, H, G - 1, true)
+  const outSeed = new Uint8Array(PW * PH)
+  for (let i = 0; i < ext.length; i++) outSeed[i] = edge.has(elab[i]) ? 1 : 0
+  const outP = morph(outSeed, PW, PH, G - 1, true)
+  const outsideM = new Uint8Array(W * H)
+  for (let y = 0; y < H; y++) outsideM.set(outP.subarray((y + pad) * PW + pad, (y + pad) * PW + pad + W), y * W)
   const closedWalls = morph(walls, W, H, g, true)
   const open = new Uint8Array(W * H)
   for (let i = 0; i < W * H; i++) open[i] = closedWalls[i] || outsideM[i] ? 0 : 1
@@ -12352,21 +12361,27 @@ function HouseItem({ it, level, selected, onSelect, onDragStart }) {
 function roomShot(f, x, z) {
   const [cx, cz] = nearestWalkable(f, x, z)
   const home = roomAt(f, cx, cz)?.id
-  let best = -1
-  let bt = 0
-  for (let a = 0; a < 32; a++) {
-    const t = (a / 32) * Math.PI * 2
-    let d = 0
-    while (d < 30) {
-      const X = cx - Math.sin(t) * (d + 0.1)
-      const Z = cz - Math.cos(t) * (d + 0.1)
-      if (!walkableAt(f, X, Z) || (home != null && roomAt(f, X, Z)?.id !== home)) break
-      d += 0.1
+  const free = (X, Z) => walkableAt(f, X, Z) && (home == null || roomAt(f, X, Z)?.id === home)
+  // shoulder room on both sides (Dec 31 2026): a spot hard against a side wall filled half the screen with that wall
+  for (const side of [0.7, 0.45, 0.25, 0]) {
+    let best = -1
+    let bt = 0
+    for (let a = 0; a < 32; a++) {
+      const t = (a / 32) * Math.PI * 2
+      const [sx, sz] = [Math.cos(t) * side, -Math.sin(t) * side]
+      let d = 0
+      while (d < 30) {
+        const X = cx - Math.sin(t) * (d + 0.1)
+        const Z = cz - Math.cos(t) * (d + 0.1)
+        if (!free(X, Z) || (side && !(free(X + sx, Z + sz) && free(X - sx, Z - sz)))) break
+        d += 0.1
+      }
+      if (d > best) (best = d), (bt = t)
     }
-    if (d > best) (best = d), (bt = t)
+    if (best < 0.8 && side) continue
+    const back = Math.max(0, Math.min(best - 0.55, best * 0.8))
+    return [cx - Math.sin(bt) * back, cz - Math.cos(bt) * back, bt + Math.PI]
   }
-  const back = Math.max(0, Math.min(best - 0.55, best * 0.8))
-  return [cx - Math.sin(bt) * back, cz - Math.cos(bt) * back, bt + Math.PI]
 }
 
 /** Walk + dollhouse camera. `nav` is filled with commands the HUD buttons call. */
@@ -14593,6 +14608,7 @@ function AtelierEntrance({ member, needsAge, slide, setSlide, onDone, onMember, 
         setNote('If that email belongs to a member, a reset link is on its way.')
       })
     if (mode === 'join') {
+      if (ageFrom(f.dob) < 0) return setErr('Please choose your date of birth: day, month and year.')
       if (ageFrom(f.dob) < 18) return setErr('Étude membership is for adults 18 and over.')
       if (!agree) return setErr('Please confirm you are 18 or older and accept the terms.')
       if (AUTH_LIVE && f.password.length < 8) return setErr('Choose a password of at least 8 characters.')

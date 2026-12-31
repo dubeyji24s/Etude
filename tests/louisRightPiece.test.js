@@ -67,7 +67,7 @@ test('hand-checked listings: exact ASINs, no doubles, no prices', () => {
   const { items } = read('handpicked-shelf.json')
   expect(new Set(items.map((x) => x[1])).size).toBe(items.length)
   for (const [title, asin, type] of items) {
-    expect(asin).toMatch(/^B0[A-Z0-9]{8}$/)
+    expect(asin).toMatch(/^(B0[A-Z0-9]{8}|\d{9}[\dX])$/)
     expect(amazonProduct(asin)).toContain(`www.amazon.in/dp/${asin}`)
     expect(title).not.toMatch(/₹|\brs\b|price/i)
     expect(type).toBeTruthy()
@@ -120,4 +120,53 @@ describe('audit Dec 29 2026', () => {
     expect(picksFor('blackout curtains 9 feet').turn.note).toMatch(/9 feet/)
     expect(picksFor('blackout curtains 7 feet').turn.note || '').not.toMatch(/7 feet/)
   })
+})
+
+// Daily audit, Dec 31 2026
+describe('Dec 31 audit: the exact piece, what is not wanted, others', () => {
+  const names = (q) => picksFor(q).turn.picks || []
+  test.each([
+    ['tablet for drawing', /ipad|galaxy tab|tablet with/i], ['bunk beds for kids', /bunk/i], ['ac for my bedroom', /\bAC\b|air conditioner/i], ['dishwasher', /dishwasher/i],
+    ['espresso machine', /espresso/i], ['gas stove 4 burner', /4 burner/i], ['plant stand', /plant stand/i], ['big mirror full length', /full length/i], ['L shaped office desk', /L-shaped/i],
+    ['foldable table', /fold/i], ['jhoola', /swing/i], ['led tv 32 inch', /32"/], ['vacume cleanr', /vacuum/i], ['kitchen trolley', /trolley|cart/i], ['flower vase', /vase/i], ['table fan', /fan/i],
+  ])('%s', (q, re) => {
+    const picks = names(q)
+    expect(picks.length).toBeGreaterThan(0)
+    for (const p of picks) {
+      expect(p.name, q).toMatch(re)
+      expect(p.name, q).not.toMatch(/vati|herbal|luggage|calculator|hose|hologram|recliner|repair conditioner|juicer|rack\b.*dish|hamster/i)
+    }
+  })
+  test('what they do NOT want is never read as wanted', () => {
+    expect(readMessage('study table no drawers', null).details?.feature).toBeUndefined()
+    expect(readMessage('chair without arms', null).details?.feature).toBeUndefined()
+    for (const p of names('study table no drawers')) expect(p.name).not.toMatch(/drawer/i)
+    expect(readMessage('king bed without storage', null).details?.bedstore).toBe('plain')
+    expect(readMessage('king bed with storage', null).details?.bedstore).toBe('storage')
+  })
+  test('"others", "something else", "bigger" at the largest size: never the same three again', () => {
+    for (const say of ['show me others', 'something else', 'more options', 'others']) {
+      const a = picksFor('sofa under 30k')
+      const b = step(a.chat, say, cat)
+      const seen = new Set(a.turn.picks.map((p) => p.id))
+      expect(b.turn.picks.length, say).toBeGreaterThan(0)
+      for (const p of b.turn.picks) expect(seen.has(p.id), `${say}: ${p.name}`).toBe(false)
+    }
+  })
+  test('a gift with no piece named asks what they would enjoy; the chip starts that piece', () => {
+    const r = step(newChat({}), 'birthday gift for my mom', cat)
+    expect(r.turn.picks).toBeUndefined()
+    expect(r.turn.options.length).toBeGreaterThan(3)
+    expect(step(r.chat, r.turn.options[0], cat).chat.kind).toBe('lighting')
+  })
+  test('something nobody stocks is said at once, without questions', () => {
+    const { turn } = step(newChat({}), 'trampoline', cat)
+    expect(turn.note).toMatch(/couldn't find/)
+    expect(turn.picks).toEqual([])
+  })
+})
+
+test('a sofa or chair for movie nights is for lounging: Louis does not ask it again', () => {
+  for (const q of ['a sofa for movie nights', 'sofa to watch tv', 'recliner for watching movies']) expect(readMessage(q, null).purpose, q).toBe('lounging')
+  expect(readMessage('tv for movies', null).purpose).toBe('movies')
 })
