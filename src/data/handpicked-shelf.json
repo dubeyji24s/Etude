@@ -1,755 +1,184 @@
 {
- "note": "Hand-checked amazon.in listings (Dec 22, 24 and 29 2026, via web search; listings shown as 'currently unavailable' were skipped). Added to every Louis shelf (site + preview) for kinds the monthly research is missing. Exact /dp/ only, never prices. Re-check monthly.",
- "items": [
-  [
-   "TCL 65\" 4K Ultra HD Smart QLED Google TV 65C61B",
-   "B0CZLJT499",
-   "tvs",
-   85
-  ],
-  [
-   "TCL 65\" 4K Ultra HD Smart QLED Google TV 65P7L",
-   "B0HLDHTWBF",
-   "tvs",
-   80
-  ],
-  [
-   "TCL 65\" 4K Ultra HD Smart QLED Google TV 65P71B Pro",
-   "B0CZ6JQ8TQ",
-   "tvs",
-   78
-  ],
-  [
-   "TCL 65\" QLED Mini-LED Smart Google TV 4K 144Hz",
-   "B0F59ZGPP1",
-   "tvs",
-   76
-  ],
-  [
-   "Philips 65\" 4K Ultra HD QLED Smart QD Mini-LED Google TV 65MLED610",
-   "B0G6LYM6DY",
-   "tvs",
-   74
-  ],
-  [
-   "Philips 65\" 8100 Series 4K Ultra HD Smart QLED Google TV 65PQT8100",
-   "B0FDQRTXBC",
-   "tvs",
-   72
-  ],
-  [
-   "LG 65\" OLED evo C5 4K Ultra HD Smart webOS TV OLED65C56LA",
-   "B0FRMJN1QD",
-   "tvs",
-   82
-  ],
-  [
-   "Sony BRAVIA 8 65\" 4K Ultra HD Smart OLED Google TV K-65XR80",
-   "B0D3DW9PDC",
-   "tvs",
-   79
-  ],
-  [
-   "Sony BRAVIA 2M2 55\" 4K Ultra HD Smart LED Google TV K-55S25BM2",
-   "B0F7X5FC43",
-   "tvs",
-   88
-  ],
-  [
-   "Sony BRAVIA 5 55\" 4K Ultra HD Smart Mini-LED Google TV K-55XR50",
-   "B0F7X7WM8N",
-   "tvs",
-   75
-  ],
-  [
-   "TCL 55\" 4K Ultra HD Smart QLED Google TV 55C655",
-   "B0CZLHWXKB",
-   "tvs",
-   77
-  ],
-  [
-   "TCL 55\" Smartchoice 4K Ultra HD Smart QLED Google TV 55T6D",
-   "B0GVJSTKS6",
-   "tvs",
-   76
-  ],
-  [
-   "TCL 55\" QLED Mini-LED Smart Google TV 4K 144Hz",
-   "B0F5B5YG5T",
-   "tvs",
-   72
-  ],
-  [
-   "Sony BRAVIA 2M2 75\" 4K Ultra HD Smart LED Google TV K-75S25BM2",
-   "B0F7X88XC1",
-   "tvs",
-   80
-  ],
-  [
-   "TCL 85\" 4K Ultra HD Smart QLED QD Mini-LED Google TV 85P8L",
-   "B0GVK2RYY4",
-   "tvs",
-   70
-  ],
-  [
-   "LG 27US500 27\" 4K UHD IPS Monitor HDR10 60Hz",
-   "B0DMWFVQDX",
-   "monitors",
-   84
-  ],
-  [
-   "LG 27UP850N 27\" UltraFine 4K UHD IPS Monitor USB-C HDR",
-   "B0B2JVLDFQ",
-   "monitors",
-   78
-  ],
-  [
-   "LG 27UL550 27\" 4K UHD IPS Monitor HDR10 Height Adjustable",
-   "B08K4L9MHM",
-   "monitors",
-   74
-  ],
-  [
-   "Samsung Odyssey G5 27\" 2K QHD 1440p Curved Gaming Monitor 165Hz",
-   "B0FDL6SG8N",
-   "gaming-monitors",
-   86
-  ],
-  [
-   "MSI MAG 27CQ6F 27\" 2K WQHD 1440p Curved Gaming Monitor 180Hz",
-   "B0DKP125R4",
-   "gaming-monitors",
-   76
-  ],
-  [
-   "suevery 27\" Curved Monitor 2K QHD 1440p 165Hz",
-   "B0D871KF4D",
-   "gaming-monitors",
-   66
-  ],
-  [
-   "LG 24MP450 24\" IPS Full HD 1080p Monitor 75Hz Height Adjust",
-   "B0BNQDLGMR",
-   "monitors",
-   80
-  ],
-  [
-   "LG 24U411A 24\" Full HD 1080p IPS Monitor 120Hz",
-   "B0GMQLQGFW",
-   "monitors",
-   78
-  ],
-  [
-   "Wakefit Taurus King Size Hydraulic Storage Bed, Engineered Wood",
-   "B0BDG5NQ8Y",
-   "bed-frames-with-storage",
-   80
-  ],
-  [
-   "Wakefit Orion King Size Upholstered Hydraulic Storage Bed",
-   "B0CBKHZFKQ",
-   "bed-frames-with-storage",
-   75
-  ],
-  [
-   "VIKI King Size Hydraulic Storage Bed, Engineered Wood",
-   "B0FRMMPKXN",
-   "bed-frames-with-storage",
-   55
-  ],
-  [
-   "PC Wood Furniture Sheesham Wood King Size Bed with Storage, Honey Finish",
-   "B0FLWQL5TM",
-   "bed-frames-with-storage",
-   50
-  ],
-  [
-   "Sony PlayStation 5 Slim Console",
-   "B0GNMKL3VP",
-   "playstation-console",
-   95
-  ],
-  [
-   "Sony PlayStation 5 Slim Console, EA Sports FC 26 Bundle",
-   "B0FWJJCKCB",
-   "playstation-console",
-   80
-  ],
-  [
-   "Nintendo Switch 2 Console, Red & Blue Joy-Con, Black",
-   "B0HPYGDGHL",
-   "nintendo-switch-console",
-   90
-  ],
-  [
-   "Apple iMac 24\" M4, All-in-One Desktop Computer, 16GB, 256GB SSD, Nano-Texture Glass, Silver",
-   "B0DL73966M",
-   "imac",
-   85
-  ],
-  [
-   "Amazon Echo Show 5 Smart Display",
-   "B09B2VNNCS",
-   "smart-display",
-   85
-  ],
-  [
-   "Amazon Echo Show 11 Smart Display 11\", Graphite, combo with Qubo CCTV camera",
-   "B0G44GBVXD",
-   "smart-display",
-   70
-  ],
-  [
-   "Audio-Technica AT-LP60X Automatic Belt-Drive Turntable",
-   "B0BTVZ14BH",
-   "turntables",
-   90
-  ],
-  [
-   "Audio-Technica AT-LP60XBT-BK Bluetooth Belt-Drive Turntable, Black",
-   "B07N3RFXRL",
-   "turntables",
-   85
-  ],
-  [
-   "Audio-Technica AT-LP70X Automatic Belt-Drive Turntable",
-   "B0DDGRNXVK",
-   "turntables",
-   75
-  ],
-  [
-   "Audio-Technica AT-LP120XUSB Direct-Drive Turntable",
-   "B07N3S4X3P",
-   "turntables",
-   80
-  ],
-  [
-   "WALI Dual Gas Spring Monitor Arm, Desk Mount up to 32\", Black",
-   "B0DGPT759H",
-   "monitor-arms",
-   85
-  ],
-  [
-   "BIJASANI Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"",
-   "B0DQLLJRVL",
-   "monitor-arms",
-   75
-  ],
-  [
-   "Portronics Aerolift Duo Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"",
-   "B0GRHXNKKG",
-   "monitor-arms",
-   80
-  ],
-  [
-   "Mount-It! Dual Monitor Desk Mount, 13 to 32\"",
-   "B0DVC4DDH9",
-   "monitor-arms",
-   65
-  ],
-  [
-   "Samsung 550 L Frost Free French Door Refrigerator RF57A5032S9, Silver",
-   "B093Q1SLL4",
-   "french-door-refrigerators",
-   90
-  ],
-  [
-   "LG 655 L Side by Side Refrigerator GL-B257HWBY, Black",
-   "B0CM9HND4R",
-   "side-by-side-refrigerators",
-   88
-  ],
-  [
-   "LG 655 L Wi-Fi Side by Side Refrigerator GL-B257DLWX",
-   "B0C28MKW34",
-   "side-by-side-refrigerators",
-   80
-  ],
-  [
-   "Lyla Kids Karaoke Machine, 2 Microphones & Adjustable Stand, Pink",
-   "B0DW46GPW9",
-   "karaoke-machines",
-   70
-  ],
-  [
-   "MAAZO Kids Teepee Tent, Mat & Light Strip, White",
-   "B09QY7MHRR",
-   "kids-teepee",
-   80
-  ],
-  [
-   "POLKA TOTS Kids Teepee Tent, LED Light & Padded Mat, Green",
-   "B082R7VDDB",
-   "kids-teepee",
-   70
-  ],
-  [
-   "Greymond Wood Slat Acoustic Wall Panels, Espresso Walnut, 47.2 x 23.6 in",
-   "B0G7XSM46C",
-   "acoustic-panels",
-   80
-  ],
-  [
-   "LARWORKS Acoustic Wood Slat Panels",
-   "B0FJ29S2XY",
-   "acoustic-panels",
-   60
-  ],
-  [
-   "GLOBE DADDY 8\" Antique World Globe, Metal Stand",
-   "B0CK2CRK5V",
-   "desk-globe",
-   80
-  ],
-  [
-   "Globeskart 8\" Antique World Globe, Brass Finish Arc and Base",
-   "B01N5N0M0R",
-   "desk-globe",
-   75
-  ],
-  [
-   "Sharpex Interlocking Deck Tiles, Outdoor Balcony Flooring",
-   "B098NTWBTD",
-   "deck-tiles",
-   75
-  ],
-  [
-   "BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Set of 2, Dark Brown & Green",
-   "B0C717VTD6",
-   "sun-loungers",
-   80
-  ],
-  [
-   "BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Brown",
-   "B0B6PHW5GB",
-   "sun-loungers",
-   75
-  ],
-  [
-   "Dyson V8 Absolute Cordless Vacuum Cleaner",
-   "B0CGWXLZDC",
-   "cordless-vacuums",
-   90
-  ],
-  [
-   "Dyson V12 Detect Slim Cordless Vacuum Cleaner",
-   "B0CCYK5135",
-   "cordless-vacuums",
-   85
-  ],
-  [
-   "Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner",
-   "B0CHYVJW93",
-   "air-conditioners",
-   85
-  ],
-  [
-   "Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner 185V ADQ, White",
-   "B088SR7NWW",
-   "air-conditioners",
-   70
-  ],
-  [
-   "Rousrie Wooden Mandir Temple for Home with Door Cabinets, LED Light, Wall Mountable",
-   "B0DVLPPMR5",
-   "home-mandirs",
-   90
-  ],
-  [
-   "Gloridec Wooden Mandir Pooja Temple for Home with Door, Wall Mounted, LED",
-   "B0GVG1RFWS",
-   "home-mandirs",
-   75
-  ],
-  [
-   "Wooden Temple Mandir for Home with Door and Storage",
-   "B0GCT957LW",
-   "home-mandirs",
-   70
-  ],
-  [
-   "Solimo Aquilla Bookcase, Tall 5-Tier Bookshelf, Engineered Wood, Wenge",
-   "B07RD7GBKF",
-   "bookshelves",
-   80
-  ],
-  [
-   "Solimo Pavo Bookcase with 5 Shelves, Engineered Wood Bookshelf, Walnut",
-   "B07L1DHHQR",
-   "bookshelves",
-   82
-  ],
-  [
-   "Solimo Denison Bookcase, Engineered Wood Display Bookshelf, White",
-   "B08FTZWQVL",
-   "bookshelves",
-   70
-  ],
-  [
-   "Wakefit Prose Corner Bookshelf, Engineered Wood",
-   "B08QGYX23Z",
-   "bookshelves",
-   78
-  ],
-  [
-   "WoodExpress Dressing Table with Mirror, Shelves & 2 Drawers, Walnut",
-   "B0CV47P67D",
-   "dressing-tables",
-   72
-  ],
-  [
-   "CASPIAN Dressing Table with Mirror, Single Door, Engineered Wood",
-   "B0CGV52J24",
-   "dressing-tables",
-   85
-  ],
-  [
-   "DesignFit Dressing Table with Mirror, Drawer & Door Storage, Dark Wenge",
-   "B0CW5SV2SV",
-   "dressing-tables",
-   84
-  ],
-  [
-   "FURNIFLIX Dressing Table with Mirror, Drawers & Door Storage, Walnut",
-   "B0DF693J1H",
-   "dressing-tables",
-   74
-  ],
-  [
-   "LG 34\" UltraWide WQHD Curved Monitor 34WR55QK, USB-C, Black",
-   "B0GFN94Y9N",
-   "monitors",
-   85
-  ],
-  [
-   "LG 34\" UltraWide WQHD Curved Monitor 34U601B, 120Hz",
-   "B0HHRLB164",
-   "monitors",
-   82
-  ],
-  [
-   "LG 34\" UltraWide WQHD IPS Curved Monitor 34BA75QE, USB-C 90W, Speakers",
-   "B0GFN8N615",
-   "monitors",
-   76
-  ],
-  [
-   "LG 8 Kg 5 Star Fully Automatic Front Load Washing Machine FHB1208Z4M",
-   "B0DD45WVCM",
-   "washing-machines",
-   92
-  ],
-  [
-   "LG 8 Kg 5 Star Fully Automatic Front Load Washing Machine FHP1208Z3M",
-   "B0C3LNLFXY",
-   "washing-machines",
-   88
-  ],
-  [
-   "LG 8 Kg 5 Star Inverter Wi-Fi Front Load Washing Machine FHP1208Z5M",
-   "B0BBMXTQMY",
-   "washing-machines",
-   84
-  ],
-  [
-   "CITE Egg Swing Chair with Stand, Cushion & Hook, Balcony Jhula, Brown",
-   "B08HJ64XHV",
-   "egg-swing-chairs",
-   85
-  ],
-  [
-   "CITE Rattan Egg Swing Chair with Stand & Cushion, White & Brown",
-   "B09895FRGP",
-   "egg-swing-chairs",
-   82
-  ],
-  [
-   "CITE Egg Swing Chair with Stand, Balcony Jhula, Red",
-   "B08KHMZNPM",
-   "egg-swing-chairs",
-   74
-  ],
-  [
-   "FURNIFEST Wooden Baby Cot Crib with Mattress, Pinewood",
-   "B0C4HQFVSL",
-   "cribs",
-   80
-  ],
-  [
-   "BabyLiv 6-in-1 Convertible Wooden Baby Crib",
-   "B0FJFYG626",
-   "cribs",
-   82
-  ],
-  [
-   "Sigdi Steel Fire Pit Bowl for Garden & Patio, Charcoal, 57 cm",
-   "B0CQXT6QQB",
-   "fire-pit-bowls",
-   80
-  ],
-  [
-   "Avier Stainless Steel Kitchen Sink with Waterfall & Pull-down Faucet, 30x18 inch",
-   "B0DZTJMR6J",
-   "kitchen-sinks",
-   75
-  ],
-  [
-   "Black Stainless Steel Kitchen Sink with Waterfall & Pull-down Faucet, 30x18 inch",
-   "B0DHDG2Y48",
-   "kitchen-sinks",
-   72
-  ],
-  [
-   "Tatub Twin Montessori Floor Bed with Safety Guardrails, Wood, Grey",
-   "B0C6GWQWTF",
-   "toddler-beds",
-   72
-  ],
-  [
-   "Twin Montessori Floor Bed with Fence Railings, Wood, Natural",
-   "B0BY316DJN",
-   "toddler-beds",
-   74
-  ],
-  [
-   "Twin Montessori House Bed for Kids, Wood Floor Bed, Gray",
-   "B09GLTXTYX",
-   "toddler-beds",
-   73
-  ],
-  [
-   "Admired By Nature Faux Boxwood Ball Topiary in Pot, 13.5 inch",
-   "B07FXY8DNK",
-   "topiaries",
-   74
-  ],
-  [
-   "VeriNatural Artificial Triple Ball Boxwood Topiary Tree, 3 ft, Set of 2",
-   "B0GRTRMHH6",
-   "topiaries",
-   80
-  ],
-  [
-   "SIRAAJ Balcony Railing Planter Box, Metal, with Hooks",
-   "B0DPHPZLS9",
-   "railing-planters",
-   80
-  ],
-  [
-   "Ridge Rail Rectangular Railing Planter Flower Box, 2 Pack, Grey",
-   "B07PWJ5NMY",
-   "railing-planters",
-   76
-  ],
-  [
-   "Hanging Railing Planter Flower Pot for Balcony, Red",
-   "B0GLJR2BYZ",
-   "railing-planters",
-   72
-  ],
-  [
-   "YITAHOME Kitchen Island Cart on Wheels, Solid Wood Top, 3 Drawers, Navy Blue",
-   "B0CB9T6VBW",
-   "kitchen-islands",
-   80
-  ],
-  [
-   "TP-Link Deco X10 Whole Home Mesh Wi-Fi 6 System, 3-Pack",
-   "B0G2MKZW86",
-   "routers",
-   88
-  ],
-  [
-   "TP-Link Deco X50 AX3000 Whole Home Mesh Wi-Fi 6 System",
-   "B09LVG58VX",
-   "routers",
-   86
-  ],
-  [
-   "Samsung 24\" Full HD IPS Monitor LS24C310, 75Hz, Bezel-less, Black",
-   "B0C8MTWMK2",
-   "monitors",
-   90
-  ],
-  [
-   "Samsung 24\" G3 Full HD Gaming Monitor LS24HG310, 144Hz, Height Adjustable",
-   "B0HDPLHJ35",
-   "gaming-monitors",
-   80
-  ],
-  [
-   "TCL 43\" 4K Ultra HD Smart QLED Google TV 43T6D",
-   "B0GVK5Q87C",
-   "tvs",
-   80
-  ],
-  [
-   "Engineered Wood TV Unit Entertainment Cabinet for Living Room, 32 to 65 Inches",
-   "B0FGW4GLRS",
-   "tv-stands",
-   80
-  ],
-  [
-   "Samsung 236 L 3 Star Convertible Frost Free Double Door Refrigerator RT40H28U3THL, Refined Inox",
-   "B0G8JRG8LT",
-   "refrigerators",
-   92
-  ],
-  [
-   "Samsung 236 L 3 Star Convertible Frost Free Double Door Refrigerator RT40H28U3FHL, Black",
-   "B0G8JYQ9GY",
-   "refrigerators",
-   86
-  ],
-  [
-   "Bose QuietComfort Ultra Bluetooth Headphones (2nd Gen), Over Ear Noise Cancelling, Black",
-   "B0FDKR293G",
-   "headphones",
-   90
-  ],
-  [
-   "Yellow Weaves Artificial Grass Mat for Balcony & Lawn, 6.5 x 4 Feet, 45 mm",
-   "B079BSHV51",
-   "artificial-grass",
-   76
-  ],
-  [
-   "Comfy Home Artificial Grass Mat for Garden & Balcony, 6.5 x 4 Feet",
-   "B08532XSH9",
-   "artificial-grass",
-   84
-  ],
-  [
-   "Dailyart Anti-Fatigue Kitchen Floor Mat Set, Cushioned, Green and Brown",
-   "B0GLNH6VJN",
-   "kitchen-mats",
-   85
-  ],
-  [
-   "Apple 2024 Mac mini Desktop Computer with M4 Pro chip",
-   "B0DLBVTM3Y",
-   "mac-mini",
-   88
-  ],
-  [
-   "Samsung 236 L 3 Star Frost Free Double Door Refrigerator RT28C3053S8/HL",
-   "B0C2TNR2X2",
-   "refrigerators",
-   92
-  ],
-  [
-   "PTR Heavy Gauge Iron Fire Pit Bowl with Stand and Poker, 44 cm",
-   "B0HWDM1WW4",
-   "fire-pit-bowls",
-   74
-  ],
-  [
-   "Epson EF-22N Smart Portable Home Theatre Projector, Full HD, Google TV",
-   "B0FNWDVCQR",
-   "projectors",
-   92
-  ],
-  [
-   "Kuber Industries High Density Artificial Grass Carpet Mat, 6.5 x 3 ft",
-   "B07PMDFC4W",
-   "artificial-grass",
-   82
-  ],
-  [
-   "Comfy Home High Density Artificial Grass Mat, 6 x 3 ft, Green",
-   "B08CD397Q8",
-   "artificial-grass",
-   80
-  ],
-  [
-   "HARDSTONE Stainless Steel Workstation Kitchen Sink with Pull-Down Faucet, 24 x 18 x 9 Inch",
-   "B0GS9DVMMN",
-   "kitchen-sinks",
-   76
-  ],
-  [
-   "iRobot Roomba Combo Robot Vacuum & Mop (Y0110)",
-   "B0CNKVHSS9",
-   "robot-vacuums",
-   88
-  ],
-  [
-   "iRobot Roomba 105 Combo Robot Vacuum & Mop with AutoEmpty Dock",
-   "B0DWFZ8Q7M",
-   "robot-vacuums",
-   86
-  ],
-  [
-   "Wakefit Orthopaedic Memory Foam Mattress, 6 Inch",
-   "B00RAEW87C",
-   "mattresses",
-   95
-  ],
-  [
-   "Lenovo ThinkPad X1 Carbon Gen 13 Aura Edition Laptop, 14\" 2.8K OLED",
-   "B0FP5WXWZJ",
-   "laptops",
-   86
-  ],
-  [
-   "Samsung Galaxy Tab S10 Plus Wi-Fi Tablet with S Pen",
-   "B0DHHB2YS7",
-   "tablets",
-   86
-  ],
-  [
-   "Samsung Galaxy Tab S10 FE Tablet with S Pen",
-   "B0F29P9CKJ",
-   "tablets",
-   85
-  ],
-  [
-   "Epson EcoTank L3250 A4 Wi-Fi All-in-One Ink Tank Printer",
-   "B09N3LHV2X",
-   "printers",
-   94
-  ],
-  [
-   "Homscape Wooden Pooja Mandir for Home with Doors, LED Light & Storage Cabinet",
-   "B0HG5FQZS8",
-   "home-mandirs",
-   84
-  ],
-  [
-   "CASPIAN Engineered Wood 3 Door Wardrobe, Brown",
-   "B08Y8Z3VDD",
-   "wardrobes",
-   88
-  ],
-  [
-   "DeckUp Plank Cove 3-Door Engineered Wood Wardrobe with Mirror, Wotan Oak and White",
-   "B09PBCJ9H2",
-   "wardrobes",
-   86
-  ],
-  [
-   "Anikaa Jeffry Engineered Wood 5-Tier Bookcase, White",
-   "B09PJF719C",
-   "bookshelves",
-   86
-  ],
-  [
-   "ABOUT SPACE 5 Tier Wooden Bookshelf, Walnut",
-   "B0DQY3Z4VQ",
-   "bookshelves",
-   84
-  ],
-  [
-   "Symactive Kids EVA Foam Interlocking Play Mat Tiles, 12 mm",
-   "B0D3F278XN",
-   "play-mats",
-   84
-  ],
-  [
-   "Homergy Anti-Fatigue Kitchen Mat Set, 2-Piece, Black",
-   "B08SMP8XXR",
-   "kitchen-mats",
-   82
+  "note": "Hand-checked amazon.in listings (Dec 22, 24 and 29 2026, Jan 1 2027, via web search; listings shown as 'currently unavailable' were skipped). Added to every Louis shelf (site + preview) for kinds the monthly research is missing. Exact /dp/ only, never prices. Re-check monthly.",
+  "items": [
+    ["TCL 65\" 4K Ultra HD Smart QLED Google TV 65C61B", "B0CZLJT499", "tvs", 85],
+    ["TCL 65\" 4K Ultra HD Smart QLED Google TV 65P7L", "B0HLDHTWBF", "tvs", 80],
+    ["TCL 65\" 4K Ultra HD Smart QLED Google TV 65P71B Pro", "B0CZ6JQ8TQ", "tvs", 78],
+    ["TCL 65\" QLED Mini-LED Smart Google TV 4K 144Hz", "B0F59ZGPP1", "tvs", 76],
+    ["Philips 65\" 4K Ultra HD QLED Smart QD Mini-LED Google TV 65MLED610", "B0G6LYM6DY", "tvs", 74],
+    ["Philips 65\" 8100 Series 4K Ultra HD Smart QLED Google TV 65PQT8100", "B0FDQRTXBC", "tvs", 72],
+    ["LG 65\" OLED evo C5 4K Ultra HD Smart webOS TV OLED65C56LA", "B0FRMJN1QD", "tvs", 82],
+    ["Sony BRAVIA 8 65\" 4K Ultra HD Smart OLED Google TV K-65XR80", "B0D3DW9PDC", "tvs", 79],
+    ["Sony BRAVIA 2M2 55\" 4K Ultra HD Smart LED Google TV K-55S25BM2", "B0F7X5FC43", "tvs", 88],
+    ["Sony BRAVIA 5 55\" 4K Ultra HD Smart Mini-LED Google TV K-55XR50", "B0F7X7WM8N", "tvs", 75],
+    ["TCL 55\" 4K Ultra HD Smart QLED Google TV 55C655", "B0CZLHWXKB", "tvs", 77],
+    ["TCL 55\" Smartchoice 4K Ultra HD Smart QLED Google TV 55T6D", "B0GVJSTKS6", "tvs", 76],
+    ["TCL 55\" QLED Mini-LED Smart Google TV 4K 144Hz", "B0F5B5YG5T", "tvs", 72],
+    ["Sony BRAVIA 2M2 75\" 4K Ultra HD Smart LED Google TV K-75S25BM2", "B0F7X88XC1", "tvs", 80],
+    ["TCL 85\" 4K Ultra HD Smart QLED QD Mini-LED Google TV 85P8L", "B0GVK2RYY4", "tvs", 70],
+    ["LG 27US500 27\" 4K UHD IPS Monitor HDR10 60Hz", "B0DMWFVQDX", "monitors", 84],
+    ["LG 27UP850N 27\" UltraFine 4K UHD IPS Monitor USB-C HDR", "B0B2JVLDFQ", "monitors", 78],
+    ["LG 27UL550 27\" 4K UHD IPS Monitor HDR10 Height Adjustable", "B08K4L9MHM", "monitors", 74],
+    ["Samsung Odyssey G5 27\" 2K QHD 1440p Curved Gaming Monitor 165Hz", "B0FDL6SG8N", "gaming-monitors", 86],
+    ["MSI MAG 27CQ6F 27\" 2K WQHD 1440p Curved Gaming Monitor 180Hz", "B0DKP125R4", "gaming-monitors", 76],
+    ["suevery 27\" Curved Monitor 2K QHD 1440p 165Hz", "B0D871KF4D", "gaming-monitors", 66],
+    ["LG 24MP450 24\" IPS Full HD 1080p Monitor 75Hz Height Adjust", "B0BNQDLGMR", "monitors", 80],
+    ["LG 24U411A 24\" Full HD 1080p IPS Monitor 120Hz", "B0GMQLQGFW", "monitors", 78],
+    ["Wakefit Taurus King Size Hydraulic Storage Bed, Engineered Wood", "B0BDG5NQ8Y", "bed-frames-with-storage", 80],
+    ["Wakefit Orion King Size Upholstered Hydraulic Storage Bed", "B0CBKHZFKQ", "bed-frames-with-storage", 75],
+    ["VIKI King Size Hydraulic Storage Bed, Engineered Wood", "B0FRMMPKXN", "bed-frames-with-storage", 55],
+    ["PC Wood Furniture Sheesham Wood King Size Bed with Storage, Honey Finish", "B0FLWQL5TM", "bed-frames-with-storage", 50],
+    ["Sony PlayStation 5 Slim Console", "B0GNMKL3VP", "playstation-console", 95],
+    ["Sony PlayStation 5 Slim Console, EA Sports FC 26 Bundle", "B0FWJJCKCB", "playstation-console", 80],
+    ["Nintendo Switch 2 Console, Red & Blue Joy-Con, Black", "B0HPYGDGHL", "nintendo-switch-console", 90],
+    ["Apple iMac 24\" M4, All-in-One Desktop Computer, 16GB, 256GB SSD, Nano-Texture Glass, Silver", "B0DL73966M", "imac", 85],
+    ["Amazon Echo Show 5 Smart Display", "B09B2VNNCS", "smart-display", 85],
+    ["Amazon Echo Show 11 Smart Display 11\", Graphite, combo with Qubo CCTV camera", "B0G44GBVXD", "smart-display", 70],
+    ["Audio-Technica AT-LP60X Automatic Belt-Drive Turntable", "B0BTVZ14BH", "turntables", 90],
+    ["Audio-Technica AT-LP60XBT-BK Bluetooth Belt-Drive Turntable, Black", "B07N3RFXRL", "turntables", 85],
+    ["Audio-Technica AT-LP70X Automatic Belt-Drive Turntable", "B0DDGRNXVK", "turntables", 75],
+    ["Audio-Technica AT-LP120XUSB Direct-Drive Turntable", "B07N3S4X3P", "turntables", 80],
+    ["WALI Dual Gas Spring Monitor Arm, Desk Mount up to 32\", Black", "B0DGPT759H", "monitor-arms", 85],
+    ["BIJASANI Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"", "B0DQLLJRVL", "monitor-arms", 75],
+    ["Portronics Aerolift Duo Dual Gas Spring Monitor Arm, Desk Mount 13 to 32\"", "B0GRHXNKKG", "monitor-arms", 80],
+    ["Mount-It! Dual Monitor Desk Mount, 13 to 32\"", "B0DVC4DDH9", "monitor-arms", 65],
+    ["Samsung 550 L Frost Free French Door Refrigerator RF57A5032S9, Silver", "B093Q1SLL4", "french-door-refrigerators", 90],
+    ["LG 655 L Side by Side Refrigerator GL-B257HWBY, Black", "B0CM9HND4R", "side-by-side-refrigerators", 88],
+    ["LG 655 L Wi-Fi Side by Side Refrigerator GL-B257DLWX", "B0C28MKW34", "side-by-side-refrigerators", 80],
+    ["Lyla Kids Karaoke Machine, 2 Microphones & Adjustable Stand, Pink", "B0DW46GPW9", "karaoke-machines", 70],
+    ["MAAZO Kids Teepee Tent, Mat & Light Strip, White", "B09QY7MHRR", "kids-teepee", 80],
+    ["POLKA TOTS Kids Teepee Tent, LED Light & Padded Mat, Green", "B082R7VDDB", "kids-teepee", 70],
+    ["Greymond Wood Slat Acoustic Wall Panels, Espresso Walnut, 47.2 x 23.6 in", "B0G7XSM46C", "acoustic-panels", 80],
+    ["LARWORKS Acoustic Wood Slat Panels", "B0FJ29S2XY", "acoustic-panels", 60],
+    ["GLOBE DADDY 8\" Antique World Globe, Metal Stand", "B0CK2CRK5V", "desk-globe", 80],
+    ["Globeskart 8\" Antique World Globe, Brass Finish Arc and Base", "B01N5N0M0R", "desk-globe", 75],
+    ["Sharpex Interlocking Deck Tiles, Outdoor Balcony Flooring", "B098NTWBTD", "deck-tiles", 75],
+    ["BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Set of 2, Dark Brown & Green", "B0C717VTD6", "sun-loungers", 80],
+    ["BRISHI Outdoor Patio Chaise Sun Lounger, Adjustable Backrest, Brown", "B0B6PHW5GB", "sun-loungers", 75],
+    ["Dyson V8 Absolute Cordless Vacuum Cleaner", "B0CGWXLZDC", "cordless-vacuums", 90],
+    ["Dyson V12 Detect Slim Cordless Vacuum Cleaner", "B0CCYK5135", "cordless-vacuums", 85],
+    ["Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner", "B0CHYVJW93", "air-conditioners", 85],
+    ["Voltas 1.5 Ton 5 Star Inverter Split Air Conditioner 185V ADQ, White", "B088SR7NWW", "air-conditioners", 70],
+    ["Rousrie Wooden Mandir Temple for Home with Door Cabinets, LED Light, Wall Mountable", "B0DVLPPMR5", "home-mandirs", 90],
+    ["Gloridec Wooden Mandir Pooja Temple for Home with Door, Wall Mounted, LED", "B0GVG1RFWS", "home-mandirs", 75],
+    ["Wooden Temple Mandir for Home with Door and Storage", "B0GCT957LW", "home-mandirs", 70],
+    ["Solimo Aquilla Bookcase, Tall 5-Tier Bookshelf, Engineered Wood, Wenge", "B07RD7GBKF", "bookshelves", 80],
+    ["Solimo Pavo Bookcase with 5 Shelves, Engineered Wood Bookshelf, Walnut", "B07L1DHHQR", "bookshelves", 82],
+    ["Solimo Denison Bookcase, Engineered Wood Display Bookshelf, White", "B08FTZWQVL", "bookshelves", 70],
+    ["Wakefit Prose Corner Bookshelf, Engineered Wood", "B08QGYX23Z", "bookshelves", 78],
+    ["WoodExpress Dressing Table with Mirror, Shelves & 2 Drawers, Walnut", "B0CV47P67D", "dressing-tables", 72],
+    ["CASPIAN Dressing Table with Mirror, Single Door, Engineered Wood", "B0CGV52J24", "dressing-tables", 85],
+    ["DesignFit Dressing Table with Mirror, Drawer & Door Storage, Dark Wenge", "B0CW5SV2SV", "dressing-tables", 84],
+    ["FURNIFLIX Dressing Table with Mirror, Drawers & Door Storage, Walnut", "B0DF693J1H", "dressing-tables", 74],
+    ["LG 34\" UltraWide WQHD Curved Monitor 34WR55QK, USB-C, Black", "B0GFN94Y9N", "monitors", 85],
+    ["LG 34\" UltraWide WQHD Curved Monitor 34U601B, 120Hz", "B0HHRLB164", "monitors", 82],
+    ["LG 34\" UltraWide WQHD IPS Curved Monitor 34BA75QE, USB-C 90W, Speakers", "B0GFN8N615", "monitors", 76],
+    ["LG 8 Kg 5 Star Fully Automatic Front Load Washing Machine FHB1208Z4M", "B0DD45WVCM", "washing-machines", 92],
+    ["LG 8 Kg 5 Star Fully Automatic Front Load Washing Machine FHP1208Z3M", "B0C3LNLFXY", "washing-machines", 88],
+    ["LG 8 Kg 5 Star Inverter Wi-Fi Front Load Washing Machine FHP1208Z5M", "B0BBMXTQMY", "washing-machines", 84],
+    ["CITE Egg Swing Chair with Stand, Cushion & Hook, Balcony Jhula, Brown", "B08HJ64XHV", "egg-swing-chairs", 85],
+    ["CITE Rattan Egg Swing Chair with Stand & Cushion, White & Brown", "B09895FRGP", "egg-swing-chairs", 82],
+    ["CITE Egg Swing Chair with Stand, Balcony Jhula, Red", "B08KHMZNPM", "egg-swing-chairs", 74],
+    ["FURNIFEST Wooden Baby Cot Crib with Mattress, Pinewood", "B0C4HQFVSL", "cribs", 80],
+    ["BabyLiv 6-in-1 Convertible Wooden Baby Crib", "B0FJFYG626", "cribs", 82],
+    ["Sigdi Steel Fire Pit Bowl for Garden & Patio, Charcoal, 57 cm", "B0CQXT6QQB", "fire-pit-bowls", 80],
+    ["Avier Stainless Steel Kitchen Sink with Waterfall & Pull-down Faucet, 30x18 inch", "B0DZTJMR6J", "kitchen-sinks", 75],
+    ["Black Stainless Steel Kitchen Sink with Waterfall & Pull-down Faucet, 30x18 inch", "B0DHDG2Y48", "kitchen-sinks", 72],
+    ["Tatub Twin Montessori Floor Bed with Safety Guardrails, Wood, Grey", "B0C6GWQWTF", "toddler-beds", 72],
+    ["Twin Montessori Floor Bed with Fence Railings, Wood, Natural", "B0BY316DJN", "toddler-beds", 74],
+    ["Twin Montessori House Bed for Kids, Wood Floor Bed, Gray", "B09GLTXTYX", "toddler-beds", 73],
+    ["Admired By Nature Faux Boxwood Ball Topiary in Pot, 13.5 inch", "B07FXY8DNK", "topiaries", 74],
+    ["VeriNatural Artificial Triple Ball Boxwood Topiary Tree, 3 ft, Set of 2", "B0GRTRMHH6", "topiaries", 80],
+    ["SIRAAJ Balcony Railing Planter Box, Metal, with Hooks", "B0DPHPZLS9", "railing-planters", 80],
+    ["Ridge Rail Rectangular Railing Planter Flower Box, 2 Pack, Grey", "B07PWJ5NMY", "railing-planters", 76],
+    ["Hanging Railing Planter Flower Pot for Balcony, Red", "B0GLJR2BYZ", "railing-planters", 72],
+    ["YITAHOME Kitchen Island Cart on Wheels, Solid Wood Top, 3 Drawers, Navy Blue", "B0CB9T6VBW", "kitchen-islands", 80],
+    ["TP-Link Deco X10 Whole Home Mesh Wi-Fi 6 System, 3-Pack", "B0G2MKZW86", "routers", 88],
+    ["TP-Link Deco X50 AX3000 Whole Home Mesh Wi-Fi 6 System", "B09LVG58VX", "routers", 86],
+    ["Samsung 24\" Full HD IPS Monitor LS24C310, 75Hz, Bezel-less, Black", "B0C8MTWMK2", "monitors", 90],
+    ["Samsung 24\" G3 Full HD Gaming Monitor LS24HG310, 144Hz, Height Adjustable", "B0HDPLHJ35", "gaming-monitors", 80],
+    ["TCL 43\" 4K Ultra HD Smart QLED Google TV 43T6D", "B0GVK5Q87C", "tvs", 80],
+    ["Engineered Wood TV Unit Entertainment Cabinet for Living Room, 32 to 65 Inches", "B0FGW4GLRS", "tv-stands", 80],
+    ["Samsung 236 L 3 Star Convertible Frost Free Double Door Refrigerator RT40H28U3THL, Refined Inox", "B0G8JRG8LT", "refrigerators", 92],
+    ["Samsung 236 L 3 Star Convertible Frost Free Double Door Refrigerator RT40H28U3FHL, Black", "B0G8JYQ9GY", "refrigerators", 86],
+    ["Bose QuietComfort Ultra Bluetooth Headphones (2nd Gen), Over Ear Noise Cancelling, Black", "B0FDKR293G", "headphones", 90],
+    ["Yellow Weaves Artificial Grass Mat for Balcony & Lawn, 6.5 x 4 Feet, 45 mm", "B079BSHV51", "artificial-grass", 76],
+    ["Comfy Home Artificial Grass Mat for Garden & Balcony, 6.5 x 4 Feet", "B08532XSH9", "artificial-grass", 84],
+    ["Dailyart Anti-Fatigue Kitchen Floor Mat Set, Cushioned, Green and Brown", "B0GLNH6VJN", "kitchen-mats", 85],
+    ["Apple 2024 Mac mini Desktop Computer with M4 Pro chip", "B0DLBVTM3Y", "mac-mini", 88],
+    ["Samsung 236 L 3 Star Frost Free Double Door Refrigerator RT28C3053S8/HL", "B0C2TNR2X2", "refrigerators", 92],
+    ["PTR Heavy Gauge Iron Fire Pit Bowl with Stand and Poker, 44 cm", "B0HWDM1WW4", "fire-pit-bowls", 74],
+    ["Epson EF-22N Smart Portable Home Theatre Projector, Full HD, Google TV", "B0FNWDVCQR", "projectors", 92],
+    ["Kuber Industries High Density Artificial Grass Carpet Mat, 6.5 x 3 ft", "B07PMDFC4W", "artificial-grass", 82],
+    ["Comfy Home High Density Artificial Grass Mat, 6 x 3 ft, Green", "B08CD397Q8", "artificial-grass", 80],
+    ["HARDSTONE Stainless Steel Workstation Kitchen Sink with Pull-Down Faucet, 24 x 18 x 9 Inch", "B0GS9DVMMN", "kitchen-sinks", 76],
+    ["iRobot Roomba Combo Robot Vacuum & Mop (Y0110)", "B0CNKVHSS9", "robot-vacuums", 88],
+    ["iRobot Roomba 105 Combo Robot Vacuum & Mop with AutoEmpty Dock", "B0DWFZ8Q7M", "robot-vacuums", 86],
+    ["Wakefit Orthopaedic Memory Foam Mattress, 6 Inch", "B00RAEW87C", "mattresses", 95],
+    ["Lenovo ThinkPad X1 Carbon Gen 13 Aura Edition Laptop, 14\" 2.8K OLED", "B0FP5WXWZJ", "laptops", 86],
+    ["Samsung Galaxy Tab S10 Plus Wi-Fi Tablet with S Pen", "B0DHHB2YS7", "tablets", 86],
+    ["Samsung Galaxy Tab S10 FE Tablet with S Pen", "B0F29P9CKJ", "tablets", 85],
+    ["Epson EcoTank L3250 A4 Wi-Fi All-in-One Ink Tank Printer", "B09N3LHV2X", "printers", 94],
+    ["Homscape Wooden Pooja Mandir for Home with Doors, LED Light & Storage Cabinet", "B0HG5FQZS8", "home-mandirs", 84],
+    ["CASPIAN Engineered Wood 3 Door Wardrobe, Brown", "B08Y8Z3VDD", "wardrobes", 88],
+    ["DeckUp Plank Cove 3-Door Engineered Wood Wardrobe with Mirror, Wotan Oak and White", "B09PBCJ9H2", "wardrobes", 86],
+    ["Anikaa Jeffry Engineered Wood 5-Tier Bookcase, White", "B09PJF719C", "bookshelves", 86],
+    ["ABOUT SPACE 5 Tier Wooden Bookshelf, Walnut", "B0DQY3Z4VQ", "bookshelves", 84],
+    ["Symactive Kids EVA Foam Interlocking Play Mat Tiles, 12 mm", "B0D3F278XN", "play-mats", 84],
+    ["Homergy Anti-Fatigue Kitchen Mat Set, 2-Piece, Black", "B08SMP8XXR", "kitchen-mats", 82],
+    ["Amazon Echo Show 8 Smart Display 8.7\" HD with Alexa+, Graphite", "B0DYBZF1LL", "smart-display", 85],
+    ["Amazon Echo Show 8 Smart Display 8.7\" HD with Alexa+, Glacier White", "B0DYBPWQNZ", "smart-display", 80],
+    ["CalDigit TS4 Thunderbolt 4 Dock, 18 Ports, 98W Charging", "B09GK8LBWS", "docking-stations", 80],
+    ["Kensington SD5700T Thunderbolt 4 Docking Station, Dual 4K, 90W", "B08KRTKX9V", "docking-stations", 70],
+    ["Kensington SD5760T Thunderbolt 4 Dual 4K Docking Station, 100W", "B0BZ3LBCBT", "docking-stations", 72],
+    ["Plantex PVC Fluted Wall Panel / Louvers Panel for Interior Walls", "B0G928KCND", "fluted-panels", 70],
+    ["KuJaRen Ceramic Fruit Bowl, Footed Pedestal, 8.5\", Green", "B0D4MQMGT5", "fruit-bowls", 65],
+    ["LOOM TREE Ceramic Footed Fruit Bowl, Lotus Shaped, Light Green", "B0DWX1VH3H", "fruit-bowls", 55],
+    ["Kelendle Ceramic Footed Fruit Bowl, Round Pedestal, 8.3\"", "B092HW83YH", "fruit-bowls", 60],
+    ["Avika Bamboo Cane Rocking Chair", "B095PCFBRH", "rocking-chairs", 65],
+    ["KANEKARTS Bamboo Cane Rocking Chair, Brown", "B0GZ3W847X", "rocking-chairs", 60],
+    ["Decorative Books for Home Decor, Set of 3 Faux Coffee Table Books", "B0DJ8HWHVR", "decorative-books", 70],
+    ["Gold Decorative Books for Home Decor, Set of 3", "B0CZJTGTJ1", "decorative-books", 60],
+    ["White Decorative Books for Coffee Table, Set of 3 Hardcover", "B0968NQT1L", "decorative-books", 65],
+    ["RNPKZ Decorative Faux Books, Set of 3", "B0H12G989F", "decorative-books", 55],
+    ["A Garden Eden. Masterpieces of Botanical Illustration. Book (Hardcover)", "383659191X", "art-books", 70],
+    ["Classic Mosquito Net, Foldable, King Size Double Bed, Blue", "B084SWTL9Y", "mosquito-nets", 85],
+    ["Kuber Industries Foldable Mosquito Net, King Size Double Bed, 6.5 x 6.5 Feet, Blue", "B083MDNH1K", "mosquito-nets", 80],
+    ["King Size Mosquito Net, Double Bed Machardani, 6 x 7 ft, Green", "B0H4MK4K68", "mosquito-nets", 70],
+    ["ANS Premium Foldable Mosquito Net, Double Bed King Size, 2 Doors, Blue", "B0C9X57VMK", "mosquito-nets", 72],
+    ["kaevion Arched Full Length Mirror with Stand, 63\" x 21\", Black", "B0DB829YZD", "full-length-mirrors", 75],
+    ["Americanflat Full Length Standing Mirror with Stand, 58\" x 21\", Black", "B09ZG9VKD3", "full-length-mirrors", 70],
+    ["Nyra Decor Kids Teepee Tent with Padded Mat and Two Cushions, Pink", "B09XV2JB1W", "kids-teepee", 70],
+    ["medla Kids Teepee Play Tent with Window and Floor Mat", "B0BWXXT3XS", "kids-teepee", 65],
+    ["Perfnique Black Metal Lanterns, Set of 2, with LED Candles", "B0C5CWTBTX", "decorative-lanterns", 80],
+    ["DECORKEY Black Metal Candle Lanterns, Set of 2, 18\" and 14\"", "B0CSWGZJGK", "decorative-lanterns", 65],
+    ["Dynaming Solar Hanging Lanterns, 2 Pack, with Shepherd Hooks", "B09NQBGL66", "solar-lanterns", 65],
+    ["Tomshine Solar Lanterns, 2 Pack, Hanging Metal", "B08VJ6PC6K", "solar-lanterns", 60],
+    ["IndusBay 7 Speed Hand Mixer with Stand and Bowl", "B09ZTV1GNF", "hand-mixers", 65],
+    ["Bella 3.5 Quart Hand Mixer and Stand with Two Bowls", "B0DPNJTSX4", "hand-mixers", 60],
+    ["CyboSocks 50-in-1 Programmable Robot Kit 3.0, Coding for Kids", "B0GDY8L6QH", "coding-robots", 65],
+    ["Makeblock mBot Coding Robot Kit for Kids", "B0CCYLQZMB", "coding-robots", 80],
+    ["Apitor Robot X 12-in-1 Coding Robot STEM Kit for Kids", "B0945W59HP", "coding-robots", 70],
+    ["AGD Handmade Felt Ball Garland, Yellow Green Ivory", "B0BSC1QLB6", "felt-garlands", 60],
+    ["The Hobby Bounty Wool Felt Ball Garland, 6.5 Feet", "B0CWXZRC3Z", "felt-garlands", 65],
+    ["7 Star Decor Retractable Aluminium Pergola Gazebo, 10 x 10 ft", "B08Q7DPZPQ", "pergolas", 70],
+    ["KINGS HOME Solid Sheesham Wood 2 Door Wardrobe with Rattan Cane Doors", "B0FQVGDF7B", "cane-wardrobes", 65],
+    ["ONIJA Solid Wood Cane Wardrobe with Rattan Doors and Drawers, Brown", "B0F8QJJZY6", "cane-wardrobes", 62],
+    ["SMAART CRAAFTS Rattan Cane Single Door Wardrobe, Mango Wood", "B0CZ8P2R36", "cane-wardrobes", 58],
+    ["Samsung 55\" Neo QLED 4K Vision AI Smart TV QA55QN2EHAULXL", "B0GYDZK595", "tvs", 88],
+    ["Samsung 55\" Neo QLED 4K Mini LED Smart TV QA55QNX1DAULXL, Graphite Black", "B0DCGG8BPY", "tvs", 78],
+    ["Samsung 55\" The Frame QLED 4K Smart TV QA55LS03HEULXL", "B0H2H95L9D", "tvs", 74],
+    ["Marble Top Centre Table with Wooden Base and Storage Shelf, White and Brown", "B0GHXRHGVF", "coffee-tables", 65],
+    ["Apple AirPods Max Wireless Over-Ear Headphones, USB-C, Blue (with cover)", "B0FWKP7VXB", "headphones", 80],
+    ["The Arts Box Gold Round Wall Mirror, 24\", Metal Frame", "B0BNJ4ZLJ2", "mirrors", 78],
+    ["CasaGold Gold Round Wall Mirror, 24\", Steel Frame", "B09M3L46TW", "mirrors", 66],
+    ["FANYUSHOW Black Round Wall Mirror, Metal Frame", "B088GXXXNK", "mirrors", 68],
+    ["ARTMORA Gold Sunburst Wall Mirror, 24\" Round", "B0FKQBCFSM", "mirrors", 74],
+    ["RJKART Iron Sunburst Wall Mirror, Gold, 31\" x 31\"", "B08SMH9XQ8", "mirrors", 68],
+    ["CasaGold Gold Arched Wall Mirror, 24\", Steel Frame", "B0BL13LH4Q", "mirrors", 70],
+    ["Craftswood Sheesham Wood Sideboard Storage Cabinet, 3 Drawers and 2 Doors", "B0F9FMN59L", "cabinets", 74],
+    ["Solid Sheesham Wood Sideboard Cabinet with 3 Drawers for Living Room", "B0DSJJ4FX1", "cabinets", 70],
+    ["NSH Solid Sheesham Wood Sideboard Cabinet, 2 Doors and 2 Drawers, Honey", "B08KD9HLLT", "cabinets", 66],
+    ["Samsung 65\" Neo QLED 4K Vision AI Mini LED Smart TV QA65QN2EHAULXL", "B0GXYXDZF1", "tvs", 86]
   ]
- ]
 }

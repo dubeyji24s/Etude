@@ -67,7 +67,7 @@ test('hand-checked listings: exact ASINs, no doubles, no prices', () => {
   const { items } = read('handpicked-shelf.json')
   expect(new Set(items.map((x) => x[1])).size).toBe(items.length)
   for (const [title, asin, type] of items) {
-    expect(asin).toMatch(/^B0[A-Z0-9]{8}$/)
+    expect(asin).toMatch(/^(B0[A-Z0-9]{8}|\d{9}[\dX])$/)
     expect(amazonProduct(asin)).toContain(`www.amazon.in/dp/${asin}`)
     expect(title).not.toMatch(/₹|\brs\b|price/i)
     expect(type).toBeTruthy()

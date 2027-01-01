@@ -144,3 +144,38 @@ export function layoutRoom(f, room, pieces, studioRoom, opts = {}) {
   }
   return out
 }
+
+/**
+ * Where to stand when you enter a room (Jan 1, 2027: the first view of a new home was pressed into a wall, half the screen black).
+ * Every spot of the room on a fine grid is tried, each way you could look from it; the winner sees the most of its own room across
+ * the whole picture (not just one long line along a wall) and keeps its distance from the walls.
+ * inRoom(x, z) -> is this floor of the room you may stand on; spots: [[x, z]] candidates in metres. Returns [x, z, yaw] or null.
+ */
+export function openView(inRoom, spots, { dirs = 32, fov = 4, reach = 9 } = {}) {
+  let best = null
+  const dir = Array.from({ length: dirs }, (_, a) => [Math.sin((a / dirs) * Math.PI * 2), Math.cos((a / dirs) * Math.PI * 2)])
+  const d = new Float32Array(dirs)
+  for (const [x, z] of spots) {
+    if (!inRoom(x, z)) continue
+    let clear = Infinity
+    for (let a = 0; a < dirs; a++) {
+      let t = 0
+      while (t < reach && inRoom(x - dir[a][0] * (t + 0.15), z - dir[a][1] * (t + 0.15))) t += 0.15
+      d[a] = t
+      if (t < clear) clear = t
+    }
+    for (let a = 0; a < dirs; a++) {
+      // what the camera sees: the middle counts most, both edges of the picture must be open too
+      let sum = 0
+      let edge = Infinity
+      for (let k = -fov; k <= fov; k++) {
+        const v = d[(a + k + dirs) % dirs]
+        sum += Math.min(v, 6) * (1 - Math.abs(k) / (fov * 2))
+        if (v < edge) edge = v
+      }
+      const s = sum / (fov * 1.5) + Math.min(edge, 1.5) * 1.2 + Math.min(clear, 0.45) * 2
+      if (!best || s > best.s) best = { s, x, z, yaw: (a / dirs) * Math.PI * 2 }
+    }
+  }
+  return best ? [best.x, best.z, best.yaw] : null
+}

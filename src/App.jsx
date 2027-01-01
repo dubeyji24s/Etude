@@ -33,7 +33,7 @@ import { components, detectWalls, morph } from './planTrace.js'
 import { downloadSetupPlan } from './setupPlan.js'
 import { exactFor, amazonPick, loadShelf, onShelf, shelfNow, sameProduct } from './amazonShelf.js'
 import { colorOfListing } from './louisConcierge.js'
-import { matchRooms, layoutRoom } from './homeLayout.js'
+import { matchRooms, layoutRoom, openView } from './homeLayout.js'
 import { roomSize, USES, useOf, FAITHS, furnishRoom, compass } from './roomAdjust.js'
 import { QIBLA } from './louis.js'
 import { fmtInr, toUsd, toInr, ceilInr, rupeesOf } from './currency.js'
@@ -11940,24 +11940,29 @@ export function guessWidthM(det) {
 }
 
 /** Step 3 — rooms, walkable area, and everything the 3D view needs, at a given scale. */
-function buildFloor(det, read, widthM, name) {
+export function buildFloor(det, read, widthM, name) {
   const { W, H, walls, bbox } = det
   const bw = bbox[2] - bbox[0] + 1
   const mpp = widthM / bw
   const g = Math.max(2, Math.min(60, Math.round(0.55 / mpp))) // closes door gaps up to ~1.1 m
   // the outside: closes even wide entrance openings (up to ~2.4 m), then grows back to the outer wall face
   const G = Math.max(g + 2, Math.min(90, Math.round(1.2 / mpp)))
-  const extClosed = morph(walls, W, H, G, true)
-  const ext = new Uint8Array(W * H)
-  for (let i = 0; i < W * H; i++) ext[i] = extClosed[i] ? 0 : 1
-  const { lab: elab } = components(ext, W, H)
-  const edge = new Set()
-  for (let x = 0; x < W; x++) edge.add(elab[x]), edge.add(elab[(H - 1) * W + x])
-  for (let y = 0; y < H; y++) edge.add(elab[y * W]), edge.add(elab[y * W + W - 1])
-  edge.delete(0)
-  const outSeed = new Uint8Array(W * H)
-  for (let i = 0; i < W * H; i++) outSeed[i] = edge.has(elab[i]) ? 1 : 0
-  const outsideM = morph(outSeed, W, H, G - 1, true)
+  // the picture gets a wide empty border first: with a narrow margin round the drawing (most screenshots) the closing above reached
+  // the picture's edge, no outside was found, and the paper round the house became its "Living Room" (Jan 1 2027)
+  const P = G + 3
+  const PW = W + P * 2
+  const PH = H + P * 2
+  const padded = new Uint8Array(PW * PH)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) padded[(y + P) * PW + x + P] = walls[y * W + x] ? 1 : 0
+  const extClosed = morph(padded, PW, PH, G, true)
+  const ext = new Uint8Array(PW * PH)
+  for (let i = 0; i < PW * PH; i++) ext[i] = extClosed[i] ? 0 : 1
+  const { lab: elab } = components(ext, PW, PH)
+  const outSeed = new Uint8Array(PW * PH)
+  for (let i = 0; i < PW * PH; i++) outSeed[i] = ext[i] && elab[i] === elab[0] ? 1 : 0
+  const outGrown = morph(outSeed, PW, PH, G - 1, true)
+  const outsideM = new Uint8Array(W * H)
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) outsideM[y * W + x] = outGrown[(y + P) * PW + x + P]
   const closedWalls = morph(walls, W, H, g, true)
   const open = new Uint8Array(W * H)
   for (let i = 0; i < W * H; i++) open[i] = closedWalls[i] || outsideM[i] ? 0 : 1
@@ -12345,28 +12350,25 @@ function HouseItem({ it, level, selected, onSelect, onDragStart }) {
   )
 }
 
-/**
- * Where to stand when you enter a room: back in its deepest corner, looking across it to the middle,
- * the way a room is photographed, so the furniture you placed is in view instead of a blank wall.
- */
-function roomShot(f, x, z) {
+/** Where to stand when you enter a room, and which way to look: the widest view of it, away from its walls (homeLayout.openView). */
+export function roomShot(f, x, z) {
   const [cx, cz] = nearestWalkable(f, x, z)
-  const home = roomAt(f, cx, cz)?.id
-  let best = -1
-  let bt = 0
-  for (let a = 0; a < 32; a++) {
-    const t = (a / 32) * Math.PI * 2
-    let d = 0
-    while (d < 30) {
-      const X = cx - Math.sin(t) * (d + 0.1)
-      const Z = cz - Math.cos(t) * (d + 0.1)
-      if (!walkableAt(f, X, Z) || (home != null && roomAt(f, X, Z)?.id !== home)) break
-      d += 0.1
-    }
-    if (d > best) (best = d), (bt = t)
+  const home = roomAt(f, cx, cz)
+  if (!home) return [cx, cz, 0]
+  let x0 = f.W, y0 = f.H, x1 = 0, y1 = 0
+  for (let i = 0; i < f.W * f.H; i++) if (f.labels[i] === home.id && f.walk[i]) {
+    const px = i % f.W
+    const py = (i / f.W) | 0
+    if (px < x0) x0 = px
+    if (px > x1) x1 = px
+    if (py < y0) y0 = py
+    if (py > y1) y1 = py
   }
-  const back = Math.max(0, Math.min(best - 0.55, best * 0.8))
-  return [cx - Math.sin(bt) * back, cz - Math.cos(bt) * back, bt + Math.PI]
+  // about 250 spots, whatever the size of the room
+  const step = Math.max(1, Math.round(Math.sqrt(((x1 - x0) * (y1 - y0)) / 250)))
+  const spots = []
+  for (let py = y0; py <= y1; py += step) for (let px = x0; px <= x1; px += step) spots.push(toWorld(f, px, py))
+  return openView((X, Z) => walkableAt(f, X, Z) && roomAt(f, X, Z)?.id === home.id, spots) || [cx, cz, 0]
 }
 
 /** Walk + dollhouse camera. `nav` is filled with commands the HUD buttons call. */
@@ -12759,6 +12761,7 @@ const FLOOR_TONES = [
   { id: '#d8d2c8', label: 'Pale stone' },
 ]
 
+const ROOM_WORD = { living: 'living room', kids: 'kids’ room', hall: 'hallway' }
 const USE_TO_STUDIO = { bedroom: 'bedroom', guest: 'bedroom', living: 'living', dining: 'kitchen', office: 'office', kids: 'kids', prayer: null }
 const sizeOfPiece = (p) => p.size || DEFAULT_SIZE[p.cat3d] || [0.8, 0.8, 0.8]
 const BUDGET_CHIPS_INR = [50000, 100000, 200000, 500000]
@@ -13386,7 +13389,7 @@ function HomeStudio({ open, onClose, ai, style, budget, onDesignRoom, uploads, a
                 )}
                 {room && TYPE_TO_STUDIO[room.type] && (
                   <button onClick={() => onDesignRoom(TYPE_TO_STUDIO[room.type])} className="shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold text-black" style={{ background: accent }}>
-                    Design this {room.type === 'dining' ? 'kitchen / dining' : room.type} in the studio
+                    Design this {room.type === 'dining' ? 'kitchen / dining' : ROOM_WORD[room.type] || room.type} in the studio
                   </button>
                 )}
               </div>
